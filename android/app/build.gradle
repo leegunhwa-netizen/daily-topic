@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'kr.dailytopic.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId "kr.dailytopic.app"
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName "1." + (System.getenv("VERSION_CODE") ?: "1")
+    }
+    signingConfigs {
+        app { storeFile file("dailytopic.jks"); storePassword "dailytopic"; keyAlias "dailytopic"; keyPassword "dailytopic" }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.app }
+        debug { signingConfig signingConfigs.app }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }
