@@ -240,7 +240,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
     <h2><span class="n">6</span>일일 안전보건 절차 및 가이드</h2>
     <label for="gCap" style="color:var(--red);font-weight:700">카톡 캡처·사진으로 자동 만들기</label>
     <input type="file" id="gCap" accept="image/*">
-    <p class="hint" id="gCapHint" style="margin-bottom:8px">현장 사진을 올리면 그 사진에 맞는 SKEP 기준 수칙을 쓰고 인포그래픽까지 자동으로 넣습니다(공지 캡처·안전수칙 포스터도 됩니다).</p>
+    <p class="hint" id="gCapHint" style="margin-bottom:8px">가이드용 현장 사진을 올리면 그 사진에 맞는 SKEP 기준 수칙을 쓰고 인포그래픽까지 자동으로 넣습니다. (7번 Target 사진과는 따로 들어갑니다)</p>
     <label for="gTitle">제목</label><input id="gTitle">
     <label for="gBody" style="margin-top:8px">내용 (한 줄에 하나)</label><textarea id="gBody"></textarea>
     <input type="file" id="gPh" accept="image/*" hidden><input type="file" id="gImg" accept="image/*" hidden>
@@ -257,7 +257,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
     <h2><span class="n">7</span>Target (WANTED)</h2>
     <label for="tCap" style="color:var(--red);font-weight:700">카톡 캡처·사진으로 자동 만들기</label>
     <input type="file" id="tCap" accept="image/*">
-    <p class="hint" id="tCapHint" style="margin-bottom:8px">지적 사진(카톡 캡처 가능)을 올리면 미흡사항 문구를 쓰고, 6번 가이드가 비어 있으면 같은 사진으로 SKEP 기준 가이드·인포그래픽까지 만듭니다.</p>
+    <p class="hint" id="tCapHint" style="margin-bottom:8px">지적 사진(카톡 캡처 가능)을 올리면 현장 사진만 잘라 넣고 미흡사항 문구를 씁니다. (6번 가이드와는 따로 들어갑니다)</p>
     <label for="tImg">불안전 상태 · 행동 사진</label>
     <input type="file" id="tImg" accept="image/*"><img id="tImgT" class="thumb" alt="" hidden>
     <label for="tTitle" style="margin-top:8px">미흡사항 (2줄 이내)</label>
@@ -741,7 +741,7 @@ ${hasPhoto?"첨부한 현장 사진의 상황을 위험 사례 사진에 그대�
 작업자는 안전모·안전조끼 착용, 얼굴은 정면으로 드러나지 않게(뒷모습·측면·멀리서). 실존 회사 로고·브랜드 넣지 말 것.
 하단 남색 띠에 짧은 표어 한 줄(한글).`}
 function toJpeg(u,max){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.86))};im.onerror=()=>res(u);im.src=u})}
-async function aiIG(prov){const model=localStorage.getItem("dt.imgModel")||"";const ph=IM.gp||IM.t||"";const prompt=igPrompt(!!ph);
+async function aiIG(prov){const model=localStorage.getItem("dt.imgModel")||"";const ph=IM.gp||"";const prompt=igPrompt(!!ph);
   if(prov==="gemini"){const key=localStorage.getItem("dt.gemKey");if(!key)throw new Error("Gemini 키 없음");
     const parts=[{text:prompt}];if(ph){const [hd,b]=ph.split(",");parts.push({inline_data:{mime_type:(hd.match(/:(.*?);/)||[])[1]||"image/jpeg",data:b}})}
     const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+(model||"gemini-3.1-flash-image")+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"16:9"}}})});
@@ -767,11 +767,11 @@ async function makeIG(){
     g.fillStyle="#0b4fb3";g.beginPath();g.roundRect(lx+18,y+bh/2-34,68,68,12);g.fill();g.fillStyle="#fff";g.font="900 40px "+F;g.textAlign="center";g.fillText(String(i+1),lx+52,y+bh/2+2);
     g.textAlign="left";g.fillStyle="#15233b";g.font="700 30px "+F;const ls=igWrap(g,r,lw-130).slice(0,3);ls.forEach((t,k)=>g.fillText(t,lx+110,y+bh/2+(k-(ls.length-1)/2)*40))});
   const rx=820,rw=W-rx-30,ry=135,rh=H-135-120;g.fillStyle="#fff";g.beginPath();g.roundRect(rx,ry,rw,rh,14);g.fill();
-  const ph=await loadImg(IM.gp||IM.t);
+  const ph=await loadImg(IM.gp);
   if(ph){const ih=rh-90;const k=Math.max(rw/ph.width,ih/ph.height);const sw=rw/k,sh=ih/k;g.save();g.beginPath();g.roundRect(rx,ry,rw,ih,14);g.clip();g.drawImage(ph,(ph.width-sw)/2,(ph.height-sh)/2,sw,sh,rx,ry,rw,ih);g.restore();
     g.fillStyle="#d32f2f";g.beginPath();g.arc(rx+60,ry+60,42,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=10;g.beginPath();g.moveTo(rx+40,ry+40);g.lineTo(rx+80,ry+80);g.moveTo(rx+80,ry+40);g.lineTo(rx+40,ry+80);g.stroke();
     g.fillStyle="#fde8e8";g.fillRect(rx,ry+ih,rw,90);g.fillStyle="#b71c1c";g.font="800 30px "+F;g.textAlign="center";
-    const cap="위험 사례: "+((S.g.desc||S.t.title||"오늘 현장 사진").replace(/\n/g," "));g.fillText(igWrap(g,cap,rw-40)[0],rx+rw/2,ry+ih+45)}
+    const cap="위험 사례: "+((S.g.desc||"오늘 현장 사진").replace(/\n/g," "));g.fillText(igWrap(g,cap,rw-40)[0],rx+rw/2,ry+ih+45)}
   else{g.fillStyle="#fff4e5";g.beginPath();g.roundRect(rx+20,ry+20,rw-40,rh-40,12);g.fill();g.fillStyle="#c62828";g.font="900 38px "+F;g.textAlign="left";g.fillText("이런 사고를 막습니다",rx+50,ry+80);
     g.fillStyle="#3a2a10";g.font="600 28px "+F;const ls=igWrap(g,S.acc.ov||"사고사례를 고르면 여기에 표시됩니다",rw-100).slice(0,7);ls.forEach((t,k)=>g.fillText(t,rx+50,ry+140+k*44));
     const ms=L(S.acc.ms).slice(0,2);g.fillStyle="#1b5e20";g.font="800 28px "+F;ms.forEach((m,k)=>{const y=ry+rh-130+k*48;g.fillText("✔ "+igWrap(g,m,rw-140)[0],rx+50,y)})}
@@ -794,8 +794,8 @@ async function photoFlow(u,from,box0){const h=$(from==="t"?"tCapHint":"gCapHint"
   let r=null;h.textContent="사진 읽는 중… (30초 정도)";
   try{r=await vision(u,PHOTO_P)}catch(e){}
   const c=await cropData(u,(r&&r.box)||box0||[0,0,1,1],1200);
-  const doT=from==="t"||(!S.t.title&&!IM.t&&!!(r&&r.unsafe&&r.title));
-  const doG=from==="g"||!S.g.t||!!S.g.id||!!S.g.photo;
+  const doT=from==="t";
+  const doG=from==="g";
   if(doT){IM.t=c;if(r&&r.title)S.t.title=r.title}
   if(doG){IM.gp=c;if(!IM.g||IM.gAuto){IM.g="";IM.gAuto=true}}
   if(doG&&r){S.g.t=r.t||S.g.t;S.g.b=(r.b||[]).join("\n")||S.g.b;S.g.id="";S.g.desc=r.desc||"";S.g.photo=true;$("gSkHint").textContent="";
@@ -1060,7 +1060,7 @@ window.DT={
 
 /* 내 계정 앱으로 넘기기 */
 async function handOff(which){if(!S.g.t&&!S.g.b){toast("가이드 제목·내용을 먼저 채워 주세요");return}
-  const ph=IM.gp||IM.t||"";const prompt=igPrompt(!!ph)+(ph?"\n(첨부 사진 = 오늘 현장 사진)":"");
+  const ph=IM.gp||"";const prompt=igPrompt(!!ph)+(ph?"\n(첨부 사진 = 오늘 현장 사진)":"");
   try{await navigator.clipboard.writeText(prompt)}catch(e){}
   if(ph&&navigator.canShare){const f=new File([dataBlob(ph)],"현장사진.jpg",{type:"image/jpeg"});if(navigator.canShare({files:[f]})){toast((which==="gpt"?"ChatGPT":"Gemini")+" 앱을 고르세요 · 문구는 복사돼 있어요");try{await navigator.share({files:[f],text:prompt});return}catch(e){if(e&&e.name==="AbortError")return}}}
   toast("요청 문구를 복사했습니다"+(ph?" · 현장 사진은 직접 첨부해 주세요":""));
