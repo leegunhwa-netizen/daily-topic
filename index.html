@@ -281,9 +281,6 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
     <input id="gemKey" type="password" autocomplete="off" placeholder="AIza…">
     <p class="hint">키가 있으면 6·7번 사진 읽기, 'AI로 문장 다듬기', 기사 정리가 됩니다. 없어도 나머지 기능은 모두 됩니다. 키 발급: aistudio.google.com → Get API key</p>
     <label for="gemModel" style="margin-top:6px">모델 (보통 그대로)</label><input id="gemModel" placeholder="gemini-3.6-flash">
-    <label for="ghTok" style="margin-top:12px">PC·휴대폰 같이 쓰기 (GitHub 토큰)</label>
-    <div style="display:flex;gap:8px"><input id="ghTok" type="password" autocomplete="off" placeholder="ghp_… 또는 github_pat_…" style="flex:1"><button class="btn s" id="ghLink" type="button">연결</button></div>
-    <p class="hint" id="syncHint">PC와 휴대폰에 같은 토큰을 넣으면 작성 내용·사진·설정이 비공개 저장소(Gist)로 함께 맞춰집니다.</p>
     <label for="imgProv" style="margin-top:12px">실사 인포그래픽 (유료 계정)</label>
     <select id="imgProv"><option value="">사용 안 함 — 도안형(무료)</option><option value="gemini">Gemini 이미지 (위 Gemini 키, 결제 등록 필요)</option><option value="openai">OpenAI 이미지 (OpenAI 키)</option></select>
     <input id="oaKey" type="password" autocomplete="off" placeholder="OpenAI API 키 sk-… (OpenAI 선택 시)" style="margin-top:6px">
@@ -1104,8 +1101,6 @@ async function syncLoad(){if(!ghTok())return;try{const id=await ghGist();const r
   if(d&&d.S&&d.S.date===S.date&&String(d.at)>String(store.get("dt.syncAt."+k,""))&&Date.now()-dirty>4000){S=Object.assign(blank(S.date),d.S);IM=Object.assign(IMGS0(),d.IM||{});store.set("dt.draft",S);store.set("dt.img."+k,IM);store.set("dt.syncAt."+k,d.at);syncInputs();showThumbs();drawRec();render();toast("다른 기기 내용을 불러왔습니다")}
   sh("PC·휴대폰 같이 쓰기 연결됨");
 }catch(e){sh("동기화 오류: "+(e.message||e))}}
-try{$("ghTok").value=ghTok()}catch(e){}
-$("ghLink").onclick=async()=>{try{localStorage.setItem("dt.ghTok",$("ghTok").value.trim());localStorage.removeItem("dt.gistId")}catch(e){}sh("연결 중…");await syncLoad();if(ghTok())syncSave()};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncLoad()});
 setTimeout(syncLoad,1500);
 /* 나용이 영상 고르기 */
