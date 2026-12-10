@@ -110,6 +110,8 @@ textarea{min-height:88px;resize:vertical;line-height:1.5}
 label{overflow-wrap:anywhere}
 #instBar[hidden]{display:none!important}#instBar span{font-size:14px;line-height:1.3}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.item .hd .hdt{flex:1;min-width:0;min-height:42px;font-weight:700;resize:none;field-sizing:content;padding:9px 10px;line-height:1.35}
+@media (max-width:640px){input,textarea,select{font-size:14.5px}.item .hd .btn{min-height:34px;min-width:34px;padding:0 8px;flex:none}textarea{field-sizing:content;min-height:64px;line-height:1.45}.rec button{font-size:13.5px;padding:9px 12px;min-height:42px}.rec small{font-size:11px;white-space:nowrap}.hint{font-size:12.5px}}
 .item{border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:var(--card)}
 .item .hd{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .item .hd b{color:var(--red);flex:none;font-size:16px;min-width:22px}
@@ -204,7 +206,7 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
   <div class="box">
     <h2><span class="n">4</span>TBM 공지사항</h2>
     <div class="item" style="border-color:var(--red)">
-      <div class="hd"><b>1.</b><input id="n1h" aria-label="1번 공지 제목"></div>
+      <div class="hd"><b>1.</b><textarea id="n1h" class="hdt" rows="1" aria-label="1번 공지 제목"></textarea></div>
       <textarea id="n1b" aria-label="1번 공지 세부"></textarea>
       <div class="btns" style="margin-top:6px"><button class="btn s" id="regenWx">날씨로 다시 쓰기</button></div>
     </div>
@@ -673,7 +675,7 @@ $("trades").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if
 function noteLaws(n){const it=pool().find(x=>x.id===n.id);return it&&it.l?it.l:inferLaws(n.h+" "+n.b,S.trades)}
 function lawChips(ids){return ids.map(i=>`<button class="law" data-law="${i}">${esc(LAW[i][1]+" "+LAW[i][2])}</button>`).join("")}
 function drawNotes(){
-  $("notes").innerHTML=S.notes.map((n,i)=>`<div class="item"><div class="hd"><b>${i+2}.</b><input data-ni="${i}" data-f="h" value="${esc(n.h)}" aria-label="${i+2}번 제목"><button class="btn s" data-up="${i}" aria-label="위로">↑</button><button class="btn s" data-del="${i}" aria-label="삭제">✕</button></div><textarea data-ni="${i}" data-f="b" aria-label="${i+2}번 세부">${esc(n.b)}</textarea><div class="laws">${lawChips(noteLaws(n))}${(pool().find(x=>x.id===n.id)||{}).sk?pool().find(x=>x.id===n.id).sk.filter(c=>SKT[c]).map(c=>`<button class="law sk" data-skc="${c}">${esc(c+" "+SKT[c])}</button>`).join(""):""}</div></div>`).join("");
+  $("notes").innerHTML=S.notes.map((n,i)=>`<div class="item"><div class="hd"><b>${i+2}.</b><textarea class="hdt" rows="1" data-ni="${i}" data-f="h" aria-label="${i+2}번 제목">${esc(n.h)}</textarea><button class="btn s" data-up="${i}" aria-label="위로">↑</button><button class="btn s" data-del="${i}" aria-label="삭제">✕</button></div><textarea data-ni="${i}" data-f="b" aria-label="${i+2}번 세부">${esc(n.b)}</textarea><div class="laws">${lawChips(noteLaws(n))}${(pool().find(x=>x.id===n.id)||{}).sk?pool().find(x=>x.id===n.id).sk.filter(c=>SKT[c]).map(c=>`<button class="law sk" data-skc="${c}">${esc(c+" "+SKT[c])}</button>`).join(""):""}</div></div>`).join("");
 }
 $("notes").addEventListener("input",e=>{const el=e.target;if(el.dataset.ni==null)return;S.notes[+el.dataset.ni][el.dataset.f]=el.value;touch();render()});
 $("notes").addEventListener("click",e=>{const d=e.target.closest("[data-del]"),u=e.target.closest("[data-up]");if(d){S.notes.splice(+d.dataset.del,1)}else if(u){const i=+u.dataset.up;if(i<1)return;[S.notes[i-1],S.notes[i]]=[S.notes[i],S.notes[i-1]]}else return;drawNotes();drawRec();touch();render()});
@@ -1075,6 +1077,7 @@ async function handOff(which){if(!S.g.t&&!S.g.b){toast("가이드 제목·내용
   toast("요청 문구를 복사했습니다"+(ph?" · 현장 사진은 직접 첨부해 주세요":""));
   window.open(which==="gpt"?"https://chatgpt.com/?q="+encodeURIComponent(prompt.slice(0,1800)):"https://gemini.google.com/app","_blank")}
 $("toGpt").onclick=()=>handOff("gpt");$("toGem").onclick=()=>handOff("gem");
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("hdt"))e.preventDefault()});
 /* 나용이 영상 고르기 */
 const QR_BASE=[["나용이 추락예방 30초 (12/10 새 영상)","https://drive.google.com/file/d/1J7kLWIdDoQOeMtcHpnNV_Qbyc6vijsgT/view"]].concat(QR_POOL.map((u,i)=>["나용이 영상 "+String(i+1).padStart(2,"0"),u]));
 function qrList(){const c=store.get("dt.qrList",[]);const hid=store.get("dt.qrHide",[]);return c.concat(QR_BASE).filter(x=>!hid.includes(x[1]))}
