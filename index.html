@@ -204,6 +204,10 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
     <p class="hint" style="margin-top:12px"><b>추천 대책</b> — 날짜 시기 · 공종 · 작년 이맘때 자료 기준. 눌러서 추가</p>
     <div class="rec" id="recList"></div>
     <div class="btns"><button class="btn s" id="moreRec">다른 추천 보기</button><button class="btn s" id="addBlank">빈 항목 추가</button></div>
+    <label for="qrPick" style="margin-top:12px">오늘의 나용이 영상 고르기</label>
+    <div style="display:flex;gap:8px;align-items:center"><select id="qrPick" style="flex:1"></select><button class="btn s" id="qrPrev" type="button">▶ 보기</button></div>
+    <div class="btns" style="margin-top:6px"><button class="btn s" id="qrAdd" type="button">＋ 아래 링크를 목록에 추가</button><button class="btn s" id="qrDel" type="button">고른 영상 목록에서 빼기</button></div>
+    <p class="hint" style="margin:4px 0 0">영상을 고르면 그 QR로 고정됩니다(다음 날에도 유지). '자동'을 고르면 날짜마다 돌아가며 바뀝니다.</p>
     <label for="qrLink" style="margin-top:12px">오늘의 QR — 나용이 영상 링크 (구글 드라이브 등)</label>
     <input id="qrLink" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/…/view">
     <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px;color:var(--ink)"><input type="checkbox" id="qrKeep" style="width:22px;min-height:22px"> 다음 날에도 이 링크 계속 쓰기 (매일 아침 자동 메일에도 적용)</label>
@@ -898,7 +902,7 @@ const QR_POOL=["https://m.site.naver.com/29xz3", "https://m.site.naver.com/29Obn
 function poolLink(d){const n=QR_POOL.length;const day=Math.floor(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5);
   const ord=QR_POOL.map((x,i)=>i);let s=n*7919+13;for(let i=n-1;i>0;i--){s=(s*48271)%2147483647;const j=s%(i+1);[ord[i],ord[j]]=[ord[j],ord[i]]}
   return QR_POOL[ord[((day%n)+n)%n]]}
-function qrAutoLink(){return CFG.qrLink&&!QR_POOL.includes(CFG.qrLink)?CFG.qrLink:poolLink(S.date)}
+function qrAutoLink(){if(CFG.qrFix)return CFG.qrFix;return CFG.qrLink&&!QR_POOL.includes(CFG.qrLink)?CFG.qrLink:poolLink(S.date)}
 function autoQR(){if(IM.qr)return;const l=qrAutoLink();const m=qrMatrix(l);if(m){IM.qr=drawQR(m);IM.qrAuto=true;S.qrLink=l;showThumbs();render()}}
 
 
@@ -1062,6 +1066,15 @@ async function handOff(which){if(!S.g.t&&!S.g.b){toast("가이드 제목·내용
   toast("요청 문구를 복사했습니다"+(ph?" · 현장 사진은 직접 첨부해 주세요":""));
   window.open(which==="gpt"?"https://chatgpt.com/?q="+encodeURIComponent(prompt.slice(0,1800)):"https://gemini.google.com/app","_blank")}
 $("toGpt").onclick=()=>handOff("gpt");$("toGem").onclick=()=>handOff("gem");
+/* 나용이 영상 고르기 */
+const QR_BASE=[["나용이 추락예방 30초 (12/10 새 영상)","https://drive.google.com/file/d/1J7kLWIdDoQOeMtcHpnNV_Qbyc6vijsgT/view"]].concat(QR_POOL.map((u,i)=>["나용이 영상 "+String(i+1).padStart(2,"0"),u]));
+function qrList(){const c=store.get("dt.qrList",[]);const hid=store.get("dt.qrHide",[]);return c.concat(QR_BASE).filter(x=>!hid.includes(x[1]))}
+function drawQrPick(){const sel=$("qrPick");sel.innerHTML='<option value="">자동 — 날짜마다 돌아가며</option>'+qrList().map(([n,u])=>`<option value="${esc(u)}">${esc(n)}</option>`).join("");sel.value=CFG.qrFix||"";if(CFG.qrFix&&sel.value!==CFG.qrFix){sel.insertAdjacentHTML("beforeend",`<option value="${esc(CFG.qrFix)}">직접 넣은 링크</option>`);sel.value=CFG.qrFix}}
+$("qrPick").addEventListener("change",()=>{const v=$("qrPick").value;CFG.qrFix=v;saveCfg();IM.qr="";if(v){$("qrLink").value=v;makeQR()}else{autoQR();touchImg();render();toast("날짜별 자동으로 돌아갑니다")}});
+$("qrPrev").onclick=()=>{const v=$("qrPick").value||qrAutoLink();if(v)window.open(v,"_blank")};
+$("qrAdd").onclick=()=>{const v=$("qrLink").value.trim();if(!/^https?:\/\//.test(v)){toast("아래 칸에 영상 링크를 먼저 넣어 주세요");return}const n=(prompt("목록에 보일 이름","나용이 영상 (새)")||"").trim()||"나용이 영상 (새)";const c=store.get("dt.qrList",[]).filter(x=>x[1]!==v);c.unshift([n,v]);store.set("dt.qrList",c);store.set("dt.qrHide",store.get("dt.qrHide",[]).filter(x=>x!==v));CFG.qrFix=v;saveCfg();drawQrPick();IM.qr="";makeQR()};
+$("qrDel").onclick=()=>{const v=$("qrPick").value;if(!v){toast("뺄 영상을 먼저 고르세요");return}store.set("dt.qrList",store.get("dt.qrList",[]).filter(x=>x[1]!==v));const h=store.get("dt.qrHide",[]);if(QR_BASE.some(x=>x[1]===v))h.push(v);store.set("dt.qrHide",h);CFG.qrFix="";saveCfg();drawQrPick();IM.qr="";autoQR();touchImg();render();toast("목록에서 뺐습니다")};
+drawQrPick();
 /* 설정 */
 try{$("gemKey").value=localStorage.getItem("dt.gemKey")||"";$("gemModel").value=localStorage.getItem("dt.gemModel")||""}catch(e){}
 $("gemKey").addEventListener("change",()=>{try{localStorage.setItem("dt.gemKey",$("gemKey").value.trim())}catch(e){}toast("저장했습니다")});
