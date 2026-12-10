@@ -32,6 +32,9 @@
   }
   window.GEMINI={json:gem,limits:async()=>({images:true})};
   window.claude={use:async n=>n==="sample"?window.GEMINI:n==="mcp"?{callTool:async(s,t,a)=>window.__localAuto&&window.__localAuto(a&&a.text||"")}:null};
+  let deferred=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;const b=document.getElementById("instBar");if(b)b.hidden=false});
+  addEventListener("appinstalled",()=>{const b=document.getElementById("instBar");if(b)b.hidden=true});
+  window.__install=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;document.getElementById("instBar").hidden=true};
   if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();
 </script>
@@ -142,6 +145,7 @@ details.acc>.body{padding:0 16px 16px}
 @media(min-width:1000px){.nav{position:fixed;top:10px;bottom:auto;left:auto;right:max(4vw,16px);transform:none;width:auto;padding:4px;border-radius:14px}.nav button{display:flex;align-items:center;min-height:40px;padding:0 14px;gap:6px;font-size:14px}.nav svg{width:18px;height:18px}.top{padding-right:260px}}
 details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
 </style>
+<div id="instBar" hidden style="position:sticky;top:0;z-index:50;background:#ffe600;color:#111;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700"><span>이 휴대폰에 앱으로 설치할 수 있어요 (경고 없이 설치)</span><button class="btn s" style="background:#111;color:#fff" onclick="__install()">앱 설치</button></div>
 <main class="wrap">
 <section class="pane on" id="editPane">
 
