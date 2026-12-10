@@ -265,6 +265,11 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
     <input id="gemKey" type="password" autocomplete="off" placeholder="AIza…">
     <p class="hint">키가 있으면 6·7번 사진 읽기, 'AI로 문장 다듬기', 기사 정리가 됩니다. 없어도 나머지 기능은 모두 됩니다. 키 발급: aistudio.google.com → Get API key</p>
     <label for="gemModel" style="margin-top:6px">모델 (보통 그대로)</label><input id="gemModel" placeholder="gemini-3.6-flash">
+    <label for="imgProv" style="margin-top:12px">실사 인포그래픽 (유료 계정)</label>
+    <select id="imgProv"><option value="">사용 안 함 — 도안형(무료)</option><option value="gemini">Gemini 이미지 (위 Gemini 키, 결제 등록 필요)</option><option value="openai">OpenAI 이미지 (OpenAI 키)</option></select>
+    <input id="oaKey" type="password" autocomplete="off" placeholder="OpenAI API 키 sk-… (OpenAI 선택 시)" style="margin-top:6px">
+    <input id="imgModel" placeholder="이미지 모델 (비우면 기본: gemini-3.1-flash-image / gpt-image-2)" style="margin-top:6px">
+    <p class="hint">켜면 '자동생성'·'인포그래픽 자동생성'이 반도체 FAB 현장 실사 사진으로 된 인포그래픽을 만듭니다(현장 사진이 있으면 그 상황을 반영). 장당 요금은 각 사 계정에 청구됩니다. 실패하면 도안형으로 대신 넣습니다.</p>
   </div>
   <div class="btns"><button class="btn" id="resetBtn">이 날짜 내용 비우기</button></div>
 </section>
@@ -705,8 +710,11 @@ function gptPrompt(){const a=S.acc.ov||"";const st=stdFor((S.g.t||"")+" "+L(S.g.
 const TRIG="trig_01Qjq9FTjNYV6A8EGdEGAwiJ";let lastRun=0;
 async function runRemote(mode){const guide=mode==="guide";const h=$(guide?"gJob":"jobHint");
   try{if(!guide){h.textContent="날씨·최신 사고사례 불러오는 중…";await loadData(true)}
-    h.textContent="인포그래픽 그리는 중…";if(!IM.g||IM.gAuto){IM.g=await makeIG();IM.gAuto=true;showThumbs();touchImg();render()}
-    h.textContent=guide?"인포그래픽을 넣었습니다.":"날씨·사고사례·인포그래픽을 넣었습니다."+(S.wx.min===""?" (이 날짜 날씨 예보가 아직 없습니다)":"");
+    let note="";if(!IM.g||IM.gAuto||guide){let u=null;const prov=localStorage.getItem("dt.imgProv")||"";
+      if(prov){h.textContent="실사 인포그래픽 만드는 중… (30초~1분)";try{u=await aiIG(prov);if(u.startsWith("data:"))u=await toJpeg(u,1600)}catch(e){note=" (실사 생성 실패: "+String(e&&e.message||e).slice(0,80)+" → 도안형으로 넣음)"}}
+      if(!u){h.textContent="인포그래픽 그리는 중…";u=await makeIG()}
+      IM.g=u;IM.gAuto=true;showThumbs();touchImg();render()}
+    h.textContent=(guide?"인포그래픽을 넣었습니다.":"날씨·사고사례·인포그래픽을 넣었습니다."+(S.wx.min===""?" (이 날짜 날씨 예보가 아직 없습니다)":""))+note;
   }catch(e){h.textContent="자동생성 중 오류: "+(e&&e.message||e)}}
 window.__localAuto=async txt=>runRemote(/MODE=guide/.test(txt)?"guide":undefined);
 let DATA={wx:null,latest:null};
@@ -718,6 +726,28 @@ async function loadData(force){
   if(DATA.latest&&Array.isArray(DATA.latest.items)){LATEST=DATA.latest.items.filter(a=>a&&a.o).sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,12).map(a=>({...a,latest:true,k:a.k||[]}));fillAccPick()}
   syncInputs();drawRec();render();
 }
+function igPrompt(hasPhoto){const rules=L(S.g.b).slice(0,4);
+  return `건설현장 TBM용 안전수칙 인포그래픽 이미지 1장. 가로형 16:9. 실제 사진처럼 사실적인(photorealistic) 이미지로 만들 것 — 일러스트·만화풍 금지.
+상단 파란 띠에 제목: '${S.g.t||"일일 안전보건 절차 및 가이드"}'.
+왼쪽: 번호 매긴 안전수칙 ${rules.length}개 (한글 철자 정확히): ${rules.map((x,i)=>(i+1)+") "+x).join("  ")}.
+오른쪽: 반도체 공장(FAB) 건설현장 내부(클린룸 골조·배관·덕트·고소작업대가 있는 실내)를 배경으로 한 실사 사진 4컷 — 위 2컷은 잘못된 예(빨간 X, 사진 아래 '위험 사례: …' 짧은 설명), 아래 2컷은 올바른 예(초록 O, '모범 사례: …').
+${hasPhoto?"첨부한 현장 사진의 상황을 위험 사례 사진에 그대로 반영하고, 모범 사례는 같은 장소에서 수칙을 지킨 모습으로.":(S.acc.ov?"위험 사례는 다음 사고와 유사한 상황: "+S.acc.ov:"위험 사례는 위 수칙을 어긴 상황으로.")}
+작업자는 안전모·안전조끼 착용, 얼굴은 정면으로 드러나지 않게(뒷모습·측면·멀리서). 실존 회사 로고·브랜드 넣지 말 것.
+하단 남색 띠에 짧은 표어 한 줄(한글).`}
+function toJpeg(u,max){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.86))};im.onerror=()=>res(u);im.src=u})}
+async function aiIG(prov){const model=localStorage.getItem("dt.imgModel")||"";const ph=IM.gp||IM.t||"";const prompt=igPrompt(!!ph);
+  if(prov==="gemini"){const key=localStorage.getItem("dt.gemKey");if(!key)throw new Error("Gemini 키 없음");
+    const parts=[{text:prompt}];if(ph){const [hd,b]=ph.split(",");parts.push({inline_data:{mime_type:(hd.match(/:(.*?);/)||[])[1]||"image/jpeg",data:b}})}
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+(model||"gemini-3.1-flash-image")+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"16:9"}}})});
+    if(!r.ok){const t=await r.text();throw new Error(r.status===429||/billing|quota|free/i.test(t)?"Gemini 이미지는 결제 등록된 키가 필요합니다":"Gemini "+r.status+" "+t.slice(0,80))}
+    const j=await r.json();for(const p of ((((j.candidates||[])[0]||{}).content||{}).parts||[])){const d=p.inline_data||p.inlineData;if(d&&d.data)return "data:"+(d.mime_type||d.mimeType||"image/png")+";base64,"+d.data}
+    throw new Error("이미지가 오지 않았습니다")}
+  if(prov==="openai"){const key=localStorage.getItem("dt.oaKey");if(!key)throw new Error("OpenAI 키 없음");const m=model||"gpt-image-2";let r;
+    if(ph){const fd=new FormData();fd.append("model",m);fd.append("prompt",prompt);fd.append("size","1536x864");fd.append("image[]",dataBlob(ph),"site.jpg");r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+key},body:fd})}
+    else r=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model:m,prompt,size:"1536x864"})});
+    if(!r.ok){const t=await r.text();throw new Error("OpenAI "+r.status+" "+t.slice(0,100))}
+    const j=await r.json();const d=(j.data||[])[0]||{};if(d.b64_json)return "data:image/png;base64,"+d.b64_json;if(d.url)return d.url;throw new Error("이미지가 오지 않았습니다")}
+  throw new Error("이미지 서비스 미선택")}
 function igWrap(g,t,w){const out=[];let line="";for(const ch of String(t)){const tt=line+ch;if(g.measureText(tt).width>w&&line){out.push(line);line=ch}else line=tt}if(line)out.push(line);return out}
 function loadImg(u){return new Promise(r=>{if(!u)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=u})}
 async function makeIG(){
@@ -1026,6 +1056,7 @@ window.DT={
 try{$("gemKey").value=localStorage.getItem("dt.gemKey")||"";$("gemModel").value=localStorage.getItem("dt.gemModel")||""}catch(e){}
 $("gemKey").addEventListener("change",()=>{try{localStorage.setItem("dt.gemKey",$("gemKey").value.trim())}catch(e){}toast("저장했습니다")});
 $("gemModel").addEventListener("change",()=>{try{localStorage.setItem("dt.gemModel",$("gemModel").value.trim())}catch(e){}});
+for(const [id,k] of [["imgProv","dt.imgProv"],["oaKey","dt.oaKey"],["imgModel","dt.imgModel"]]){try{$(id).value=localStorage.getItem(k)||""}catch(e){}$(id).addEventListener("change",()=>{try{localStorage.setItem(k,$(id).value.trim())}catch(e){}toast("저장했습니다")})}
 /* 시작 */
 syncCfg();IM=store.get("dt.img."+key(S.date),IMGS0());
 if(!S.n1h){const t=wxText();S.n1h=t.h;S.n1b=t.b}
