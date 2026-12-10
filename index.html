@@ -281,6 +281,9 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mut);m
     <input id="gemKey" type="password" autocomplete="off" placeholder="AIza…">
     <p class="hint">키가 있으면 6·7번 사진 읽기, 'AI로 문장 다듬기', 기사 정리가 됩니다. 없어도 나머지 기능은 모두 됩니다. 키 발급: aistudio.google.com → Get API key</p>
     <label for="gemModel" style="margin-top:6px">모델 (보통 그대로)</label><input id="gemModel" placeholder="gemini-3.6-flash">
+    <label for="ghTok" style="margin-top:12px">PC·휴대폰 같이 쓰기 (GitHub 토큰)</label>
+    <div style="display:flex;gap:8px"><input id="ghTok" type="password" autocomplete="off" placeholder="ghp_… 또는 github_pat_…" style="flex:1"><button class="btn s" id="ghLink" type="button">연결</button></div>
+    <p class="hint" id="syncHint">PC와 휴대폰에 같은 토큰을 넣으면 작성 내용·사진·설정이 비공개 저장소(Gist)로 함께 맞춰집니다.</p>
     <label for="imgProv" style="margin-top:12px">실사 인포그래픽 (유료 계정)</label>
     <select id="imgProv"><option value="">사용 안 함 — 도안형(무료)</option><option value="gemini">Gemini 이미지 (위 Gemini 키, 결제 등록 필요)</option><option value="openai">OpenAI 이미지 (OpenAI 키)</option></select>
     <input id="oaKey" type="password" autocomplete="off" placeholder="OpenAI API 키 sk-… (OpenAI 선택 시)" style="margin-top:6px">
@@ -625,8 +628,8 @@ function accRanked(){const d=pd(S.date);return accAll().map((a,i)=>{let s=a.late
 let saveT=null,imgT=null,busy=false,queued=false;
 function stateDoc(){const c=JSON.parse(JSON.stringify(S));c.updatedAt=new Date().toISOString();return c}
 function touch(){S.edited=true;dirty=Date.now();store.set("dt.draft",S);store.set("dt.cfg",CFG);clearTimeout(saveT);saveT=setTimeout(push,1200)}
-async function push(){if(!DB)return;if(busy){queued=true;return}busy=true;try{await DB.doc("topics/"+key(S.date)).set(stateDoc());mem("공유 저장됨 · "+new Date().toTimeString().slice(0,5))}catch(e){mem("공유 저장 실패 — 이 기기에만 저장됨")}busy=false;if(queued){queued=false;push()}}
-function touchImg(){store.set("dt.img."+key(S.date),IM);clearTimeout(imgT);imgT=setTimeout(async()=>{if(!DB)return;try{await DB.doc("imgs/"+key(S.date)).set({...IM,updatedAt:new Date().toISOString()})}catch(e){toast("사진이 커서 다른 기기와 공유하지 못했습니다")}},1500)}
+async function push(){if(!DB){syncSave();return}if(busy){queued=true;return}busy=true;try{await DB.doc("topics/"+key(S.date)).set(stateDoc());mem("공유 저장됨 · "+new Date().toTimeString().slice(0,5))}catch(e){mem("공유 저장 실패 — 이 기기에만 저장됨")}busy=false;if(queued){queued=false;push()}}
+function touchImg(){store.set("dt.img."+key(S.date),IM);clearTimeout(imgT);imgT=setTimeout(async()=>{if(!DB){syncSave();return}try{await DB.doc("imgs/"+key(S.date)).set({...IM,updatedAt:new Date().toISOString()})}catch(e){toast("사진이 커서 다른 기기와 공유하지 못했습니다")}},1500)}
 function mem(t){$("memInfo").textContent=t}
 let unT=null,unW=null,unI=null,unJ=null;
 function subDate(){
@@ -659,7 +662,7 @@ function rememberItems(){
 /* ───────── 작성 UI ───────── */
 function bindIn(id,get,set){const el=$(id);el.value=get()??"";el.addEventListener("input",()=>{set(el.value);touch();render()})}
 $("fDate").value=S.date;
-$("fDate").addEventListener("change",()=>{setTimeout(()=>{if(IM.qrAuto||!IM.qr){IM.qr="";autoQR()}},300);const v=$("fDate").value;if(!v)return;S=blank(v);IM=store.get("dt.img."+key(v),IMGS0());const loc=store.get("dt.draft",null);if(loc&&loc.date===v)S=Object.assign(blank(v),loc);syncInputs();showThumbs();recOff=0;drawRec();autoQR();render();subDate();loadData()});
+$("fDate").addEventListener("change",()=>{setTimeout(()=>{if(IM.qrAuto||!IM.qr){IM.qr="";autoQR()}},300);const v=$("fDate").value;if(!v)return;S=blank(v);IM=store.get("dt.img."+key(v),IMGS0());const loc=store.get("dt.draft",null);if(loc&&loc.date===v)S=Object.assign(blank(v),loc);syncInputs();showThumbs();recOff=0;drawRec();autoQR();render();subDate();loadData();syncLoad()});
 function syncCfg(){$("qrLink").value=CFG.qrLink||"";$("qrKeep").checked=!!CFG.qrLink;$("fSite").value=CFG.site;$("fTel").value=CFG.tel;$("fOrg").value=CFG.org;$("showLaw").checked=!!CFG.showLaw;render()}
 for(const [id,k] of [["fSite","site"],["fTel","tel"],["fOrg","org"]])$(id).addEventListener("input",e=>{CFG[k]=e.target.value;store.set("dt.cfg",CFG);render();clearTimeout(window._cfgT);window._cfgT=setTimeout(saveCfg,1500)});
 $("showLaw").addEventListener("change",e=>{CFG.showLaw=e.target.checked;store.set("dt.cfg",CFG);render();saveCfg()});
@@ -906,7 +909,7 @@ function makeQR(){const v=$("qrLink").value.trim();if(!/^https?:\/\//.test(v)){t
   if($("qrKeep").checked){CFG.qrLink=v;saveCfg()}touch();render();toast("QR을 넣었습니다")}
 $("qrMake").onclick=makeQR;
 $("qrKeep").addEventListener("change",e=>{CFG.qrLink=e.target.checked?$("qrLink").value.trim():"";saveCfg()});
-function saveCfg(){store.set("dt.cfg",CFG);DB&&DB.doc("cfg/main").set({site:CFG.site,tel:CFG.tel,org:CFG.org,showLaw:CFG.showLaw,qrLink:CFG.qrLink||"",mail:CFG.mail||""}).catch(()=>{})}
+function saveCfg(){store.set("dt.cfg",CFG);syncSave();DB&&DB.doc("cfg/main").set({site:CFG.site,tel:CFG.tel,org:CFG.org,showLaw:CFG.showLaw,qrLink:CFG.qrLink||"",mail:CFG.mail||""}).catch(()=>{})}
 /* 나용이 영상 QR 풀: 기존 Topic에 실렸던 영상 QR(네이버) + 새로 만든 영상. 링크를 따로 넣지 않은 날은 날짜별로 돌려 씀 */
 const QR_POOL=["https://m.site.naver.com/29xz3", "https://m.site.naver.com/29Obn", "https://m.site.naver.com/2bJmy", "https://m.site.naver.com/2cBsj", "https://m.site.naver.com/29Lf7", "https://m.site.naver.com/2eL82", "https://m.site.naver.com/2bnwt", "https://m.site.naver.com/2jvtS", "https://m.site.naver.com/2jO4V", "https://m.site.naver.com/2dfbO", "https://m.site.naver.com/28TKb", "https://m.site.naver.com/2kZwA", "https://m.site.naver.com/2l8tW", "https://m.site.naver.com/2leyj", "https://m.site.naver.com/2l8sV", "https://m.site.naver.com/2lrOy", "https://m.site.naver.com/2lJuJ", "https://m.site.naver.com/2lJYe", "https://m.site.naver.com/2lRjP", "https://m.site.naver.com/2kx8k", "https://m.site.naver.com/26AoC", "https://m.site.naver.com/2574l", "https://m.site.naver.com/25lod", "https://m.site.naver.com/25tDw", "https://m.site.naver.com/25yXo", "https://m.site.naver.com/25OKl", "https://drive.google.com/file/d/1J7kLWIdDoQOeMtcHpnNV_Qbyc6vijsgT/view?usp=sharing"];
 function poolLink(d){const n=QR_POOL.length;const day=Math.floor(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5);
@@ -1078,6 +1081,33 @@ async function handOff(which){if(!S.g.t&&!S.g.b){toast("가이드 제목·내용
   window.open(which==="gpt"?"https://chatgpt.com/?q="+encodeURIComponent(prompt.slice(0,1800)):"https://gemini.google.com/app","_blank")}
 $("toGpt").onclick=()=>handOff("gpt");$("toGem").onclick=()=>handOff("gem");
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("hdt"))e.preventDefault()});
+/* PC·휴대폰 같이 쓰기: GitHub 비공개 Gist */
+const GH="https://api.github.com";let syncT=null,syncBusy=false;
+function ghTok(){try{return localStorage.getItem("dt.ghTok")||""}catch(e){return ""}}
+function ghH(){return {Authorization:"Bearer "+ghTok(),Accept:"application/vnd.github+json","Content-Type":"application/json"}}
+function sh(t){const h=$("syncHint");if(h)h.textContent=t}
+async function ghGist(){let id=store.get("dt.gistId","");if(id)return id;
+  const l=await fetch(GH+"/gists?per_page=100",{headers:ghH()});if(!l.ok)throw new Error("토큰 확인 실패("+l.status+")");
+  const g=(await l.json()).find(x=>x.description==="daily-topic-sync");if(g){store.set("dt.gistId",g.id);return g.id}
+  const c=await fetch(GH+"/gists",{method:"POST",headers:ghH(),body:JSON.stringify({description:"daily-topic-sync",public:false,files:{"README.md":{content:"Daily Topic 앱 동기화용 (지우지 마세요)"}}})});
+  if(!c.ok)throw new Error("저장소 만들기 실패("+c.status+")");const j=await c.json();store.set("dt.gistId",j.id);return j.id}
+function syncSave(){if(!ghTok())return;clearTimeout(syncT);syncT=setTimeout(async()=>{if(syncBusy){syncSave();return}syncBusy=true;
+  try{const id=await ghGist();const k=key(S.date);const at=new Date().toISOString();store.set("dt.syncAt."+k,at);
+    const files={["d_"+k+".json"]:{content:JSON.stringify({at,S,IM})},"cfg.json":{content:JSON.stringify({at:store.get("dt.cfgAt",at),CFG,qrList:store.get("dt.qrList",[]),qrHide:store.get("dt.qrHide",[])})}};
+    const r=await fetch(GH+"/gists/"+id,{method:"PATCH",headers:ghH(),body:JSON.stringify({files})});
+    sh(r.ok?"PC·휴대폰 같이 쓰기 연결됨 · 저장 "+new Date().toTimeString().slice(0,5):"동기화 저장 실패("+r.status+")");
+  }catch(e){sh("동기화 오류: "+(e.message||e))}syncBusy=false},2000)}
+async function syncLoad(){if(!ghTok())return;try{const id=await ghGist();const r=await fetch(GH+"/gists/"+id,{headers:ghH(),cache:"no-store"});if(!r.ok)throw new Error("불러오기 실패("+r.status+")");const g=await r.json();
+  const getF=async f=>{if(!f)return null;if(f.truncated||!f.content)return await fetch(f.raw_url,{cache:"no-store"}).then(x=>x.json());return JSON.parse(f.content)};
+  const c=await getF(g.files["cfg.json"]);if(c&&c.CFG){CFG=Object.assign(CFG,c.CFG);store.set("dt.cfg",CFG);if(c.qrList)store.set("dt.qrList",c.qrList);if(c.qrHide)store.set("dt.qrHide",c.qrHide);syncCfg();drawQrPick()}
+  const k=key(S.date);const d=await getF(g.files["d_"+k+".json"]);
+  if(d&&d.S&&d.S.date===S.date&&String(d.at)>String(store.get("dt.syncAt."+k,""))&&Date.now()-dirty>4000){S=Object.assign(blank(S.date),d.S);IM=Object.assign(IMGS0(),d.IM||{});store.set("dt.draft",S);store.set("dt.img."+k,IM);store.set("dt.syncAt."+k,d.at);syncInputs();showThumbs();drawRec();render();toast("다른 기기 내용을 불러왔습니다")}
+  sh("PC·휴대폰 같이 쓰기 연결됨");
+}catch(e){sh("동기화 오류: "+(e.message||e))}}
+try{$("ghTok").value=ghTok()}catch(e){}
+$("ghLink").onclick=async()=>{try{localStorage.setItem("dt.ghTok",$("ghTok").value.trim());localStorage.removeItem("dt.gistId")}catch(e){}sh("연결 중…");await syncLoad();if(ghTok())syncSave()};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncLoad()});
+setTimeout(syncLoad,1500);
 /* 나용이 영상 고르기 */
 const QR_BASE=[["나용이 추락예방 30초 (12/10 새 영상)","https://drive.google.com/file/d/1J7kLWIdDoQOeMtcHpnNV_Qbyc6vijsgT/view"]].concat(QR_POOL.map((u,i)=>["나용이 영상 "+String(i+1).padStart(2,"0"),u]));
 function qrList(){const c=store.get("dt.qrList",[]);const hid=store.get("dt.qrHide",[]);return c.concat(QR_BASE).filter(x=>!hid.includes(x[1]))}
