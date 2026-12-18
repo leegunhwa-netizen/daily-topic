@@ -208,7 +208,7 @@
     drawFx(c, now);
     if (SH.CT) { const d = W.dpr || 1; SH.CT.overlay(c, c.canvas.width, c.canvas.height, (P.x - cam.x) * zoom, (P.y - 24 - cam.y) * zoom, now, zoom); c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom); }
     // 라벨
-    W.objs.forEach(o => { if ((o.kind === 'portal' || o.kind === 'office' || o.kind === 'edu') && Math.hypot(o.x - P.x, o.y - P.y) < 200) { const t = o.label + (o.kind === 'portal' && !SH.SYS.canEnter(o.to) ? ' 🔒' : ''), ly = o.y - (o.kind === 'portal' ? 22 : 56); if (!uiBlock(o.x, ly, t.length * 11 + 14)) SH.ART.label(c, o.x, ly, t, o.kind === 'portal' ? 'rgba(249,115,22,.92)' : 'rgba(9,23,49,.88)'); } });
+    W.objs.forEach(o => { if ((o.kind === 'portal' || o.kind === 'office' || o.kind === 'edu') && Math.hypot(o.x - P.x, o.y - P.y) < 200 && o !== W.target) { const t = o.label + (o.kind === 'portal' && !SH.SYS.canEnter(o.to) ? ' 🔒' : ''), ly = o.y - (o.kind === 'portal' ? 22 : 56); if (!uiBlock(o.x, ly, t.length * 11 + 14)) SH.ART.label(c, o.x, ly, t, o.kind === 'portal' ? 'rgba(249,115,22,.92)' : 'rgba(9,23,49,.88)'); } });
     if (W.def.dark) { // 지하: 손전등 효과
       c.setTransform(1, 0, 0, 1, 0, 0); const sx = (P.x - cam.x) * zoom, sy = (P.y - 20 - cam.y) * zoom, g = c.createRadialGradient(sx, sy, 40 * zoom, sx, sy, SH.revealR() * 2.2 * zoom);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.82)'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc); c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom);
@@ -217,7 +217,7 @@
     const t = W.target; if (t && !uiBlock(t.x, t.y - 50, 90)) SH.ART.label(c, t.x, t.y - (t.kind === 'npc' ? 58 : 44), (SH.touch ? '' : 'E ') + targetText(t), 'rgba(255,201,21,.95)', '#13203a', 12);
     if (now - (W.lastMini || 0) > 150) { W.lastMini = now; drawMini(now); }
   };
-  function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '조사', npc: '대화', portal: '이동', office: '상황실·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
+  function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '조사', npc: '대화', portal: '이동', office: W.id === 'hub' ? '상황실·상점' : '휴식·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
   function drawObj(c, o, now) {
     if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
     if (o.kind === 'nay') { SH.CT.nayDraw(c, now, 13); return; }
