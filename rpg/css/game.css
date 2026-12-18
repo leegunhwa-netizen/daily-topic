@@ -202,3 +202,4 @@ table.rep{width:100%;border-collapse:collapse;font-size:13px}table.rep td{paddin
 
 .txa{display:block;width:100%;height:84px;margin:6px 0;font:12px ui-monospace,monospace;border-radius:10px;border:2px solid #334155;background:#0b1730;color:#e2e8f0;padding:8px;word-break:break-all;resize:none}
 #dlg.front{position:fixed;z-index:60}
+.tq.gold b{color:#ffd54a}

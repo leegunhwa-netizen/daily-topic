@@ -59,6 +59,9 @@
     const main = SH.QUESTS.main.find(x => !g.mainDone[x.id]); const tr = [];
     if (main) tr.push(`<div class="tq main"><b>${esc(main.title)}</b><span>${esc(SH.SYS.progress(main.cond))}</span></div>`);
     g.daily.map(id => SH.QUESTS.dailyPool.find(x => x.id === id)).filter(Boolean).slice(0, 2).forEach(d => tr.push(`<div class="tq${g.dailyDone[d.id] ? ' ok' : ''}"><b>${esc(d.title)}</b><span>${g.dailyDone[d.id] ? '완료' : esc(SH.SYS.progress(d.cond))}</span></div>`));
+    { const gd = g.golden, nm = gd && SH.MAPS[gd.map] ? SH.MAPS[gd.map].name : ''; // 황금 나용이 힌트: 찾을 때까지 항상 표시
+      if (gd && !gd.found && nm) tr.push(`<div class="tq gold"><b>✨ 황금 나용이</b><span>${gd.map === SH.W.id ? '이 현장 어딘가!' : esc(nm)}</span></div>`);
+      else tr.push(`<div class="tq${gd && gd.found ? ' ok' : ''}"><b>✨ 황금 나용이</b><span>${gd && gd.found ? '오늘 찾음' : '오늘은 없어요'}</span></div>`); }
     const tk = $('tracker'), ui = g.settings; tk.classList.toggle('fold', !!ui.qFold); tk.classList.toggle('moving', !!SH.P.moving);
     tk.innerHTML = `<button class="tqh" id="tqFold">${ui.qFold ? '퀘스트 ▸' : '퀘스트 ▾'}</button>` + (ui.qFold ? '' : tr.join(''));
     const ti = $('topInfo'); if (ti) { const d = new Date(); ti.innerHTML = `<b>${esc(SH.MAPS[g.map] ? SH.MAPS[g.map].name : '')}</b><span>근무 ${g.dayNo}일차</span><span>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span>${SH.EV && SH.EV.cur ? `<span class="ev">${esc(SH.EV.cur.def.icon + ' ' + SH.EV.cur.def.name)}</span>` : ''}`; }
