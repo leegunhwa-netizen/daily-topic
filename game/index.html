@@ -101,6 +101,14 @@ button:disabled{cursor:default}
 .plist div{background:#fff;border-radius:12px;padding:8px 12px;font-weight:900;display:flex;align-items:center;gap:8px}
 .plist i{width:16px;height:16px;border-radius:50%;flex:none}
 .plist small{color:#6b6450;font-weight:700}
+.kakao{background:#fee500;color:#191919;border-radius:18px;padding:12px 14px;margin-bottom:12px;display:grid;gap:6px}
+.kakao b{font-size:16px}.kakao span{font-size:14px;font-weight:700}
+.kakao button{min-height:46px;font-weight:900;background:#191919;color:#fee500;box-shadow:none}
+.qr{background:#fff;border-radius:16px;padding:12px;text-align:center;margin-bottom:10px;border:2px solid #d8cfae}
+.qr img{width:200px;height:200px;image-rendering:pixelated;display:block;margin:0 auto 6px}
+.qr small{font-size:14px;font-weight:900;color:var(--ink)}
+.link{width:100%;font:14px "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:12px;border:2px dashed #b9ae8c;background:#fff;color:var(--ink);margin-bottom:10px;min-height:44px}
+a.lk{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:48px;border-radius:16px;margin:0}
 .netwait{text-align:center;font-weight:900;margin:0 0 4px}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mtile{background:var(--cream);color:var(--ink);border-radius:18px;padding:10px;text-align:start;display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.25)}
@@ -115,6 +123,7 @@ button:disabled{cursor:default}
     <div class="stage bob"><img data-pose="wave" alt="손을 흔드는 나용이"></div>
     <div class="bub" id="startBub">안녕하세요! 저는 나용이예요. 혼자서는 컴퓨터와, 여럿이면 한 휴대폰으로 돌아가며 겨뤄요!</div>
   </div>
+  <div class="kakao hide" id="kakaoBar"><b>카카오톡 안에서 열려 있어요</b><span>초대 링크 공유·복사가 막히면 크롬이나 사파리로 열어 주세요.</span><button class="btn3d" data-act="external">크롬·사파리로 열기</button></div>
   <div class="card">
     <div class="seg" style="grid-template-columns:1fr 1fr"><button data-mode="local" class="sel">한 휴대폰으로<small>1~4인 · 컴퓨터 대결</small></button><button data-mode="net">각자 휴대폰<small>초대해서 함께</small></button></div>
     <div id="localBox">
@@ -358,6 +367,7 @@ button:disabled{cursor:default}
 <div class="mg" id="mg" role="dialog" aria-modal="true"><div class="mgin" id="mgin"></div></div>
 
 <script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
 <script>
 {
 /* ===== 이미지 ===== */
@@ -1166,12 +1176,21 @@ function drawLobby(){
   if(!on)return;
   const host=NET.mode==='host',list=NET.lobby;
   $('lobby').innerHTML=`<div class="code"><small>초대 코드</small><b>${esc(NET.code)}</b></div>
-  ${host?`<div class="act" style="margin:0 0 12px"><button class="btn3d" data-act="share">초대 링크 보내기</button><button class="ghost" style="margin:0" data-act="copylink" id="linkBtn">초대 링크 복사</button></div>`:''}
+  ${host?`<div class="qr"><img id="qrImg" alt="초대 QR코드"><small>옆 사람은 휴대폰 카메라로 찍으면 바로 참가해요</small></div>
+  <input class="link" id="linkBox" readonly value="${esc(inviteURL())}" aria-label="초대 링크">
+  <div class="act" style="margin:0 0 12px"><button class="btn3d" data-act="copylink" id="linkBtn">초대 링크 복사 (카톡에 붙여넣기)</button>${navigator.share?'<button class="ghost" style="margin:0" data-act="share">공유하기</button>':''}<a class="ghost lk" href="sms:?&body=${encodeURIComponent(inviteText())}">문자로 보내기</a></div>`:''}
   <span class="lab">참가자 ${list.length}/4</span>
   <div class="plist">${list.map((x,i)=>`<div><i style="background:${COLORS[i]}"></i>${esc(x.name)}${x.peer===NET.me?' <small>(나)</small>':''}${x.peer==='host'?' <small>방장</small>':''}</div>`).join('')}</div>
   ${host?`<button class="btn3d big" data-act="hoststart" ${list.length<2?'disabled':''}>${list.length<2?'참가자를 기다리는 중…':`${list.length}명으로 게임 시작`}</button>`:'<p class="netwait">방장이 시작하면 자동으로 게임 화면으로 바뀌어요.</p>'}
   ${S&&S.online&&S.phase==='play'?'<button class="btn3d big" data-act="resume" style="margin-top:10px">게임으로 돌아가기</button>':''}
   <button class="ghost" data-act="leave">방 나가기</button>`;
+  const q=$('qrImg');if(q&&typeof qrcode==='function'){try{const g=qrcode(0,'M');g.addData(inviteURL());g.make();q.src=g.createDataURL(6,2)}catch(e){q.closest('.qr').remove()}}else if(q)q.closest('.qr').remove();
+  const lb=$('linkBox');if(lb)lb.addEventListener('focus',()=>lb.select());
+}
+function inviteText(){return `안전 한 바퀴 게임에 초대합니다! 초대 코드 ${NET.code}\n${inviteURL()}`}
+async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand('copy');ta.remove();return ok}catch(e){return false}
 }
 function hostStart(){
   if(NET.mode!=='host')return;
@@ -1233,11 +1252,12 @@ document.addEventListener('click',async e=>{
   else if(a==='join')joinRoom();
   else if(a==='hoststart')hostStart();
   else if(a==='leave'){if(S&&S.online){S=null;rollWait=null}netReset();netMsg('방에서 나왔어요.')}
-  else if(a==='share'){const url=inviteURL(),text=`안전 한 바퀴 게임에 초대합니다! 초대 코드 ${NET.code}`;if(navigator.share){try{await navigator.share({title:'안전 한 바퀴',text,url})}catch(err){}}else{try{await navigator.clipboard.writeText(text+'\n'+url);netMsg('초대 링크를 복사했어요. 카톡에 붙여넣어 보내세요.')}catch(err){netMsg('초대 링크: '+url)}}}
-  else if(a==='copylink'){const url=inviteURL();try{await navigator.clipboard.writeText(`안전 한 바퀴 게임에 초대합니다! 초대 코드 ${NET.code}\n${url}`);b.textContent='복사했어요!'}catch(err){netMsg('초대 링크: '+url)}}
+  else if(a==='share'){try{await navigator.share({title:'안전 한 바퀴',text:`안전 한 바퀴 게임에 초대합니다! 초대 코드 ${NET.code}`,url:inviteURL()})}catch(err){}}
+  else if(a==='copylink'){if(await copyText(inviteText())){b.textContent='복사했어요! 카톡 대화방에 붙여넣으세요';netMsg('')}else{const lb=$('linkBox');lb.focus();lb.select();netMsg('자동 복사가 막혀 있어요. 위 링크 칸을 길게 눌러 복사해 주세요.')}}
+  else if(a==='external'){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
   else if(a==='rreset'){openSheet(`<h2 class="disp">순위를 지울까요?</h2><p style="text-align:center">'${RK[rkTab]}' 순위 기록이 이 기기에서 모두 지워져요. 되돌릴 수 없어요.</p><div class="act" style="margin:0"><button class="btn3d big" data-act="rresetok">지우기</button><button class="ghost" style="margin:0" data-act="close">취소</button></div>`)}
   else if(a==='rresetok'){try{localStorage.removeItem('sb-rank-'+rkTab)}catch(err){}closeSheet();drawRank()}
-  else if(a==='copy'||a==='rcopy'){const txt=a==='copy'?resultText():rankText();try{await navigator.clipboard.writeText(txt);b.textContent='복사했어요!'}catch(err){openSheet(`<h2 class="disp">텍스트</h2><p>길게 눌러 복사하세요.</p><div class="box" style="white-space:pre-wrap;user-select:all">${esc(txt)}</div><button class="btn3d big" data-act="close">닫기</button>`)}}
+  else if(a==='copy'||a==='rcopy'){const txt=a==='copy'?resultText():rankText();if(await copyText(txt))b.textContent='복사했어요!';else{openSheet(`<h2 class="disp">텍스트</h2><p>길게 눌러 복사하세요.</p><div class="box" style="white-space:pre-wrap;user-select:all">${esc(txt)}</div><button class="btn3d big" data-act="close">닫기</button>`)}}
 });
 $('ov').addEventListener('click',e=>{if(e.target===$('ov')&&!pend)closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!pend&&!MG)closeSheet()});
@@ -1253,6 +1273,7 @@ function boot(d){
   if(!saved){try{saved=JSON.parse(localStorage.getItem('sb3-game')||'null')}catch(e){}}
   if(saved&&saved.p&&saved.phase==='play'&&!saved.online){S=saved;if(!S.g)S.g=['wave','다시 시작해요!']}
   const h=location.hash.match(/^#join-([A-Za-z0-9]{4,6})$/);
+  if(/KAKAOTALK/i.test(navigator.userAgent))$('kakaoBar').classList.remove('hide');
   if(h){setMode('net');$('codeIn').value=h[1].toUpperCase();netMsg('이름을 입력하고 참가를 누르세요.')}
   if(d&&d.view==='game'&&S)resume();else show('start');
 }
