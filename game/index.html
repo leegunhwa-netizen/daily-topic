@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>안전 한 바퀴 보드게임</title>
+<meta name="claude:search" content="나용이와 함께하는 건설현장 안전교육용 모바일 주사위 말판 보드게임. 1인은 컴퓨터와, 2~4인은 한 휴대폰으로 돌아가며 30칸을 달리고 퀴즈·사다리·미끄럼·찬스 카드·미니게임 칸에서 점수를 겨룬다. 위험요인 찾기, 보호구 입히기, 순서 맞추기, 스피드 O/X 미니게임과 순위표가 있다. 딥네이비 배경에 세이프티 옐로 버튼, 흰색 아기 용 캐릭터가 안내하는 부루마블·뱀사다리 같은 안전 퀴즈 게임이다.">
+<meta name="theme-color" content="#0f2244">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0f2244;--deep:#091731;--y:#ffc915;--yd:#c99700;--cream:#fbf5e3;--ink:#13203a;--q:#ffc915;--h:#e5484d;--s:#18a596;--c:#2f7cf6;--n:#3a4459;--m:#8b5cf6;--k:#ec4899;--l:#16a34a;--d:#b45309}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--deep);color:#fff;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:48px;color:inherit;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{cursor:default}
+.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05}
+.y{color:var(--y)}
+.btn3d{background:var(--y);color:var(--ink);box-shadow:0 6px 0 var(--yd),0 10px 18px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s}
+.btn3d:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 var(--yd),0 4px 8px rgba(0,0,0,.3)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--navy) linear-gradient(180deg,rgba(255,255,255,.04),transparent 40%);position:relative;overflow:hidden;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.bg{position:absolute;inset:0 0 auto;height:330px;pointer-events:none;opacity:.5}
+.bg svg{width:100%;height:100%}
+.top{position:relative;z-index:2;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--cream);color:var(--ink)}
+.top button{background:none;width:48px;display:grid;place-items:center;border-radius:12px}
+.top button svg{width:26px;height:26px}
+.logo{height:38px;display:flex;align-items:center;justify-content:center}
+.logo img{max-height:38px;max-width:190px}
+.slot{border:2px dashed #b9ae8c;border-radius:8px;padding:2px 10px;font-size:13px;color:#7c7257;font-weight:700}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--y) 0 12px,#111 12px 24px)}
+</style>
+<div class="app" id="app">
+<div class="bg" aria-hidden="true"><svg viewBox="0 0 430 330" preserveAspectRatio="xMidYMax slice" fill="none" stroke="#6d8bc4" stroke-width="1.2">
+<path d="M20 330V120h6v210M23 120l-2-20h4zM23 128h120M23 128l25 14M143 128v8M60 128l-37 30M98 128l-75 40M100 136v40"/>
+<rect x="90" y="176" width="20" height="14"/>
+<path d="M300 330V80h6v250M303 80l-3-18h6zM303 92H415M303 92l-80 0M223 92v10M303 92l40 30M303 92l70 34M415 92v12"/>
+<rect x="160" y="210" width="150" height="120"/><rect x="310" y="240" width="110" height="90"/>
+<path d="M160 240h150M160 270h150M160 300h150M190 210v120M220 210v120M250 210v120M280 210v120M310 270h110M310 300h110M340 240v90M370 240v90M400 240v90"/>
+</svg></div>
+<header class="top">
+  <button data-act="menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="logo"><img id="logoImg" src="img/logo.png" alt="SK에코플랜트"></div>
+  <button data-act="home" aria-label="처음 화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+</header>
+<div class="stripe"></div>
+
+<style>
+.scr{position:relative;z-index:1;padding:14px 14px 0}
+.ttl{text-align:center;font-size:clamp(44px,14vw,58px);margin:8px 0 8px;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.sub{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}
+.sub span{background:var(--y);color:var(--ink);font-weight:900;border-radius:99px;padding:5px 14px;font-size:clamp(14px,4vw,16px);text-align:center;white-space:nowrap}
+.sub i{width:clamp(16px,7vw,40px);height:12px;background:repeating-linear-gradient(-60deg,var(--y) 0 6px,transparent 6px 12px);flex:none}
+.hero{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:center;margin:4px 0 14px}
+.stage{background:#fcfdfd;border-radius:50%;aspect-ratio:1;overflow:hidden;box-shadow:0 0 0 5px rgba(255,201,21,.9),0 12px 24px rgba(0,0,0,.4)}
+.stage img{width:100%;height:100%;object-fit:cover;display:block}
+.bub{background:#fff;color:var(--ink);border-radius:18px;padding:12px 14px;font-weight:700;font-size:15px;position:relative;line-height:1.45}
+.bub::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:0;border-right-color:#fff}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.card{background:var(--cream);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.lab{font-weight:900;display:block;margin:0 0 6px}
+.card input{width:100%;font:16px "Noto Sans KR",sans-serif;padding:10px 14px;border-radius:14px;border:2px solid #d8cfae;background:#fff;color:var(--ink);min-height:48px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.seg.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg button{background:#fff;border:2px solid #d8cfae;font-weight:900;color:var(--ink);line-height:1.15;padding:4px 2px}
+.seg button small{display:block;font-size:12px;font-weight:700;color:#6b6450}
+.seg button.sel{background:var(--y);border-color:var(--ink)}
+.names{display:grid;gap:8px;margin-bottom:14px}
+.nrow{display:grid;grid-template-columns:16px 1fr;gap:8px;align-items:center}
+.nrow i{width:16px;height:16px;border-radius:50%}
+.big{width:100%;font:26px "Black Han Sans",sans-serif;min-height:60px}
+.ghost{width:100%;background:transparent;border:2px solid #d8cfae;color:var(--ink);font-weight:900;margin-top:12px}
+.ghost.w{color:#fff;border-color:rgba(255,255,255,.35)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 4px}
+.links button{background:rgba(255,255,255,.1);font-weight:700;font-size:15px;padding:0 16px}
+.minis{margin-top:16px}
+.minis h3{font-size:22px;margin:0 0 4px}
+.minis p{margin:0 0 10px;color:#c9d4e6;font-size:14px}
+.or{text-align:center;font-weight:900;color:#6b6450;font-size:14px;margin:14px 0 8px}
+.joinrow{display:grid;grid-template-columns:1fr 96px;gap:8px}
+.joinrow input{text-transform:uppercase;letter-spacing:.15em;font-weight:900;text-align:center}
+.joinrow button{font:20px "Black Han Sans",sans-serif}
+.netmsg{margin:10px 0 0;font-size:14px;font-weight:700;color:#9a3412;min-height:1em}
+.netmsg:empty{display:none}
+.code{background:var(--ink);color:#fff;border-radius:16px;padding:10px;text-align:center;margin-bottom:12px}
+.code small{display:block;font-size:13px;color:#c9d4e6}
+.code b{font:44px/1.1 "Black Han Sans",sans-serif;letter-spacing:.2em;color:var(--y)}
+.plist{display:grid;gap:6px;margin-bottom:14px}
+.plist div{background:#fff;border-radius:12px;padding:8px 12px;font-weight:900;display:flex;align-items:center;gap:8px}
+.plist i{width:16px;height:16px;border-radius:50%;flex:none}
+.plist small{color:#6b6450;font-weight:700}
+.netwait{text-align:center;font-weight:900;margin:0 0 4px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mtile{background:var(--cream);color:var(--ink);border-radius:18px;padding:10px;text-align:start;display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.mtile img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--y)}
+.mtile b{display:block;font-size:15px;line-height:1.2}
+.mtile small{font-size:12px;color:#6b6450;line-height:1.25;display:block}
+</style>
+<section class="scr" id="vStart">
+  <h1 class="disp ttl">안전 <span class="y">한 바퀴</span></h1>
+  <div class="sub"><i></i><span>나용이와 함께하는 현장 안전 미션</span><i></i></div>
+  <div class="hero">
+    <div class="stage bob"><img data-pose="wave" alt="손을 흔드는 나용이"></div>
+    <div class="bub" id="startBub">안녕하세요! 저는 나용이예요. 혼자서는 컴퓨터와, 여럿이면 한 휴대폰으로 돌아가며 겨뤄요!</div>
+  </div>
+  <div class="card">
+    <div class="seg" style="grid-template-columns:1fr 1fr"><button data-mode="local" class="sel">한 휴대폰으로<small>1~4인 · 컴퓨터 대결</small></button><button data-mode="net">각자 휴대폰<small>초대해서 함께</small></button></div>
+    <div id="localBox">
+    <span class="lab">인원</span>
+    <div class="seg n4" id="segN"><button data-n="1" class="sel">1인<small>vs 컴퓨터</small></button><button data-n="2">2인<small>경쟁</small></button><button data-n="3">3인<small>경쟁</small></button><button data-n="4">4인<small>경쟁</small></button></div>
+    <span class="lab">이름</span>
+    <div class="names" id="names"></div>
+    <div id="diffBox"><span class="lab">컴퓨터 실력</span>
+    <div class="seg" id="segD"><button data-diff="쉬움">쉬움</button><button data-diff="보통" class="sel">보통</button><button data-diff="어려움">어려움</button></div></div>
+    <button class="btn3d big" data-act="start">게임 시작</button>
+    <button class="ghost hide" id="resumeBtn" data-act="resume">이어하기</button>
+    </div>
+    <div id="netBox" class="hide">
+      <label class="lab" for="myName">내 이름</label><input id="myName" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off">
+      <div id="netPre" style="margin-top:14px">
+        <button class="btn3d big" data-act="host">방 만들기</button>
+        <div class="or">또는 받은 초대 코드로 참가</div>
+        <div class="joinrow"><input id="codeIn" maxlength="6" placeholder="초대 코드" autocomplete="off" autocapitalize="characters"><button class="btn3d" data-act="join">참가</button></div>
+      </div>
+      <div id="lobby" class="hide" style="margin-top:14px"></div>
+      <p class="netmsg" id="netMsg" role="status"></p>
+    </div>
+  </div>
+  <div class="links"><button data-act="rank">순위표</button><button data-act="rules">게임 방법</button><button data-act="tiles">칸 안내</button></div>
+  <div class="minis">
+    <h3 class="disp">미니게임 <span class="y">바로 하기</span></h3>
+    <p>보드게임 없이 미니게임만 따로 도전하고 순위에 기록할 수 있어요.</p>
+    <div class="mgrid" id="mgrid"></div>
+  </div>
+</section>
+
+<style>
+.gt{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px}
+.gt h2{font-size:30px;margin:0}
+.gt i{width:36px;height:12px;background:repeating-linear-gradient(-60deg,var(--y) 0 6px,transparent 6px 12px)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.chip{background:var(--cream);color:var(--ink);border-radius:16px;padding:6px 8px;display:grid;grid-template-columns:32px minmax(0,1fr);gap:6px;align-items:center;border:3px solid transparent;transition:border-color .2s;position:relative}
+.chip.on{border-color:var(--y);box-shadow:0 0 0 3px rgba(255,201,21,.35)}
+.av{width:32px;height:32px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid var(--c)}
+.nr{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.chip b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip small{display:block;font-size:12.5px;color:#5b5440;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pts{font:22px/1 "Black Han Sans",sans-serif;color:var(--ink);flex:none}
+.rkb{position:absolute;top:-8px;left:-6px;background:var(--ink);color:var(--y);font:12px/1 "Black Han Sans",sans-serif;padding:4px 6px;border-radius:99px;border:2px solid var(--y)}
+.rkb.r1{background:var(--y);color:var(--ink);border-color:var(--ink)}
+</style>
+<section class="scr hide" id="vGame">
+  <div class="gt"><i></i><h2 class="disp">안전 <span class="y">한 바퀴</span></h2><i></i></div>
+  <div class="chips" id="chips"></div>
+
+<style>
+.bwrap{position:relative;background:rgba(0,0,0,.25);padding:6px;border-radius:18px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;position:relative}
+.cell{aspect-ratio:1;border-radius:10px;position:relative;display:grid;place-items:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.25);color:#fff}
+.cell b{position:absolute;left:5px;top:2px;font-size:12px;font-weight:900}
+.cell svg{width:50%;height:50%}
+.Q{background:var(--q);color:var(--ink)}.H{background:var(--h)}.S{background:var(--s)}.C{background:var(--c)}.N{background:var(--n);color:#c9d0dc}.M{background:var(--m)}.K{background:var(--k)}.L{background:var(--l)}.D{background:var(--d)}
+.ST{background:var(--s);font:clamp(14px,4.4vw,19px) "Black Han Sans",sans-serif}
+.G{background:repeating-conic-gradient(#fff 0 25%,#151515 0 50%) 0 0/12px 12px}
+.G em{position:absolute;inset:auto 3px 3px;background:var(--ink);color:var(--y);border-radius:6px;font:normal clamp(12px,3.6vw,16px) "Black Han Sans",sans-serif;text-align:center;padding:1px 0}
+.G b{color:var(--ink);background:#fff;border-radius:4px;padding:0 2px}
+.cell.hit{animation:hit 1.1s ease-out}
+@keyframes hit{0%{box-shadow:0 0 0 0 #fff}40%{box-shadow:0 0 0 5px #fff,0 0 18px 6px rgba(255,255,255,.7)}100%{box-shadow:0 0 0 0 transparent}}
+.lnk{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);pointer-events:none;z-index:2;overflow:visible}
+.tk{position:absolute;inset:0;pointer-events:none;z-index:4}
+.tok{position:absolute;width:58%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#fff;border:3px solid var(--c);box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .14s;left:21%;top:21%}
+.tok img{width:100%;height:100%;object-fit:cover;display:block}
+.tok.p0{left:-8%;top:-8%}.tok.p1{left:50%;top:50%}.tok.p2{left:50%;top:-8%}.tok.p3{left:-8%;top:50%}
+.tok.hop{transform:translateY(-9px) scale(1.1);z-index:5}
+.legend{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:4px 12px;font-size:13px;margin:8px 0 10px;color:#dbe3f2}
+.legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.legend em{width:13px;height:13px;border-radius:4px}
+</style>
+  <div class="bwrap"><div class="board" id="board" aria-label="게임판"></div><svg class="lnk" id="lnk" viewBox="0 0 600 500" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  <div class="legend"><span><em style="background:var(--q)"></em>퀴즈</span><span><em style="background:var(--h)"></em>위험</span><span><em style="background:var(--s)"></em>안전행동</span><span><em style="background:var(--c)"></em>보호구</span><span><em style="background:var(--m)"></em>미니게임</span><span><em style="background:var(--k)"></em>찬스</span><span><em style="background:var(--l)"></em>사다리</span><span><em style="background:var(--d)"></em>미끄럼</span></div>
+
+<style>
+.guide{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;margin-bottom:12px}
+.guide .stage{box-shadow:0 0 0 3px var(--y)}
+.guide .bub{font-size:15px;padding:10px 12px;min-height:56px;display:flex;align-items:center}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.85)}70%{transform:scale(1.05)}}
+.rollbar{display:grid;grid-template-columns:auto 1fr;align-items:center;width:100%;min-height:76px;padding:0 18px;font:28px "Black Han Sans",sans-serif}
+.rollbar>span:last-child{border-left:3px solid rgba(19,32,58,.8);padding-left:14px;text-align:center;line-height:1.1}
+.rollbar:disabled{filter:saturate(.35) brightness(.8)}
+.die{width:52px;height:52px;margin-right:14px;background:#fff;border:3px solid var(--ink);border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:6px;gap:2px;box-shadow:3px 3px 0 var(--ink)}
+.die i{border-radius:50%}
+.die i.on{background:var(--ink)}
+.die.spin{animation:spin .45s linear infinite}
+@keyframes spin{25%{transform:rotate(15deg) translateY(-4px)}75%{transform:rotate(-15deg) translateY(-2px)}}
+.foot{font-size:13px;color:#b9c6de;text-align:center;margin:14px 6px 0}
+</style>
+  <div class="guide"><div class="stage" id="gStage"><img id="gImg" data-pose="wave" alt="나용이"></div><div class="bub" id="gTxt">주사위를 굴려 출발하세요!</div></div>
+  <button class="btn3d rollbar" id="rollBtn" data-act="roll"><span class="die" id="die"></span><span id="rollLbl">주사위 굴리기</span></button>
+  <p class="foot">퀴즈는 산업안전보건법·안전보건규칙의 기본 내용, 일반 현장 안전수칙, 그리고 LL 재해사례 통합관리 시스템의 실제 사고사례로 만든 교육용 문제입니다.</p>
+</section>
+
+<style>
+.res-hero{position:relative;text-align:center;margin:4px 0 12px}
+.res-hero .stage{width:160px;margin:0 auto 12px}
+.res-hero h2{font-size:36px;margin:0}
+.res-hero p{margin:6px 0 0;color:#dbe3f2}
+.sec{background:var(--cream);color:var(--ink);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.sec h3{margin:0 0 8px;font-size:18px}
+.sec ol,.sec ul{margin:0;padding-left:20px}
+.sec li{margin-bottom:10px;font-size:15px}
+.sec li small{display:block;color:#4e4836;font-size:14px;margin-top:2px}
+.ok{color:#0c7a6e;font-weight:900}
+.act{display:grid;gap:10px;margin:12px 0 8px}
+.conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.conf i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(540deg);opacity:0}}
+.stand{display:grid;gap:8px}
+.srow{display:grid;grid-template-columns:34px 34px minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff;border-radius:14px;padding:8px 10px}
+.srow.win{background:#fff3c4;box-shadow:inset 0 0 0 2px var(--y)}
+.medal{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:15px "Black Han Sans",sans-serif;background:#e7e1cc;color:var(--ink)}
+.medal.m1{background:#f5c542}.medal.m2{background:#cfd6df}.medal.m3{background:#e2a46b}
+.srow b{display:block;line-height:1.2}
+.srow small{display:block;color:#5b5440;font-size:13px;line-height:1.3}
+.srow .sc{font:24px "Black Han Sans",sans-serif}
+</style>
+<section class="scr hide" id="vEnd"></section>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+.tabs button{flex:none;background:rgba(255,255,255,.12);font-weight:900;font-size:14px;padding:0 14px;min-height:44px}
+.tabs button.sel{background:var(--y);color:var(--ink)}
+.empty{background:var(--cream);color:var(--ink);border-radius:18px;padding:20px;text-align:center}
+</style>
+<section class="scr hide" id="vRank">
+  <div class="gt"><i></i><h2 class="disp">순위<span class="y">표</span></h2><i></i></div>
+  <div class="tabs" id="rtabs"></div>
+  <div id="rlist"></div>
+  <p class="foot">이 휴대폰(기기)에서 플레이한 기록의 순위입니다. 행사 때 한 기기를 돌려 쓰면 참가자 전체 순위가 됩니다.</p>
+  <div class="act"><button class="ghost w" style="margin:0" data-act="rcopy" id="rcopyBtn">순위 복사하기</button><button class="ghost w" style="margin:0" data-act="rreset">이 순위 초기화</button><button class="btn3d big" data-act="tostart">처음 화면으로</button></div>
+</section>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(6,12,26,.72);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sheet{background:var(--cream);color:var(--ink);width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:54px;height:6px;border-radius:9px;background:#cfc6a6;margin:0 auto 12px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:99px;font:20px "Black Han Sans",sans-serif;color:var(--ink)}
+.tagrow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cat{font-size:13px;font-weight:900;background:#fff;border:2px solid #d8cfae;border-radius:99px;padding:3px 10px}
+.cat.case{background:var(--h);border-color:var(--h);color:#fff}
+.mini{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.mini .stage{box-shadow:0 0 0 3px var(--y)}
+.mini .bub{font-size:15px;border:2px solid #eee5c8}
+.mini .bub::before{border-right-color:#eee5c8}
+.qtext{background:#efe8d2;border-radius:14px;padding:12px 14px;font-weight:900;font-size:17px;line-height:1.45;margin-bottom:10px;text-align:center}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opts.ox{grid-template-columns:1fr 1fr}
+.opt{display:flex;align-items:center;gap:12px;text-align:start;background:#fff;border:2px solid #d8cfae;padding:10px 14px;font-weight:700;color:var(--ink);min-height:54px}
+.opt::before{content:"";width:20px;height:20px;border-radius:50%;border:3px solid #8a8169;flex:none}
+.opt.sel{border-color:var(--ink);background:#fff6cf}.opt.sel::before{border-color:var(--ink);background:radial-gradient(var(--ink) 40%,transparent 45%)}
+.ox .opt{justify-content:center;font:44px "Black Han Sans",sans-serif;min-height:86px}.ox .opt::before{display:none}
+.opt.right{background:var(--s);border-color:var(--s);color:#fff}.opt.wrong{background:var(--h);border-color:var(--h);color:#fff}
+.opt.right::before,.opt.wrong::before{border-color:#fff}
+.opt.off{opacity:.45;text-decoration:line-through}
+.box{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:15px}
+.box h4{margin:0 0 4px;font-size:15px}
+.box.do{border-left:6px solid var(--s)}
+.box.bonus{border-left:6px solid var(--y);font-weight:900}
+.sheet h2{text-align:center;font-size:30px;margin:4px 0 10px}
+.sheet p{margin:0 0 10px}
+.menu{display:grid;gap:8px}
+.menu button{background:#fff;border:2px solid #d8cfae;font-weight:900;text-align:start;padding:0 16px;color:var(--ink)}
+.trow{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.trow .cell{width:44px}
+.ccard{margin:6px auto 14px;width:180px;aspect-ratio:3/4;border-radius:18px;background:var(--k);color:#fff;display:grid;place-items:center;text-align:center;padding:14px;box-shadow:0 8px 0 #9d174d;animation:flip .5s ease-out}
+.ccard b{font:24px/1.15 "Black Han Sans",sans-serif}
+@keyframes flip{from{transform:rotateY(90deg)}}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<style>
+.mg{position:fixed;inset:0;z-index:30;background:var(--navy);display:none;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.mg.on{display:flex}
+.mgin{width:100%;max-width:430px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100%}
+.mgtop{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.mgtop b{font:24px "Black Han Sans",sans-serif;color:var(--y);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgtop .sc{background:#fff;color:var(--ink);font:20px "Black Han Sans",sans-serif;border-radius:99px;padding:6px 12px}
+.mgtop button{background:rgba(255,255,255,.14);font-weight:900;font-size:14px;padding:0 12px;min-height:40px}
+.tbar{height:12px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.tbar i{display:block;height:100%;width:100%;background:var(--y);border-radius:99px;transition:width .1s linear}
+.tbar i.low{background:var(--h)}
+.mgmsg{background:#fff;color:var(--ink);border-radius:14px;padding:10px 12px;font-weight:700;font-size:15px;min-height:48px;margin-bottom:10px;display:flex;align-items:center}
+.scene{background:#fff;border-radius:16px;overflow:hidden;touch-action:manipulation}
+.scene svg{display:block;width:100%;height:auto}
+.hzlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hzlist span{background:rgba(255,255,255,.12);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700}
+.hzlist span.f{background:var(--s)}
+.mission{background:var(--cream);color:var(--ink);border-radius:16px;padding:10px 12px;margin-bottom:10px;display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
+.mission .stage{box-shadow:0 0 0 3px var(--y)}
+.mission b{display:block;font-size:18px;line-height:1.25}
+.mission small{font-size:13px;color:#5b5440}
+.wear{background:rgba(255,255,255,.1);border:3px dashed rgba(255,255,255,.35);border-radius:16px;min-height:62px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;transition:background .15s}
+.wear.over{background:rgba(255,201,21,.25);border-color:var(--y)}
+.wear>span{font-size:14px;color:#c9d4e6;padding:0 4px}
+.wear .eq{background:#fff;color:var(--ink);border-radius:99px;padding:3px 10px 3px 4px;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:900;min-height:36px}
+.wear .eq svg{width:28px;height:28px}
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.item{background:#fff;color:var(--ink);border-radius:14px;padding:6px 2px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:900;line-height:1.15;text-align:center;border:3px solid transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+.item svg{width:40px;height:40px}
+.item.on{border-color:var(--y);background:#fff6cf}
+.item.good{border-color:var(--s);background:#d8f5ef}.item.bad{border-color:var(--h);background:#fde2e4}.item.miss{border-color:var(--s);border-style:dashed}
+.ghostd{position:fixed;z-index:40;pointer-events:none;width:64px;height:64px;margin:-32px 0 0 -32px;background:#fff;border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.4);display:grid;place-items:center}
+.ghostd svg{width:46px;height:46px}
+.steps{display:grid;gap:8px;margin-bottom:12px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;background:#fff;color:var(--ink);text-align:start;padding:8px 12px;font-weight:700;font-size:15px;line-height:1.35;border:3px solid transparent}
+.step i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:normal 20px "Black Han Sans",sans-serif;background:#ece5cf;color:#8a8169}
+.step.on i{background:var(--y);color:var(--ink)}
+.step.good{border-color:var(--s)}.step.good i{background:var(--s);color:#fff}
+.step.bad{border-color:var(--h)}.step.bad i{background:var(--h);color:#fff}
+.step small{display:block;color:#0c7a6e;font-weight:900;font-size:13px}
+.oxq{background:var(--cream);color:var(--ink);border-radius:20px;padding:20px 16px;font-weight:900;font-size:20px;line-height:1.45;text-align:center;min-height:150px;display:grid;place-items:center;margin-bottom:12px}
+.oxb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.oxb button{min-height:110px;font:64px "Black Han Sans",sans-serif;border-radius:22px}
+.oxb .o{background:var(--s);color:#fff;box-shadow:0 7px 0 #0d6b61}.oxb .x{background:var(--h);color:#fff;box-shadow:0 7px 0 #9b2c30}
+.oxb button:active{transform:translateY(5px);box-shadow:none}
+.lives{display:flex;gap:6px;align-items:center;font-weight:900}
+.lives i{width:22px;height:20px;background:var(--h);clip-path:path("M11 19C-6 8 3-3 11 4c8-7 17 4 0 15z")}
+.lives i.off{background:rgba(255,255,255,.2)}
+.combo{font:22px "Black Han Sans",sans-serif;color:var(--y)}
+.mres{text-align:center}
+.mres .stage{width:150px;margin:6px auto 12px}
+.mres h2{font-size:34px;margin:0 0 4px}
+.mres .score{font:56px/1 "Black Han Sans",sans-serif;color:var(--y);margin:6px 0}
+.mres p{color:#dbe3f2;margin:0 0 10px}
+.mres .sec{text-align:start}
+.intro{text-align:center}
+.intro .stage{width:150px;margin:10px auto 14px}
+.intro h2{font-size:34px;margin:0 0 8px}
+.intro ul{text-align:start;background:var(--cream);color:var(--ink);border-radius:16px;padding:12px 14px 12px 32px;margin:0 0 16px;font-size:15px}
+.intro li{margin-bottom:4px}
+.spacer{flex:1}
+</style>
+<div class="mg" id="mg" role="dialog" aria-modal="true"><div class="mgin" id="mgin"></div></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+{
+/* ===== 이미지 ===== */
+const IMG=k=>`img/nayongi-${k}.jpg`;
+document.querySelectorAll('img[data-pose]').forEach(i=>i.src=IMG(i.dataset.pose));
+{const L=document.getElementById('logoImg'),f=()=>{if(L.isConnected)L.replaceWith(Object.assign(document.createElement('span'),{className:'slot',textContent:'SK에코플랜트 로고 영역'}))};L.addEventListener('error',f);if(L.complete&&!L.naturalWidth)f()}
+
+/* ===== 보드 구성 =====
+   Q 퀴즈 H 위험 S 안전행동 C 보호구 N 일반 M 미니게임 K 찬스 L 사다리 D 미끄럼 */
+const TYPES='SQNLQHMCKQLSMQHKCQMDQSKQHMDQHG';
+const JUMP={3:{to:15,t:'TBM 참석 지름길',d:'TBM에서 위험요인을 미리 공유했어요! 사다리를 타고 15번 칸으로 올라가요.'},10:{to:22,t:'안전통로 이용',d:'지정된 안전통로로 빠르게 이동! 22번 칸으로 올라가요.'},19:{to:7,t:'개구부 추락 위험',d:'덮개 없는 개구부에 빠질 뻔! 미끄럼을 타고 7번 칸으로 내려가요.'},26:{to:14,t:'정리정돈 불량',d:'통로의 자재에 걸려 미끄러졌어요! 14번 칸으로 내려가요.'}};
+const ICON={
+Q:'<svg viewBox="0 0 24 24"><text x="12" y="20" text-anchor="middle" font-size="22" font-weight="900" fill="currentColor" font-family="Noto Sans KR,sans-serif">?</text></svg>',
+H:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3L2 20h20z"/><path d="M12 9.5v5M12 17.6v.2"/></svg>',
+S:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L20 7"/></svg>',
+C:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/></svg>',
+N:'<svg viewBox="0 0 24 24" fill="currentColor" opacity=".55"><circle cx="8" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="12" r="1.8"/></svg>',
+M:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10v5M5 12.5h5"/><circle cx="15.5" cy="11.2" r="1.1" fill="currentColor"/><circle cx="18" cy="13.8" r="1.1" fill="currentColor"/></svg>',
+K:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 9.2a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.6M12 16.2v.2"/></svg>',
+L:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 3v18M16 3v18M8 7.5h8M8 12h8M8 16.5h8"/></svg>',
+D:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3c9 2 1 9 10 11"/><path d="M11 17l4 4 4-4M15 13v8"/></svg>'
+};
+const TNAME={Q:'안전 퀴즈',H:'위험 상황',S:'안전 행동',C:'보호구 획득',N:'일반 이동',M:'미니게임',K:'찬스 카드',L:'사다리(지름길)',D:'미끄럼'};
+const TDESC={Q:'퀴즈를 맞히면 +10점, 1칸 전진',H:'사고 상황! 뒤로 밀려요 (보호구로 방어)',S:'좋은 안전 행동으로 전진·점수',C:'보호구 카드 1장 (위험·미끄럼 방어)',N:'아무 일도 없어요',M:'미니게임에 도전해 점수·전진',K:'찬스 카드를 뽑아요',L:'사다리를 타고 위로 점프',D:'미끄럼을 타고 아래로 (보호구로 방어)'};
+const COLORS=['#2f7cf6','#f97316','#a855f7','#ec4899'];
+
+const QUIZ=[
+{c:'추락 예방',q:'높이 2m 이상 장소에서 추락할 위험이 있으면 작업발판·안전난간 등 추락 방지 조치를 해야 한다.',o:['O','X'],a:0,e:'안전보건규칙은 높이 2m 이상 추락 위험 장소에 작업발판, 안전난간, 추락방호망, 안전대 등의 조치를 요구합니다.',g:'작업 전 발판·난간 상태를 먼저 확인하고, 없으면 작업하지 말고 관리감독자에게 알립니다.'},
+{c:'밀폐공간',q:'밀폐공간의 "적정공기" 산소농도 범위는?',o:['16% 이상 21% 미만','18% 이상 23.5% 미만','21% 이상 25% 미만','15% 이상 20% 미만'],a:1,e:'적정공기는 산소 18% 이상 23.5% 미만입니다. 유해가스 농도 기준도 함께 만족해야 합니다.',g:'들어가기 전 산소·유해가스를 측정하고, 환기하며, 밖에 감시인을 둡니다.'},
+{c:'고소작업',q:'안전대 고리(훅)는 어디에 거는 것이 가장 안전할까?',o:['허리보다 높은 견고한 곳','발밑 가까운 곳','손이 닿는 아무 곳','몸에 감아서 고정'],a:0,e:'허리보다 높은 견고한 구조물에 걸어야 떨어지는 거리가 짧아지고 몸에 오는 충격도 줄어듭니다.',g:'안전대 부착설비나 구명줄을 확인하고, 이동할 때도 항상 하나는 걸어 둡니다.'},
+{c:'화기작업',q:'불이 옮겨붙을 위험이 있는 곳에서 용접·용단을 할 때 함께 배치해야 하는 사람은?',o:['화재감시자','신호수','유도원','감리원'],a:0,e:'화재 위험 장소의 화기작업에는 화재감시자를 배치하고 소화기 등 소화설비를 갖춰야 합니다.',g:'화기작업 허가를 받고, 소화기·방화포를 준비하고, 작업 후에도 남은 불씨를 확인합니다.'},
+{c:'비상상황 대응',q:'소화기를 사용할 때 가장 먼저 할 일은?',o:['안전핀 뽑기','손잡이 세게 누르기','노즐을 위로 향하기','소화기 흔들기'],a:0,e:'안전핀을 뽑고 → 노즐을 불 쪽으로 → 손잡이를 누르고 → 빗자루로 쓸듯 뿌립니다.',g:'작업장 주변 소화기 위치를 미리 확인해 둡니다. 불이 커지면 무리하지 말고 대피합니다.'},
+{c:'작업중지권',q:'급박한 위험이 있을 때 근로자는 작업을 멈추고 대피할 수 있다.',o:['O','X'],a:0,e:'산업안전보건법은 산업재해가 발생할 급박한 위험이 있으면 근로자가 작업을 중지하고 대피할 수 있도록 정하고 있습니다.',g:'위험하면 먼저 멈추고 대피한 뒤, 바로 관리감독자에게 알립니다.'},
+{c:'양중작업',q:'크레인 인양물 아래는 빨리만 지나가면 괜찮다.',o:['O','X'],a:1,e:'인양물 아래는 출입 금지입니다. 줄걸이가 풀리거나 끊어지면 순식간에 떨어집니다.',g:'양중 구역 출입통제선을 지키고, 신호수 안내에 따라 우회합니다.'},
+{c:'LOTO',q:'전기설비 점검·정비 전에 반드시 해야 할 조치는?',o:['전원 차단 후 잠금·표지(LOTO)','절연장갑만 끼고 바로 작업','전원 켠 채 빠르게 작업','혼자 조용히 처리'],a:0,e:'전원을 끊고 잠금장치와 표지를 달아(LOTO) 다른 사람이 실수로 전원을 넣지 못하게 합니다.',g:'차단 후에는 검전기로 전기가 없는지 확인하고 작업합니다.'},
+{c:'추락 예방',q:'안전난간 상부 난간대는 바닥에서 몇 cm 이상 높이에 설치해야 할까?',o:['60cm','75cm','90cm','120cm'],a:2,e:'상부 난간대는 바닥면으로부터 90cm 이상 지점에 설치합니다.',g:'난간이 빠져 있거나 흔들리면 기대지 말고 즉시 보고합니다.'},
+{c:'MSDS',q:'화학물질을 다루기 전에 확인해야 하는 자료는?',o:['MSDS(물질안전보건자료)','작업일보','출력인원 현황','공정표'],a:0,e:'MSDS에는 유해성, 필요한 보호구, 응급조치, 누출 시 대처 방법이 들어 있습니다.',g:'MSDS에 적힌 보호구를 착용하고, 용기에 경고표지가 붙어 있는지 확인합니다.'},
+{c:'사고 보고',q:'아차사고는 다친 사람이 없으니 보고하지 않아도 된다.',o:['O','X'],a:1,e:'아차사고는 큰 사고의 신호입니다. 보고해서 원인을 없애야 다음 사고를 막을 수 있습니다.',g:'아차사고를 겪거나 봤다면 바로 관리감독자에게 알리고 공유합니다.'},
+{c:'보호구 착용',q:'안전모는 턱끈을 풀어도 머리에 쓰고만 있으면 된다.',o:['O','X'],a:1,e:'턱끈을 매지 않으면 넘어지거나 떨어질 때 안전모가 벗겨져 보호 효과가 없습니다.',g:'턱끈은 턱에 맞게 조이고, 깨지거나 변형된 안전모는 교체합니다.'},
+{c:'개구부 관리',q:'바닥 개구부(구멍)에 대한 올바른 추락 방지 조치는?',o:['견고한 덮개 또는 안전난간 설치','안전표지만 부착','바닥에 테이프로 표시','작업자에게 말로 주의'],a:0,e:'개구부는 견고한 덮개나 안전난간 등으로 막아야 합니다. 표지만으로는 추락을 막을 수 없습니다.',g:'덮개를 열었다면 작업이 끝나는 즉시 다시 덮고 고정합니다.'},
+{c:'TBM',q:'TBM(작업 전 안전점검 회의)의 핵심 목적은?',o:['그날 작업의 위험요인과 대책 공유','출석 체크','작업량 독려','공정 회의 대체'],a:0,e:'TBM은 오늘 할 작업의 위험요인을 함께 찾고 대책을 나누는 자리입니다.',g:'TBM에서 내 작업의 위험요인을 직접 말하고, 모르는 것은 질문합니다.'},
+{c:'비상상황 대응',q:'중대재해가 발생하면 사업주는 지체 없이 관할 지방고용노동관서에 보고해야 한다.',o:['O','X'],a:0,e:'산업안전보건법에 따라 중대재해가 발생하면 지체 없이 보고해야 합니다.',g:'사고가 나면 작업을 멈추고, 2차 사고를 막고, 즉시 보고 체계에 따라 알립니다.'},
+{c:'건강관리',q:'폭염 시 온열질환 예방 3대 기본수칙은?',o:['물·그늘·휴식','커피·에어컨·속도','모자·장갑·마스크','식사·수면·운동'],a:0,e:'시원한 물을 자주 마시고, 그늘에서 규칙적으로 쉬는 것이 기본입니다.',g:'어지럽거나 두통이 있으면 참지 말고 바로 쉬면서 동료와 관리자에게 알립니다.'},
+{c:'중장비 충돌 예방',q:'지게차는 짧은 거리를 이동할 때 좌석 안전띠를 매지 않아도 된다.',o:['O','X'],a:1,e:'지게차는 짧은 거리에서도 넘어질 수 있습니다. 안전띠가 운전자를 운전석 안에 붙잡아 줍니다.',g:'운전 전 안전띠를 매고, 짐으로 앞이 가리면 유도자를 둡니다.'},
+{c:'고소작업',q:'이동식 비계 위에서 작업할 때 바퀴는?',o:['브레이크·쐐기로 고정','자유롭게 굴러가게 둠','작업자가 발로 밀며 이동','한쪽 바퀴만 고정'],a:0,e:'바퀴를 고정하지 않으면 비계가 움직여 추락합니다.',g:'사람이 올라탄 채로 비계를 옮기지 않습니다.'},
+{c:'중장비 충돌 예방',q:'굴착기가 돌며 작업 중인 반경 안에 두고 온 공구를 가지러 가야 한다. 올바른 행동은?',o:['신호수·운전원에게 알려 장비를 멈춘 뒤 들어간다','장비 뒤쪽으로 재빨리 들어간다','손짓만 하고 바로 들어간다','잠깐이니 그냥 들어간다'],a:0,e:'장비 작업반경 안은 부딪히거나 끼일 위험이 커서 출입을 막는 것이 원칙입니다.',g:'운전원과 눈을 맞추고 장비가 완전히 멈춘 것을 확인한 뒤에만 들어갑니다.'},
+{c:'중장비 충돌 예방',q:'덤프트럭이 후진할 때는 유도자(신호수)의 신호에 따라 움직여야 한다.',o:['O','X'],a:0,e:'후진할 때는 운전원 시야에 사각지대가 많아 유도자 신호가 필요합니다.',g:'후진 경보음이 들리면 차량 뒤에서 벗어나고, 운전원이 볼 수 있는 곳에 섭니다.'},
+{c:'양중작업',q:'순간풍속이 초당 20m를 넘으면 타워크레인 운전작업을 중지해야 한다.',o:['O','X'],a:0,e:'안전보건규칙은 순간풍속 초당 10m 초과 시 타워크레인 설치·수리·점검·해체 작업을, 20m 초과 시 운전작업을 중지하도록 정하고 있습니다.',g:'바람이 강해지면 인양물을 내려놓고, 신호수와 운전원이 작업 재개 여부를 함께 판단합니다.'},
+{c:'양중작업',q:'줄걸이용 와이어로프에서 꼬임, 심한 변형, 소선 끊어짐을 발견했다면?',o:['즉시 사용을 중지하고 교체한다','이번 작업만 쓰고 교체한다','테이프로 감아서 쓴다','무게를 줄여서 쓴다'],a:0,e:'손상된 와이어로프는 하중이 걸리면 갑자기 끊어질 수 있습니다.',g:'작업 전 줄걸이 용구를 점검하고, 불량품에는 사용금지 표시를 합니다.'},
+{c:'비상상황 대응',q:'밀폐공간에서 동료가 쓰러졌다! 가장 먼저 할 행동은?',o:['바로 들어가지 않고 구조 요청, 호흡보호구 착용 후 구조','숨을 참고 재빨리 들어가 끌어낸다','물을 뿌려 깨운다','다른 동료와 함께 맨몸으로 들어간다'],a:0,e:'밀폐공간 사고는 구하러 들어간 사람까지 쓰러지는 경우가 많습니다.',g:'119와 관리자에게 알리고, 환기하며, 송기마스크 등을 착용한 사람만 구조에 들어갑니다.'},
+{c:'화기작업',q:'용접 작업 전 주변 가연물 처리로 옳은 것은?',o:['가연물을 치우거나 방화포로 덮는다','물을 조금 뿌려 둔다','작업만 빨리 끝낸다','감시자만 있으면 그대로 둔다'],a:0,e:'용접 불티는 멀리 튀어 보이지 않는 곳에 불을 낼 수 있습니다.',g:'작업 전 주변 가연물을 확인해 치우고, 못 치우면 방화포로 덮습니다.'},
+{c:'고소작업',q:'고소작업대(시저리프트) 위에서 작업할 때는 안전모와 안전대를 착용한다.',o:['O','X'],a:0,e:'고소작업대 위 작업자는 안전모·안전대 등 보호구를 착용해야 합니다.',g:'작업대 난간 위에 올라서거나 몸을 밖으로 내밀지 않습니다.'},
+{c:'비상상황 대응',q:'현장에서 화재경보가 울리면 어떻게 해야 할까?',o:['작업을 멈추고 대피로로 집결지에 모여 인원 확인','엘리베이터로 빨리 내려간다','하던 작업을 마무리하고 나간다','장비와 공구부터 챙긴다'],a:0,e:'경보가 울리면 원인과 관계없이 즉시 대피가 원칙입니다.',g:'평소 내 작업 위치의 대피로와 집결지를 알아 둡니다.'},
+{c:'보호구 착용',q:'분진이 많이 날리는 그라인딩 작업에 꼭 필요한 보호구 조합은?',o:['보안경과 방진마스크','귀마개만','일반 면장갑만','안전화만'],a:0,e:'그라인딩은 파편이 눈에 튀고 분진을 들이마시기 쉬운 작업입니다.',g:'숫돌 덮개가 있는지 확인하고, 보안경·방진마스크를 착용합니다.'},
+{c:'LOTO',q:'다른 사람이 걸어둔 잠금장치(LOTO 자물쇠)는 작업이 급하면 내가 풀어도 된다.',o:['O','X'],a:1,e:'잠금장치는 건 사람이 직접 푸는 것이 원칙입니다. 모르는 사이에 전원이 들어가면 정비하던 사람이 다칩니다.',g:'잠금장치가 걸려 있으면 건 사람이나 관리감독자에게 확인합니다.'},
+/* 실제 사고사례(LL 재해사례 통합관리 시스템) 기반 문제: s = 사례번호 */
+{s:'LL 건축-17',c:'중장비 충돌 예방',q:'지게차로 비계 자재를 내리던 중, 지게차 바로 앞 1.5m에서 "내리기" 신호를 하던 신호수의 발이 지게차 전진으로 자재에 끼였다. 올바른 재발방지대책은?',o:['지게차 운전 중 반경 내 출입 금지, 운전원 시야 안에서 수신호','신호수가 지게차에 더 가까이 붙어서 신호','신호 없이 운전원 혼자 판단해 작업','작업 속도를 높여 빨리 끝내기'],a:0,e:'우리 현장 사례입니다. 내리기 신호를 했지만 지게차가 전진하면서 바로 앞에 있던 신호수가 다쳤습니다.',g:'지게차 반경 안에 들어가지 않고, 운전원이 볼 수 있는 위치에서 수신호합니다. 포크는 눈에 잘 띄게 표시합니다.'},
+{s:'LL 건축-49',c:'개구부 관리',q:'개구부에 철판 덮개를 덮으려고 2인 1조로 무리하게 들어 올리다 갈비뼈가 골절됐다. 현장에서 정한 재발방지대책은?',o:['50kg 넘는 철판은 4인 이상이 함께 든다','2인이 더 빨리 들어 올린다','혼자 끌어서 옮긴다','덮개 없이 표지만 세운다'],a:0,e:'우리 현장 사례입니다. 무거운 철판 덮개를 적은 인원으로 들다 다쳤습니다.',g:'무거운 자재는 인원을 충분히 편성하거나 장비를 쓰고, 자재에 무게와 필요 인원을 표시합니다.'},
+{s:'LL 건축-35',c:'보호구 착용',q:'함마드릴로 PC기둥을 천공하던 중 드릴이 튕기며 작업자의 치아에 부딪혔다. 재발방지대책으로 맞는 것은?',o:['드릴을 PP로프로 구조물에 결속, 2인 1조 작업, 보안면 착용','드릴을 더 세게 눌러 혼자 작업','장갑을 벗고 맨손으로 잡기','드릴 속도를 최대로 올리기'],a:0,e:'우리 현장 사례입니다. 같은 유형의 사고가 한 번 더 있었습니다(LL 건축-38).',g:'튕김 위험이 있는 공구는 결속하고, 한 명은 타공하고 한 명은 잡아 줍니다. 얼굴은 보안면으로 보호합니다.'},
+{s:'LL 건축-50',c:'보행 안전',q:'자재를 들고 이동할 때 짧은 거리라면 뒷걸음질로 움직여도 괜찮다.',o:['O','X'],a:1,e:'우리 현장에서 양중 작업 중 뒷걸음질하다 발목을 접질린 사례가 있습니다. 뒷걸음질로 넘어진 사고가 여러 건 반복됐습니다.',g:'뒤로 가야 하면 자재를 내려놓고 몸을 돌려 진행 방향을 보고 이동합니다.'},
+{s:'LL 건축-11',c:'보행 안전',q:'계단을 내려가다 "마지막 계단"을 인지하지 못해 발목을 접질렸다. 재발방지대책으로 맞는 것은?',o:['계단 최하단부 눈관리 표시, 핸드레일 잡고 이동','계단을 뛰어서 빨리 내려가기','휴대폰을 보며 이동하기','계단 표시를 모두 없애기'],a:0,e:'우리 현장 사례입니다. 계단 맨 아랫단을 몰라 넘어지는 사고가 여러 공종에서 반복됐습니다.',g:'계단에서는 핸드레일을 잡고, 단차부는 색으로 표시해 눈에 띄게 합니다.'},
+{s:'LL 전기-13',c:'공구 안전',q:'충전식 밴드쏘의 날 부분을 잡은 채로 옮기다 손가락을 베였다(자상방지장갑 착용 중). 재발방지대책은?',o:['트리거 잠금(Lock) 장치를 항상 사용','장갑만 두꺼운 것으로 교체','날을 잡고 빠르게 옮기기','전원을 켠 채 운반'],a:0,e:'우리 현장 사례입니다. 장갑을 끼고 있어도 날에 베였습니다.',g:'공구를 옮길 때는 트리거를 잠그고, 날이 아닌 손잡이를 잡습니다.'},
+{s:'LL 설비-09',c:'보호구 착용',q:'이미지 휀스를 해체하려고 케이블 타이를 자르던 중 튕긴 타이 조각이 눈에 맞았다. 재발방지대책은?',o:['전용 니퍼 사용, 보안경·보안면 착용','가위를 눈 가까이 대고 자르기','손으로 잡아당겨 끊기','보안경은 불편하니 벗기'],a:0,e:'우리 현장 사례입니다. 같은 날 같은 작업에서 비슷한 사고가 한 번 더 있었습니다(LL 건축-51).',g:'작은 절단 작업도 눈 보호구를 착용하고, 용도에 맞는 공구를 씁니다.'},
+{s:'LL 건축-33',c:'끼임 예방',q:'퍼티 믹싱 작업 중 목장갑을 낀 손가락이 회전하는 믹싱기 폴대에 말려 들어갔다. 회전체 주변에서는 장갑이 말려 들어갈 수 있다.',o:['O','X'],a:0,e:'우리 현장 사례입니다. 회전하는 기계는 장갑·옷자락을 순식간에 감아 들입니다.',g:'회전체에는 방호 가드를 달고, 회전 중에는 손을 가까이 대지 않습니다.'},
+{s:'LL 토목-03',c:'중장비 충돌 예방',q:'항타기 스크류를 빼내던 중 흙에 섞인 돌이 떨어져 튀면서 약 10m 떨어져 있던 작업자가 맞았다. 재발방지대책은?',o:['10m 이내 접근 금지, 방호선반 대기소 운영','더 가까이서 지켜보기','안전모만 쓰면 충분','작업 중에 흙을 손으로 털기'],a:0,e:'우리 현장 사례입니다. 떨어진 돌이 장비에 맞고 옆으로 튀었습니다.',g:'항타 작업 중에는 정해진 거리 밖에 있고, 방호선반이 있는 대기소를 이용합니다.'},
+{s:'LL 전기-10',c:'고소작업',q:'고소작업대(T/L) 작업 후 내려오다 발목을 접질렸다. 승·하차할 때의 올바른 방법은?',o:['3점 지지를 유지하고 발 디딤 위치 확인','뛰어내리기','양손에 자재를 들고 내리기','뒤돌아보지 않고 빠르게'],a:0,e:'우리 현장 사례입니다. T/L 승하차 중 넘어지는 사고가 반복됐습니다(LL 전기-09, 건축-48).',g:'두 손과 한 발, 또는 두 발과 한 손으로 항상 세 곳을 지지하며 오르내립니다.'},
+{s:'LL 설비-32',c:'건강관리',q:'여름 휴게시간에 쪼그려 앉았다 일어서던 작업자가 현기증으로 넘어졌다. 현장에서 정한 대책으로 맞는 것은?',o:['이온음료 등 수분 상시 제공, 폭염경보 시 연장근무 제한','휴게시간을 줄이고 작업 계속','물은 작업 끝나고 한 번에 마시기','더워도 보호구를 벗고 작업'],a:0,e:'우리 현장 사례입니다. 온열질환은 어지러움으로 시작되는 경우가 많습니다.',g:'물을 자주 마시고, 어지러우면 바로 그늘에서 쉬며 알립니다.'},
+{s:'LL 토목-09',c:'중장비 충돌 예방',q:'비 온 다음 날 젖은 토사를 실은 덤프트럭이 옆으로 약간 기운 바닥에서 적재함을 올리다 넘어졌다. 재발방지대책은?',o:['하역 동선 지반 평탄화, 마른 토사 상차','적재함을 끝까지 빠르게 올리기','기운 곳에서 하역 계속','토사를 더 많이 싣기'],a:0,e:'우리 현장 사례입니다. 3~4도의 기울기와 젖은 토사가 겹쳐 차량이 넘어졌습니다.',g:'하역 전에 바닥이 평탄하고 단단한지 확인합니다.'},
+{s:'LL 타사-05',c:'밀폐공간',q:'타 현장에서 맨홀 속 관로 조사 중 2명이 쓰러져 모두 숨졌다. 밀폐공간 작업 전 꼭 필요한 조치가 아닌 것은?',o:['혼자 빨리 들어가 확인하기','산소·유해가스 농도 측정','환기 및 감시인 배치','송기마스크 등 구조 장비 준비'],a:0,e:'타 현장 중대재해 사례입니다. 밀폐공간 사고는 한 번에 여러 명이 숨지는 경우가 많습니다.',g:'출입통제, 측정, 환기, 감시인, 송기마스크까지 모두 갖춘 뒤에만 들어갑니다.'},
+{s:'LL 타사-08',c:'중장비 충돌 예방',q:'타 현장에서 살수 작업을 하려고 굴착기 작업반경에 들어간 작업자가 버킷에 부딪혀 숨졌다. 맞는 대책은?',o:['장비 작업반경 출입 통제, 신호수도 반경 안 배치 금지','운전원이 알아서 피하기를 기대','장비 뒤쪽은 안전하니 접근','작업을 서두르기'],a:0,e:'타 현장 중대재해 사례입니다. 운전원이 작업자를 보지 못했습니다.',g:'장비 작업반경과 사각지대를 통제하고, 경광등·후방카메라 작동을 확인합니다.'},
+{s:'LL 타사-03',c:'추락 예방',q:'타 현장에서 천장 속 작업을 마친 작업자가 석고보드로 덮인 구간을 밟아 보드가 깨지면서 7.3m 아래로 떨어져 숨졌다. 맞는 대책은?',o:['추락위험 구간 안전시설 임의해체 금지, 지정 통로만 이용','석고보드 위는 조심히 걸으면 된다','지름길이면 통제구간도 이용','안전고리는 이동 중엔 풀어도 된다'],a:0,e:'타 현장 중대재해 사례입니다. 출입통제용 안전네트를 설치해 관리하던 구간이었습니다.',g:'정해진 통로로만 다니고, 추락 위험 구간에서는 안전고리를 걸어 둡니다.'},
+{s:'LL 타사-17',c:'고소작업',q:'타 현장에서 바람에 날리는 도장 호스를 잡으려고 안전난간 밖으로 몸을 내밀던 작업자가 추락해 숨졌다. 안전난간 밖으로 몸을 내밀어 작업해도 된다.',o:['O','X'],a:1,e:'타 현장 중대재해 사례입니다. 강풍 속에서 호스를 당기다 균형을 잃었습니다.',g:'난간 밖으로 몸을 내밀지 않고, 단부 작업은 안전고리를 걸고 2인 이상이 합니다. 강풍 때는 작업을 멈춥니다.'}
+];
+QUIZ.forEach(q=>{if(q.o.length<3)return;const ans=q.o[q.a];for(let i=q.o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q.o[i],q.o[j]]=[q.o[j],q.o[i]]}q.a=q.o.indexOf(ans)});
+
+const EVH=[
+{t:'안전대 없이 고소작업',d:'추락 위험! 3칸 뒤로.',m:-3,g:'2m 이상 고소작업은 안전대를 걸고, 작업발판·안전난간부터 확인해요.'},
+{t:'개구부 덮개 미설치',d:'발을 헛디뎠어요. 2칸 뒤로.',m:-2,g:'개구부는 견고한 덮개를 고정하거나 안전난간을 설치해요.'},
+{t:'인양물 아래 통행',d:'아찔한 순간! 2칸 뒤로.',m:-2,g:'양중 구역은 출입통제선 밖으로 우회해요.'},
+{t:'통로에 자재 방치',d:'걸려 넘어졌어요. 1칸 뒤로.',m:-1,g:'통로는 늘 비워 두고, 자재는 지정된 곳에 쌓아요.'},
+{t:'밀폐공간 무측정 진입',d:'산소 결핍 위험! 3칸 뒤로.',m:-3,g:'들어가기 전 산소·유해가스를 측정하고 감시인을 둬요.'},
+{t:'지게차 앞에서 신호',d:'지게차가 전진했어요! 2칸 뒤로.',m:-2,g:'지게차 반경 안에 들어가지 않고 운전원 시야 안에서 수신호해요.'},
+{t:'전원 차단 없이 정비',d:'감전 위험! 3칸 뒤로.',m:-3,g:'정비 전 전원 차단·잠금·표지(LOTO)를 해요.'}
+];
+const GOOD=[
+{t:'TBM에서 위험요인 공유',d:'오늘 위험을 미리 알았어요. 2칸 전진!',m:2},
+{t:'아차사고 보고',d:'보고 덕분에 사고를 막았어요. +5점!',p:5},
+{t:'작업 전 보호구 점검',d:'꼼꼼한 점검! 1칸 전진, +3점.',m:1,p:3},
+{t:'작업중지권 행사',d:'위험할 땐 멈추는 게 정답. +5점!',p:5},
+{t:'화기작업 전 소화기 비치',d:'불이 나도 바로 끌 수 있어요. +5점!',p:5},
+{t:'작업 후 정리정돈',d:'깨끗한 통로가 안전한 통로! 1칸 전진.',m:1}
+];
+const CHANCE=[
+{t:'한 번 더!',d:'안전점검 우수 작업자! 주사위를 한 번 더 굴려요.',f:'again'},
+{t:'정답 찬스',d:'퀴즈를 틀려도 한 번 더 고를 수 있는 카드예요. (보관)',f:'chance'},
+{t:'아차사고 보고왕',d:'아차사고를 바로 보고했어요. +10점!',f:'pts',v:10},
+{t:'불시 안전점검',d:'선두 플레이어가 점검을 받느라 1턴 쉬어요.',f:'leader'},
+{t:'보호구 지급',d:'새 보호구를 받았어요. 보호구 카드 +1',f:'shield'},
+{t:'정리정돈 불량',d:'자재에 걸려 2칸 뒤로!',f:'move',v:-2},
+{t:'안전 지름길',d:'다음 퀴즈 칸까지 바로 이동해요.',f:'nextq'},
+{t:'TBM 우수 팀',d:'모두 함께 안전하게! 모든 플레이어 +5점.',f:'all',v:5}
+];
+const KEY=['2m 이상 고소작업은 작업발판·안전난간을 먼저, 안전대는 항상 체결','개구부는 견고한 덮개 고정 또는 안전난간 설치','밀폐공간은 측정 후 진입, 쓰러진 동료는 혼자 구하러 들어가지 않기','정비 전 LOTO, 인양물 아래와 장비 작업반경은 출입 금지','위험하면 멈추고(작업중지권), 아차사고도 바로 보고'];
+const ACC={쉬움:.5,보통:.7,어려움:.9};
+
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S=null,view='start',busy=false,pend=null,sel=null;
+const setup={n:1,names:['','','',''],diff:'보통'};
+
+/* ===== 순위 기록 (이 기기) ===== */
+const RK={board:'보드게임',haz:'위험요인 찾기',ppe:'보호구 입히기',seq:'순서 맞추기',ox:'스피드 O/X'};
+function rkGet(k){try{return JSON.parse(localStorage.getItem('sb-rank-'+k)||'[]')}catch(e){return[]}}
+function rkAdd(k,e){const a=rkGet(k);e.id=Date.now()+Math.random();a.push(e);a.sort((x,y)=>y.s-x.s||x.id-y.id);a.splice(100);try{localStorage.setItem('sb-rank-'+k,JSON.stringify(a))}catch(err){}const i=a.findIndex(x=>x.id===e.id);return i<0?null:i+1}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+
+/* ===== 시작 화면 ===== */
+function drawNames(){
+  const n=setup.n;
+  $('names').innerHTML=[...Array(n)].map((_,i)=>`<div class="nrow"><i style="background:${COLORS[i]}"></i><input id="nm${i}" maxlength="10" placeholder="${n===1?'이름을 입력하세요':`${i+1}번 플레이어 이름`}" autocomplete="off" value="${esc(setup.names[i]||'')}"></div>`).join('');
+  $('diffBox').classList.toggle('hide',n!==1);
+  document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('sel',+b.dataset.n===n));
+}
+function readNames(){for(let i=0;i<setup.n;i++){const e=$('nm'+i);if(e)setup.names[i]=e.value.trim()}}
+const MGI={haz:{t:'위험요인 찾기',d:'현장 그림 속 위험 6곳을 찾아요',pose:'surprise'},ppe:{t:'보호구 입히기',d:'작업에 맞는 보호구를 나용이에게',pose:'harness'},seq:{t:'순서 맞추기',d:'안전 절차를 올바른 순서로',pose:'clipboard'},ox:{t:'스피드 O/X',d:'목숨 3개! 연속 정답 콤보',pose:'megaphone'}};
+$('mgrid').innerHTML=Object.entries(MGI).map(([k,v])=>`<button class="mtile" data-mini="${k}"><img src="${IMG(v.pose)}" alt=""><span><b>${v.t}</b><small>${v.d}</small></span></button>`).join('');
+
+/* ===== 게임 상태 ===== */
+function mkP(name,ai,i){return {name,ai,color:COLORS[i],pos:0,pts:0,sh:0,got:0,blk:0,ok:0,tot:0,st:0,best:0,ch:0,skip:0,mg:0}}
+function fresh(){
+  const P=[];
+  if(setup.n===1){P.push(mkP(setup.names[0]||'나',false,0));P.push(mkP('컴퓨터',true,1))}
+  else for(let i=0;i<setup.n;i++)P.push(mkP(setup.names[i]||`플레이어${i+1}`,false,i));
+  return {id:Date.now(),diff:setup.diff,p:P,turn:0,used:[],wrong:[],phase:'play',die:1,g:['wave','주사위를 굴려 출발하세요!']};
+}
+function store(){if(S&&S.online)return;try{if(S)localStorage.setItem('sb3-game',JSON.stringify(S));localStorage.setItem('sb3-setup',JSON.stringify(setup))}catch(e){}}
+const humans=G=>G.p.filter(p=>!p.ai);
+function standings(G){return G.p.map((p,i)=>({p,i})).sort((a,b)=>b.p.pts-a.p.pts||b.p.pos-a.p.pos||a.i-b.i)}
+
+function show(v){view=v;['Start','Game','End','Rank'].forEach(x=>$('v'+x).classList.toggle('hide',v!==x.toLowerCase()));scrollTo(0,0);
+  if(v==='start'){$('resumeBtn').classList.toggle('hide',!(S&&S.phase==='play'));drawNames()}}
+
+/* ===== 보드 그리기 ===== */
+function rc(i){const r=Math.floor(i/6),c=r%2?5-i%6:i%6;return [r,c]}
+function buildBoard(){
+  let h='';
+  for(let i=0;i<30;i++){const [r,c]=rc(i),t=TYPES[i];
+    const cls=i===0?'ST':i===29?'G':t;
+    const inner=i===0?'출발':i===29?'<b>29</b><em>도착</em>':`<b>${i}</b>${ICON[t]}`;
+    h+=`<div class="cell ${cls}" id="c${i}" style="grid-row:${5-r};grid-column:${c+1}" aria-label="${i}번 ${i===0?'출발':i===29?'도착':TNAME[t]}">${inner}<div class="tk"></div></div>`}
+  $('board').innerHTML=h;
+  const ctr=i=>{const [r,c]=rc(i);return [(c+.5)*100,(4-r+.5)*100]};
+  let s='';
+  for(const [a,j] of Object.entries(JUMP)){
+    const [x1,y1]=ctr(+a),[x2,y2]=ctr(j.to);
+    if(j.to>+a){ // 사다리
+      const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*14,ny=dx/L*14;
+      s+=`<g stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".92"><path d="M${x1+nx} ${y1+ny}L${x2+nx} ${y2+ny}M${x1-nx} ${y1-ny}L${x2-nx} ${y2-ny}"/>`;
+      for(let t=.12;t<.95;t+=.14){const px=x1+dx*t,py=y1+dy*t;s+=`<path d="M${px+nx} ${py+ny}L${px-nx} ${py-ny}" stroke-width="5"/>`}
+      s+=`</g>`;
+    }else{ // 미끄럼
+      const mx=(x1+x2)/2+(y2-y1)*.28,my=(y1+y2)/2-(x2-x1)*.28;
+      s+=`<path d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="#7c2d12" stroke-width="22" stroke-linecap="round" opacity=".75"/><path d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="14 12" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="12" fill="#fbbf24" stroke="#7c2d12" stroke-width="4"/>`;
+    }
+  }
+  $('lnk').innerHTML=s;
+}
+function render(hop){
+  if(!S)return;
+  document.querySelectorAll('.tk').forEach(e=>e.innerHTML='');
+  const at={};S.p.forEach((p,k)=>(at[p.pos]=at[p.pos]||[]).push(k));
+  for(const [pos,ks] of Object.entries(at))ks.forEach((k,j)=>{const p=S.p[k];
+    $('c'+pos).querySelector('.tk').insertAdjacentHTML('beforeend',`<div class="tok ${ks.length>1?'p'+j:''}${hop===k?' hop':''}" style="border-color:${p.color}"><img src="${IMG('token')}" alt="${esc(p.name)} 말"></div>`)});
+  const st=standings(S),rank={};st.forEach((x,i)=>rank[x.i]=i+1);
+  $('chips').innerHTML=S.p.map((p,k)=>`<div class="chip${S.turn===k&&S.phase==='play'?' on':''}"><span class="rkb${rank[k]===1&&p.pts>0?' r1':''}">${rank[k]}위</span><img class="av" src="${IMG('token')}" alt="" style="border-color:${p.color}"><div><div class="nr"><b>${esc(p.name)}</b><span class="pts">${p.pts}</span></div><small>${p.pos}칸 · 보호구 ${p.sh}${p.ch?` · 찬스 ${p.ch}`:''}${p.skip?' · 휴식':''}${p.st>1?` · 연속 ${p.st}`:''}</small></div></div>`).join('');
+  const cur=S.p[S.turn]||S.p[0],multi=humans(S).length>1;
+  $('rollBtn').disabled=!rollWait;
+  $('rollLbl').innerHTML=S.phase!=='play'?'게임 종료':rollWait?`${multi?`<span style="font-size:.62em;display:block">${esc(rollWait.name)} 차례</span>`:''}주사위 굴리기`:cur.ai?'컴퓨터 차례…':`<span style="font-size:.7em">${esc(cur.name)}님 차례…</span>`;
+  const dd=$('die');if(S.rolling&&NET.mode==='guest'){dd.classList.add('spin');face(1+Math.floor(Math.random()*6))}else{dd.classList.remove('spin');if(PIPS[S.die])face(S.die)}
+  guideDraw();
+  pushState(hop);
+}
+function guide(pose,txt){S.g=[pose,txt];guideDraw(true)}
+function guideDraw(anim){
+  const pose=okPose(S.g&&S.g[0]),txt=String(S.g&&S.g[1]||''),im=$('gImg');
+  if(im.dataset.pose!==pose){im.dataset.pose=pose;im.src=IMG(pose)}
+  if($('gTxt').textContent!==txt){$('gTxt').textContent=txt;if(anim){$('gStage').classList.remove('pop');void $('gStage').offsetWidth;$('gStage').classList.add('pop')}}
+}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function face(v){$('die').innerHTML=[...Array(9)].map((_,i)=>`<i class="${PIPS[v].includes(i)?'on':''}"></i>`).join('')}
+function hit(i){const c=$('c'+i);if(!c)return;c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}
+
+async function rollDie(){
+  if(S){S.rolling=true;render()}
+  const d=$('die');d.classList.add('spin');
+  for(let i=0;i<9;i++){face(1+Math.floor(Math.random()*6));await wait(55)}
+  const v=1+Math.floor(Math.random()*6);face(v);d.classList.remove('spin');if(S){S.rolling=false;S.die=v;render()}return v;
+}
+async function move(G,k,n){
+  const dir=Math.sign(n);
+  for(let i=0;i<Math.abs(n);i++){
+    const np=G.p[k].pos+dir;if(np<0||np>29)break;
+    G.p[k].pos=np;if(G===S)render(k);await wait(230);
+    if(np===29)break;
+  }
+  if(G===S){render();hit(G.p[k].pos)}
+}
+async function jump(G,k,to){G.p[k].pos=to;if(G===S){render(k);await wait(350);render();hit(to)}}
+
+/* ===== 턴 진행 (한 휴대폰 모드, 또는 초대 모드의 방장 기기에서만 실행) ===== */
+function autoReply(kind){if(kind==='quiz')return {ok:Math.random()<.6,used:0};if(kind==='mini')return {grade:'try',score:0};return {}}
+async function ask(k,kind,data){
+  const p=S.p[k];
+  if(NET.mode==='host'&&p.peer&&p.peer!==NET.me){if(p.off)return autoReply(kind);return NET.request(p,kind,data)}
+  return UI[kind](data);
+}
+let rollWait=null;
+const UI={
+  roll:d=>new Promise(r=>{rollWait={name:String(d.name||''),r};render()}),
+  quiz:d=>new Promise(r=>uiQuiz(d,r)),
+  event:d=>new Promise(r=>sheetEvent(d,r)),
+  chance:d=>new Promise(r=>sheetChance(d,r)),
+  mini:d=>new Promise(r=>{const t=MGI[d.type]?d.type:'ox';runMini(t,String(d.name||''),r)})
+};
+async function play(G){
+  while(G===S&&G.phase==='play'){
+    const k=G.turn,p=G.p[k];busy=true;
+    if(p.skip>0){p.skip--;guide('stop',`${p.name}: 안전점검으로 이번 턴은 쉬어요.`);render();await wait(1300);if(G!==S)return}
+    else{
+      let again=true;
+      while(again){
+        again=false;
+        if(p.ai){guide('surprise','컴퓨터 차례예요. 어디로 갈까요?');render();await wait(900)}
+        else{guide('megaphone',`${p.name}님 차례! 주사위를 굴려 주세요.`);busy=false;render();await ask(k,'roll',{name:p.name});busy=true}
+        if(G!==S)return;
+        const v=await rollDie();if(G!==S)return;
+        guide(p.ai?'surprise':'pinwheel',`${p.name}: 주사위 ${v}! ${v}칸 이동해요.`);
+        await move(G,k,v);if(G!==S)return;
+        if(p.pos===29)return finish(G,k);
+        await wait(250);
+        again=await land(G,k);if(G!==S)return;
+        if(p.pos===29)return finish(G,k);
+      }
+    }
+    G.turn=(k+1)%G.p.length;store();render();
+  }
+}
+function grade(G,k,ok){
+  const p=G.p[k];let bonus=0;
+  if(ok){p.st++;p.best=Math.max(p.best,p.st);bonus=p.st>=2?5:0;p.pts+=10+bonus}else p.st=0;
+  return bonus;
+}
+async function say(G,pose,txt,ms=900){guide(pose,txt);render();await wait(ms);return G===S}
+async function show2(G,k,d){
+  const p=G.p[k];
+  if(p.ai)return say(G,d.pose,`${p.name}: ${d.title}! ${d.body}`,1000);
+  guide(d.pose,`${p.name}: ${d.title}!`);render();await ask(k,'event',d);return G===S;
+}
+async function land(G,k){
+  const p=G.p[k],t=TYPES[p.pos],nm=p.name;
+  if(t==='Q'){
+    const i=drawQ(G);let r;
+    if(p.ai){r={ok:Math.random()<ACC[G.diff],used:0};if(!await say(G,'clipboard',`컴퓨터가 퀴즈(${QUIZ[i].c})를 풀고 있어요…`))return false}
+    else{guide('megaphone',`${nm}님이 퀴즈를 푸는 중이에요.`);render();r=await ask(k,'quiz',{i,name:nm,ch:p.ch,st:p.st});if(G!==S)return false}
+    const ok=!!(r&&r.ok);
+    if(r&&r.used&&p.ch>0)p.ch--;
+    p.tot++;if(ok)p.ok++;else G.wrong.push({i,who:nm});
+    const b=grade(G,k,ok);
+    if(!await say(G,ok?'heart':'clipboard',ok?`${nm} 정답! +${10+b}점${b?' (연속 정답 보너스)':''}, 1칸 전진`:`${nm} 오답! 1칸 뒤로`,700))return false;
+    await move(G,k,ok?1:-1);
+  }else if(t==='H'){
+    const h=pick(EVH),blk=p.sh>0;
+    if(blk){p.sh--;p.blk++}
+    if(!await show2(G,k,blk?{tag:'위험 상황',col:'h',pose:'harness',title:h.t,body:'보호구 카드로 사고를 막았어요! 카드 1장을 사용했어요.',tip:h.g}:{tag:'위험 상황',col:'h',pose:'stop',title:h.t,body:h.d,tip:h.g}))return false;
+    if(!blk)await move(G,k,h.m);
+  }else if(t==='S'){
+    const g=pick(GOOD);
+    if(!await show2(G,k,{tag:'안전 행동',col:'s',pose:'wave',title:g.t,body:g.d}))return false;
+    if(g.p)p.pts+=g.p;if(g.m)await move(G,k,g.m);
+  }else if(t==='C'){
+    const full=p.sh>=2;if(!full){p.sh++;p.got++}
+    if(!await show2(G,k,{tag:'보호구 획득',col:'c',pose:'harness',title:full?'보호구 가득!':'보호구 지급',body:full?'보호구 카드는 2장까지 가질 수 있어요. 이미 가득 찼어요.':'보호구 카드 1장 획득! 위험·미끄럼 칸에서 한 번 막아 줘요.',tip:'안전모 턱끈, 안전대, 안전화까지 바르게 착용해야 진짜 보호구예요.'}))return false;
+  }else if(t==='L'||t==='D'){
+    const j=JUMP[p.pos],up=t==='L';
+    if(!up&&p.sh>0){p.sh--;p.blk++;if(!await show2(G,k,{tag:'미끄럼',col:'d',pose:'harness',title:j.t,body:'보호구 카드로 미끄러지지 않았어요! 카드 1장을 사용했어요.'}))return false}
+    else{if(!await show2(G,k,{tag:up?'사다리':'미끄럼',col:up?'l':'d',pose:up?'heart':'surprise',title:j.t,body:j.d}))return false;await jump(G,k,j.to)}
+  }else if(t==='K'){
+    const c=pick(CHANCE);
+    if(p.ai){if(!await say(G,'megaphone',`컴퓨터 찬스 카드: ${c.t}! ${c.d}`,1100))return false}
+    else{guide('megaphone',`${nm}님 찬스 카드: ${c.t}!`);render();await ask(k,'chance',c);if(G!==S)return false}
+    return applyChance(G,k,c);
+  }else if(t==='M'){
+    const type=pick(Object.keys(MGI));let r;
+    if(p.ai){if(!await say(G,MGI[type].pose,`컴퓨터가 미니게임 '${MGI[type].t}'에 도전 중…`,1200))return false;const x=Math.random(),acc=ACC[G.diff];r={grade:x<acc*.5?'great':x<acc?'good':'try'}}
+    else{
+      if(!await show2(G,k,{tag:'미니게임',col:'m',pose:MGI[type].pose,title:MGI[type].t,body:`${nm}님, 미니게임 도전! 잘하면 최대 +20점에 2칸 전진해요.`,btn:'도전 시작'}))return false;
+      guide(MGI[type].pose,`${nm}님이 미니게임 '${MGI[type].t}'에 도전 중…`);render();r=await ask(k,'mini',{type,name:nm});if(G!==S)return false;
+    }
+    const eff={great:[20,2,'최고예요!'],good:[10,1,'잘했어요!'],try:[3,0,'다음엔 더 잘할 수 있어요!']}[r&&r.grade]||[3,0,'다음엔 더 잘할 수 있어요!'];
+    p.pts+=eff[0];p.mg+=eff[0];
+    if(!await say(G,eff[0]>3?'heart':'clipboard',`${nm}: 미니게임 ${eff[2]} +${eff[0]}점${eff[1]?`, ${eff[1]}칸 전진`:''}`,800))return false;
+    if(eff[1])await move(G,k,eff[1]);
+  }
+  return false;
+}
+async function applyChance(G,k,c){ // true면 같은 플레이어가 한 번 더
+  const p=G.p[k];
+  if(c.f==='again'){guide('pinwheel',`${p.name}님, 한 번 더 굴려요!`);render();await wait(500);return true}
+  if(c.f==='chance')p.ch++;
+  if(c.f==='pts')p.pts+=c.v;
+  if(c.f==='shield'){if(p.sh<2){p.sh++;p.got++}else p.pts+=5}
+  if(c.f==='all')G.p.forEach(x=>x.pts+=c.v);
+  if(c.f==='leader'){const o=G.p.filter(x=>x!==p).sort((a,b)=>b.pts-a.pts||b.pos-a.pos)[0];if(o){o.skip=1;guide('stop',`${o.name}님이 불시 안전점검으로 다음 턴을 쉬어요.`)}}
+  if(c.f==='move')await move(G,k,c.v);
+  if(c.f==='nextq'){let i=p.pos+1;while(i<29&&TYPES[i]!=='Q')i++;await jump(G,k,Math.min(i,29))}
+  render();return false;
+}
+function drawQ(G){
+  let left=QUIZ.map((_,i)=>i).filter(i=>!G.used.includes(i));
+  if(!left.length){G.used=[];left=QUIZ.map((_,i)=>i)}
+  const i=pick(left);G.used.push(i);return i;
+}
+
+/* ===== 시트 (질문을 받은 기기에서 표시) ===== */
+const COLV={h:'var(--h)',s:'var(--s)',c:'var(--c)',d:'var(--d)',l:'var(--l)',m:'var(--m)',k:'var(--k)'};
+const POSES=['wave','harness','stop','clipboard','pinwheel','heart','surprise','megaphone','bow','token'];
+const okPose=p=>POSES.includes(p)?p:'wave';
+function openSheet(h){$('sheet').innerHTML='<div class="grab"></div>'+h;$('ov').classList.add('on');$('sheet').scrollTop=0;const b=$('sheet').querySelector('button:not(:disabled)');b&&b.focus({preventScroll:true})}
+function closeSheet(){$('ov').classList.remove('on')}
+function mini(pose,txt){return `<div class="mini"><div class="stage"><img src="${IMG(okPose(pose))}" alt="나용이"></div><div class="bub">${txt}</div></div>`}
+
+function uiQuiz(d,done){
+  const q=QUIZ[d.i]||QUIZ[0],ox=q.o[0]==='O';sel=null;
+  pend={kind:'quiz',d,done,retry:false,q};
+  openSheet(`<div class="tagrow"><span class="tag" style="background:var(--y)">${q.s?'사고사례 퀴즈':'안전 퀴즈'}</span><span class="cat">${q.c}</span>${q.s?`<span class="cat case">실제 사례 · ${q.s}</span>`:''}</div>
+  ${mini('megaphone',`<b>${esc(d.name)}</b>님 차례! ${q.s?'실제로 일어난 사고예요. 같은 사고가 다시 나지 않게 정답을 골라 보세요.':'현장에서 실제로 있을 법한 상황이에요.'}${d.ch>0?` (정답 찬스 ${+d.ch}장 보유)`:''}`)}
+  <div class="qtext">${q.q}</div>
+  <div class="opts${ox?' ox':''}">${q.o.map((o,j)=>`<button class="opt" data-opt="${j}">${o}</button>`).join('')}</div>
+  <div id="res"></div>
+  <button class="btn3d big" data-act="check" id="chk" disabled>정답 확인</button>`);
+}
+function checkQuiz(){
+  if(!pend||pend.kind!=='quiz'||sel==null)return;
+  const {d,done,q}=pend,ok=sel===q.a;
+  if(!ok&&d.ch>0&&!pend.retry){
+    pend.retry=true;
+    const b=$('sheet').querySelector(`[data-opt="${sel}"]`);b.disabled=true;b.classList.remove('sel');b.classList.add('off');sel=null;$('chk').disabled=true;
+    $('sheet').querySelector('.mini').outerHTML=mini('heart','정답 찬스 카드 사용! 한 번 더 골라 보세요.');return;
+  }
+  const used=pend.retry?1:0,b=ok&&(+d.st||0)+1>=2?5:0;
+  $('sheet').querySelectorAll('.opt').forEach(x=>{x.disabled=true;const n=+x.dataset.opt;if(n===q.a)x.classList.add('right');else if(n===sel)x.classList.add('wrong')});
+  $('sheet').querySelector('.mini').outerHTML=mini(ok?'heart':'clipboard',ok?`정답이에요! +10점${b?`, 연속 정답 보너스 +${b}점`:''}. 1칸 전진해요!`:`아쉬워요! 정답은 "${q.o[q.a]}". 1칸 뒤로 가요.`);
+  $('res').innerHTML=`${b?`<div class="box bonus">연속 정답 보너스 +${b}점!</div>`:''}<div class="box"><h4>${q.s?'사고 내용':'해설'}</h4>${q.e}</div><div class="box do"><h4>올바른 안전행동</h4>${q.g}</div>`;
+  const c=$('chk');c.textContent='계속하기';c.dataset.act='cont';c.disabled=false;
+  pend={kind:'cont',fn:()=>done({ok,used})};
+  $('sheet').querySelector('.mini').scrollIntoView({block:'start'});
+}
+function sheetEvent(d,done){
+  pend={kind:'cont',fn:()=>done({})};
+  const pose=okPose(d.pose),col=COLV[d.col]||'var(--s)';
+  openSheet(`<div class="tagrow"><span class="tag" style="background:${col};color:#fff">${esc(d.tag||'')}</span></div>
+  ${mini(pose,pose==='stop'?'멈춰요! 위험한 상황이에요.':pose==='harness'?'보호구가 지켜 줄 거예요!':pose==='surprise'?'앗, 조심해요!':'좋아요! 함께 해 봐요.')}
+  <h2 class="disp">${esc(d.title||'')}</h2><p style="text-align:center;font-weight:700">${esc(d.body||'')}</p>
+  ${d.tip?`<div class="box do"><h4>올바른 안전행동</h4>${esc(d.tip)}</div>`:''}
+  <button class="btn3d big" data-act="cont">${esc(d.btn||'확인')}</button>`);
+}
+function sheetChance(c,done){
+  pend={kind:'cont',fn:()=>done({})};
+  openSheet(`<div class="tagrow"><span class="tag" style="background:var(--k);color:#fff">찬스 카드</span></div>
+  <div class="ccard"><div><b>${esc(c.t||'')}</b><p style="margin:10px 0 0;font-size:14px;font-weight:700">${esc(c.d||'')}</p></div></div>
+  <button class="btn3d big" data-act="cont">카드 사용</button>`);
+}
+
+/* ===== 종료 ===== */
+function finish(G,k){
+  if(G!==S)return;
+  G.p[k].pts+=30;G.phase='end';G.first=k;busy=false;rollWait=null;
+  store();render();
+  showEnd();
+}
+let endShown=null;
+function showEnd(){
+  if(!S||S.phase!=='end'||endShown===S.id)return;endShown=S.id;
+  const G=S,st=standings(G),top=st[0].p,w=G.p[G.first]||top;
+  const mine=G.p.filter(p=>!p.ai&&(NET.mode!=='guest'||p.peer===NET.me));
+  const ids={},saved={};
+  mine.forEach((p,j)=>{const rate=p.tot?Math.round(p.ok/p.tot*100):0;const e={n:p.name,s:p.pts,d:stamp(),x:`정답률 ${rate}% · ${G.p.length}인${G.online?' 초대':''}`};rkAdd('board',e);ids[j]=e.id});
+  {const all=rkGet('board');mine.forEach((p,j)=>{const i=all.findIndex(x=>x.id===ids[j]);if(i>=0)saved[p.name]=i+1})}
+  const solo=G.p.some(p=>p.ai),meWin=solo&&!top.ai;
+  const wr=G.wrong.filter((x,i,a)=>a.findIndex(y=>y.i===x.i)===i&&QUIZ[x.i]);
+  const colors=['#ffc915','#2f7cf6','#18a596','#e5484d','#fff'];
+  $('vEnd').innerHTML=`<div class="res-hero">
+    <div class="conf">${[...Array(28)].map((_,i)=>`<i style="left:${Math.random()*100}%;background:${colors[i%5]};animation-delay:${(Math.random()*1.2).toFixed(2)}s"></i>`).join('')}</div>
+    <div class="stage bob"><img src="${IMG(solo&&!meWin?'bow':'heart')}" alt="나용이"></div>
+    <h2 class="disp">${solo?(meWin?'<span class="y">무재해</span> 달성!':'수고했어요!'):`<span class="y">${esc(top.name)}</span> 우승!`}</h2>
+    <p>${esc(w.name)}님이 가장 먼저 도착해 +30점! 최종 순위는 점수로 정해요.</p>
+  </div>
+  <div class="sec"><h3>이번 게임 최종 순위</h3><div class="stand">${st.map((x,r)=>{const p=x.p,rate=p.tot?Math.round(p.ok/p.tot*100):0;return `<div class="srow${r===0?' win':''}"><span class="medal m${r+1}">${r+1}</span><img class="av" src="${IMG('token')}" alt="" style="border-color:${p.color}"><div><b>${esc(p.name)}${G.online&&p.peer===NET.me?' (나)':''}</b><small>${p.ai?'컴퓨터':`정답률 ${rate}% (${p.ok}/${p.tot}) · 보호구 ${p.got}장 · 미니게임 ${p.mg}점`}${saved[p.name]?` · 이 기기 순위 ${saved[p.name]}위`:''}</small></div><span class="sc">${p.pts}</span></div>`}).join('')}</div></div>
+  <div class="sec"><h3>틀린 문제 복습</h3>${wr.length?`<ol>${wr.map(({i,who})=>{const q=QUIZ[i];return `<li><b>[${q.s?'사고사례 '+q.s:q.c}]</b> ${q.q}<small><span class="ok">정답: ${q.o[q.a]}</span> — ${q.e}</small><small>올바른 행동: ${q.g}${G.p.filter(p=>!p.ai).length>1?` (${esc(who)})`:''}</small></li>`}).join('')}</ol>`:'<p style="margin:0">틀린 문제 없이 완주했어요. 최고예요!</p>'}</div>
+  <div class="sec"><h3>오늘의 안전교육 핵심</h3><ul>${KEY.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  <div class="act">
+    ${NET.mode==='guest'?'<p class="foot" style="margin:0">방장이 다시 시작하면 이 화면이 자동으로 바뀌어요.</p>':`<button class="btn3d big" data-act="again">${G.online?'같은 멤버로 다시 하기':'같은 인원으로 다시 하기'}</button>`}
+    <button class="ghost w" style="margin:0" data-act="rank">전체 순위표 보기</button>
+    <button class="ghost w" style="margin:0" data-act="copy" id="copyBtn">결과 복사하기</button>
+    <button class="ghost w" style="margin:0" data-act="tostart">처음 화면으로</button>
+  </div>`;
+  setTimeout(()=>{if(S===G)show('end')},500);
+}
+function resultText(){
+  return `[안전 한 바퀴 결과]\n`+standings(S).map((x,r)=>{const p=x.p,rate=p.tot?Math.round(p.ok/p.tot*100):0;return `${r+1}위 ${p.name} ${p.pts}점${p.ai?'':` (정답률 ${rate}%, 보호구 ${p.got}장, 미니게임 ${p.mg}점)`}`}).join('\n');
+}
+
+/* ===== 순위표 ===== */
+let rkTab='board';
+function drawRank(){
+  $('rtabs').innerHTML=Object.entries(RK).map(([k,v])=>`<button data-rt="${k}" class="${k===rkTab?'sel':''}">${v}</button>`).join('');
+  const a=rkGet(rkTab);
+  $('rlist').innerHTML=a.length?`<div class="sec"><div class="stand">${a.slice(0,30).map((e,r)=>`<div class="srow${r===0?' win':''}" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="medal m${r+1}">${r+1}</span><div><b>${esc(e.n)}</b><small>${esc(e.d)}${e.x?' · '+esc(e.x):''}</small></div><span class="sc">${e.s}</span></div>`).join('')}</div></div>`:`<div class="empty"><b>아직 기록이 없어요</b><p style="margin:6px 0 0">${RK[rkTab]}을(를) 플레이하면 여기에 순위가 쌓여요.</p></div>`;
+}
+function rankText(){return `[안전 한 바퀴 순위 - ${RK[rkTab]}]\n`+rkGet(rkTab).slice(0,30).map((e,r)=>`${r+1}위 ${e.n} ${e.s}점 (${e.d})`).join('\n')}
+
+/* ===== 안내 ===== */
+function rules(){openSheet(`<h2 class="disp">게임 방법</h2>${mini('clipboard','점수가 가장 높은 사람이 우승! 먼저 도착하면 +30점이에요.')}
+<div class="box"><h4>인원</h4>1인은 컴퓨터와 대결, 2~4인은 한 휴대폰을 돌려 가며 차례대로 굴려요.</div>
+<div class="box"><h4>점수</h4>퀴즈 정답 +10점(연속 정답이면 +5점 보너스), 미니게임 최대 +20점, 찬스 카드와 안전 행동으로도 점수를 받아요. 누군가 도착하면 게임이 끝나고 점수로 순위를 정해요.</div>
+<div class="box"><h4>특수 칸</h4>사다리는 위로 점프, 미끄럼은 아래로! 보호구 카드가 있으면 위험 칸과 미끄럼을 한 번 막아요.</div>
+<div class="box"><h4>찬스 카드</h4>한 번 더 굴리기, 정답 찬스(틀려도 한 번 더), 선두 1턴 쉬기, 다음 퀴즈 칸으로 이동 등 8종이 있어요.</div>
+<div class="box"><h4>순위표</h4>보드게임과 미니게임 점수가 이 기기에 저장되어 순위가 쌓여요.</div>
+<button class="btn3d big" data-act="close">알겠어요</button>`)}
+function tiles(){openSheet(`<h2 class="disp">칸 안내</h2>${'QHSCMKLDN'.split('').map(t=>`<div class="trow"><div class="cell ${t}">${ICON[t]}</div><div><b>${TNAME[t]}</b><br><span style="font-size:15px">${TDESC[t]}</span></div></div>`).join('')}<button class="btn3d big" data-act="close">닫기</button>`)}
+function menu(){openSheet(`<h2 class="disp">메뉴</h2><div class="menu">
+${S&&S.phase==='play'&&view!=='game'?'<button data-act="resume">게임 이어하기</button>':''}
+<button data-act="newgame">새 게임</button><button data-act="rank">순위표</button><button data-act="rules">게임 방법</button><button data-act="tiles">칸 안내</button><button data-act="about">이미지·자료 안내</button>
+<button data-act="close" style="justify-content:center;text-align:center">닫기</button></div>`)}
+function about(){openSheet(`<h2 class="disp">이미지·자료 안내</h2>
+<div class="box"><h4>나용이</h4>제공받은 나용이 포즈 시트 원본에서 포즈별로 잘라 사용했어요.</div>
+<div class="box"><h4>SK에코플랜트 로고</h4>제공받은 공식 로고 이미지에서 배경만 지워 사용했어요.</div>
+<div class="box"><h4>퀴즈</h4>법령 기본 내용과 일반 현장 안전수칙 문제에 더해, LL 재해사례 통합관리 시스템의 실제 사고사례 16건을 문제로 넣었어요. 사고사례 문제의 대책은 해당 사례에 적힌 재발방지대책을 따랐어요.</div>
+<div class="box"><h4>순위</h4>순위 기록은 이 기기의 브라우저에만 저장돼요.</div>
+<button class="btn3d big" data-act="close">닫기</button>`)}
+function confirmHome(){openSheet(`<h2 class="disp">처음 화면으로 갈까요?</h2>${mini('surprise','진행 중인 게임은 저장돼요. 처음 화면에서 이어할 수 있어요.')}
+<div class="act" style="margin:0"><button class="btn3d big" data-act="tostart">처음으로</button><button class="ghost" style="margin:0" data-act="close">계속 플레이</button></div>`)}
+
+/* ================= 미니게임 ================= */
+let MG=null;
+const mgin=()=>$('mgin');
+function mgOpen(){$('mg').classList.add('on');$('mg').scrollTop=0;document.body.style.overflow='hidden'}
+function mgClose(){$('mg').classList.remove('on');document.body.style.overflow=''}
+function clock(sec,tick,end){
+  let t=sec*10;const id=setInterval(()=>{t--;tick(t/10);if(t<=0){clearInterval(id);end()}},100);
+  const c={left:()=>Math.max(0,t/10),add:d=>{t=Math.max(1,t+d*10)},stop:()=>clearInterval(id)};MG.stops.push(c.stop);return c;
+}
+function bar(left,total){const b=$('mgBar');if(!b)return;b.style.width=Math.max(0,left/total*100)+'%';b.classList.toggle('low',left/total<.25)}
+function mgTop(title,extra){return `<div class="mgtop"><b>${title}</b><span class="sc" id="mgS">${MG.score}점</span><button data-act="mgquit">그만</button></div><div class="tbar"><i id="mgBar"></i></div>${extra||''}`}
+function setScore(v){MG.score=Math.max(0,Math.round(v));const e=$('mgS');if(e)e.textContent=MG.score+'점'}
+function runMini(type,who,cb){
+  MG={type,who,cb,score:0,stops:[],over:false,fin:null};
+  const v=MGI[type],how={
+    haz:['현장 그림에서 위험한 곳 6곳을 찾아 터치해요.','제한 시간 45초. 안전한 곳을 누르면 시간이 줄어요.','다 찾으면 남은 시간이 보너스 점수!'],
+    ppe:['작업 미션 5개가 나와요.','필요한 보호구를 터치하거나 나용이 칸으로 끌어다 놓아요.','빠짐없이, 불필요한 건 빼고! 빠를수록 보너스.'],
+    seq:['안전 절차 3개가 나와요.','올바른 순서대로 하나씩 터치해요. 마지막에 누른 것을 다시 누르면 취소돼요.','정확할수록, 빠를수록 고득점!'],
+    ox:['문장을 읽고 O 또는 X를 골라요.','한 문제당 8초, 목숨은 3개.','연속으로 맞히면 콤보 점수가 올라가요!']}[type];
+  mgin().innerHTML=`<div class="intro"><div class="stage bob"><img src="${IMG(v.pose)}" alt="나용이"></div><h2 class="disp">${v.t}</h2><ul>${how.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="spacer"></div><button class="btn3d big" data-act="mgstart">시작!</button>`;
+  mgOpen();
+}
+function mgFinish(grade,detail){
+  if(!MG||MG.over)return;MG.over=true;MG.stops.forEach(f=>f());
+  const v=MGI[MG.type],pos=MG.who?rkAdd(MG.type,{n:MG.who,s:MG.score,d:stamp()}):null;
+  const g={great:['최고예요!','heart'],good:['잘했어요!','wave'],try:['다시 도전해 봐요!','clipboard']}[grade];
+  MG.grade=grade;
+  mgin().innerHTML=`<div class="mres"><div class="stage bob"><img src="${IMG(g[1])}" alt="나용이"></div><h2 class="disp">${g[0]}</h2><div class="score">${MG.score}점</div><p>${esc(MG.who||'')}${pos?` · ${v.t} 순위 ${pos}위`:''}</p>${detail||''}</div><div class="spacer"></div><div class="act"><button class="btn3d big" data-act="mgdone">확인</button></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!MG)return;
+  if(b.dataset.act==='mgstart'){GAMES[MG.type]();}
+  else if(b.dataset.act==='mgquit'){MG.fin&&MG.fin(true)}
+  else if(b.dataset.act==='mgdone'){const m=MG;MG=null;mgClose();m.cb&&m.cb({score:m.score,grade:m.grade})}
+});
+
+/* --- 위험요인 찾기 --- */
+function worker(x,f,o={}){ // f: 발 y좌표
+  const helmet=o.helmet!==false,vest=o.vest||'#2f7cf6';
+  return `<g>${o.lean?`<g transform="rotate(${o.lean} ${x} ${f})">`:'<g>'}<path d="M${x-4} ${f}l2-16M${x+4} ${f}l-2-16" stroke="#334155" stroke-width="4" stroke-linecap="round"/><rect x="${x-7}" y="${f-34}" width="14" height="19" rx="4" fill="${vest}"/><path d="M${x-7} ${f-30}l-6 10M${x+7} ${f-30}l${o.arm||6} ${o.arm?-8:10}" stroke="#f2c9a0" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="${f-40}" r="6.5" fill="#f2c9a0"/>${helmet?`<path d="M${x-8} ${f-41}a8 8 0 0 1 16 0z" fill="${o.hc||'#fff'}" stroke="#334155" stroke-width="1.2"/><rect x="${x-9.5}" y="${f-42}" width="19" height="2.4" rx="1" fill="${o.hc||'#fff'}" stroke="#334155" stroke-width="1"/>`:`<path d="M${x-6.5} ${f-42}q6.5-8 13 0" fill="#3b2a1e"/>`}</g></g>`;
+}
+const HZ=[
+{id:'open',l:'덮개 없는 개구부',x:55,y:205,box:[8,186,100,226],tip:'개구부는 견고한 덮개를 고정하거나 안전난간을 설치해요.'},
+{id:'belt',l:'안전대 미체결 고소작업',x:318,y:70,box:[276,18,356,150],tip:'2m 이상 고소작업은 안전대를 걸고 작업해요.'},
+{id:'load',l:'인양물 아래 작업자',x:175,y:95,box:[132,22,218,170],tip:'인양물 아래는 출입 금지! 신호수 안내로 우회해요.'},
+{id:'pipe',l:'통로 위 자재 방치',x:285,y:220,box:[238,204,340,236],tip:'안전통로에는 자재를 두지 않아요.'},
+{id:'helmet',l:'안전모 미착용',x:112,y:130,box:[92,96,132,172],tip:'현장에서는 안전모를 쓰고 턱끈까지 매요.'},
+{id:'fire',l:'용접 옆 가연물',x:42,y:140,box:[4,98,84,180],tip:'용접 전 가연물을 치우거나 방화포로 덮고, 소화기를 둬요.'}
+];
+function hazScene(){
+  return `<svg viewBox="0 0 360 250" id="hz" role="img" aria-label="건설현장 그림">
+  <rect width="360" height="150" fill="#dfe6ee"/><rect x="0" y="0" width="360" height="10" fill="#b8c3cf"/>
+  <rect x="120" y="10" width="14" height="140" fill="#c4ced9"/><rect x="236" y="10" width="14" height="140" fill="#c4ced9"/>
+  <rect y="150" width="360" height="100" fill="#a9b4c0"/><path d="M0 170h360M0 195h360M60 150l-30 100M180 150v100M300 150l30 100" stroke="#97a3b0" stroke-width="1"/>
+  <rect x="150" y="204" width="210" height="32" fill="#2fb37a" opacity=".35"/><path d="M150 204h210M150 236h210" stroke="#16a34a" stroke-width="3" stroke-dasharray="10 6"/><text x="200" y="246" font-size="9" font-weight="700" fill="#14532d" font-family="Noto Sans KR,sans-serif">안전통로</text>
+  <!-- 용접 + 가연물 -->
+  <rect x="50" y="118" width="26" height="22" fill="#c69c6d" stroke="#8a6a44"/><rect x="56" y="100" width="22" height="18" fill="#d4ad7e" stroke="#8a6a44"/><text x="52" y="133" font-size="7" font-weight="900" fill="#5b4126" font-family="Noto Sans KR,sans-serif">가연물</text>
+  ${worker(28,160,{vest:'#64748b',hc:'#ffc915',arm:10})}<rect x="20" y="114" width="14" height="9" rx="2" fill="#1f2937"/>
+  <g fill="#ff8a00"><circle cx="44" cy="146" r="2.5"/><circle cx="50" cy="140" r="1.8"/><circle cx="47" cy="134" r="1.5"/><circle cx="55" cy="146" r="1.5"/><path d="M38 150l14-10M40 152l16-2" stroke="#ffb020" stroke-width="1.5"/></g>
+  <!-- 안전모 미착용 -->
+  ${worker(112,168,{helmet:false,vest:'#f97316'})}
+  <!-- 크레인 인양물 -->
+  <path d="M175 0v38" stroke="#334155" stroke-width="2"/><path d="M170 38h10l-5 8z" fill="#334155"/><path d="M175 46l-28 8M175 46l28 8" stroke="#334155" stroke-width="1.5"/>
+  <rect x="140" y="54" width="70" height="13" fill="#b45309" stroke="#7c2d12"/>
+  ${worker(176,165,{vest:'#2f7cf6'})}
+  <!-- 비계 -->
+  <path d="M285 150V62M345 150V62M285 106h60M285 62h60M285 150l60-44M285 106l60-44" stroke="#64748b" stroke-width="3"/><rect x="280" y="58" width="70" height="6" fill="#8b5e34"/>
+  ${worker(328,58,{vest:'#a855f7',lean:14,arm:9})}
+  <!-- 안전한 것들 -->
+  <g id="safe1"><rect x="240" y="120" width="11" height="26" rx="4" fill="#dc2626"/><rect x="242" y="114" width="7" height="7" fill="#111"/><text x="236" y="114" font-size="7" font-weight="900" fill="#991b1b" font-family="Noto Sans KR,sans-serif">소화기</text></g>
+  <g><polygon points="102,226 150,226 156,244 108,244" fill="#ffc915" stroke="#7a5d00" stroke-width="1.5"/><text x="118" y="239" font-size="8" font-weight="900" fill="#5b4500" font-family="Noto Sans KR,sans-serif">덮개</text></g>
+  ${worker(190,232,{vest:'#16a34a',hc:'#ffc915'})}<path d="M183 200h14v6h-14z" fill="#d9f99d" opacity=".9"/>
+  <!-- 개구부 -->
+  <polygon points="22,196 84,196 94,218 30,218" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+  <!-- 통로 위 파이프 -->
+  <g><rect x="244" y="208" width="88" height="6" rx="3" fill="#94a3b8" stroke="#475569"/><rect x="250" y="216" width="80" height="6" rx="3" fill="#94a3b8" stroke="#475569" transform="rotate(-6 290 219)"/><rect x="246" y="224" width="70" height="6" rx="3" fill="#cbd5e1" stroke="#475569"/></g>
+  ${HZ.map(h=>`<rect data-h="${h.id}" x="${h.box[0]}" y="${h.box[1]}" width="${h.box[2]-h.box[0]}" height="${h.box[3]-h.box[1]}" fill="transparent"/>`).join('')}
+  <rect data-safe="1" x="232" y="104" width="26" height="46" fill="transparent"/><rect data-safe="1" x="98" y="222" width="62" height="26" fill="transparent"/><rect data-safe="1" x="176" y="182" width="30" height="52" fill="transparent"/>
+  <g id="hzMarks"></g></svg>`;
+}
+function gHaz(){
+  const T=45,found=new Set();
+  mgin().innerHTML=mgTop('위험요인 찾기',`<div class="mgmsg" id="hzMsg">위험한 곳을 찾아 터치하세요! (0/6)</div><div class="scene">${hazScene()}</div><div class="hzlist" id="hzList">${HZ.map(h=>`<span data-l="${h.id}">?</span>`).join('')}</div>`);
+  const svg=$('hz'),msg=t=>$('hzMsg').textContent=t;
+  const c=clock(T,l=>bar(l,T),()=>MG.fin());
+  const mark=(x,y,ok)=>$('hzMarks').insertAdjacentHTML('beforeend',ok?`<circle cx="${x}" cy="${y}" r="18" fill="none" stroke="#e5484d" stroke-width="4"/>`:`<path d="M${x-7} ${y-7}l14 14M${x+7} ${y-7}l-14 14" stroke="#e5484d" stroke-width="4" stroke-linecap="round"/>`);
+  svg.addEventListener('click',e=>{
+    if(MG.over)return;
+    const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    const h=e.target.closest('[data-h]'),s=e.target.closest('[data-safe]');
+    if(h){const z=HZ.find(x=>x.id===h.dataset.h);if(found.has(z.id))return;found.add(z.id);mark(z.x,z.y,true);setScore(MG.score+15);
+      const sp=$('hzList').querySelector(`[data-l="${z.id}"]`);sp.textContent=z.l;sp.classList.add('f');
+      msg(`찾았다! ${z.l} — ${z.tip} (${found.size}/6)`);if(found.size===6){setScore(MG.score+Math.round(c.left()));MG.fin()}}
+    else if(s){c.add(-3);msg('그건 안전한 모습이에요! 시간 -3초');mark(p.x,p.y,false)}
+    else{c.add(-2);mark(p.x,p.y,false);msg('위험요인이 아니에요. 시간 -2초')}
+  });
+  MG.fin=()=>{if(MG.over)return;mgFinish(found.size>=5?'great':found.size>=3?'good':'try',`<div class="sec"><h3>위험요인 정답 (${found.size}/6)</h3><ul>${HZ.map(h=>`<li><b>${found.has(h.id)?'찾음':'놓침'} · ${h.l}</b><small>${h.tip}</small></li>`).join('')}</ul></div>`)};
+}
+
+/* --- 보호구 입히기 --- */
+const GLOVE=c=>`<path d="M10 37V18a3.5 3.5 0 0 1 7 0V9a3 3 0 0 1 6 0v9-6a3 3 0 0 1 6 0v8l2-2a3 3 0 0 1 4 4l-5 7v10z" fill="${c}" stroke="#333" stroke-width="2" stroke-linejoin="round"/>`;
+const PPE={
+helmet:['안전모','<path d="M6 26a14 14 0 0 1 28 0z" fill="#fff" stroke="#333" stroke-width="2"/><rect x="3" y="26" width="34" height="5" rx="2.5" fill="#fff" stroke="#333" stroke-width="2"/><path d="M20 12v14" stroke="#ccc" stroke-width="2"/>'],
+shoes:['안전화','<path d="M9 6h11v17l12 4a3 3 0 0 1 2 3v5H7V8z" fill="#8a5a2b" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M7 31h27" stroke="#333" stroke-width="2"/>'],
+harness:['안전대','<path d="M12 4l16 32M28 4L12 36M9 21h22" stroke="#2f7cf6" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#ffc915" stroke="#333"/>'],
+goggles:['보안경','<path d="M4 18h32" stroke="#333" stroke-width="2"/><rect x="5" y="14" width="13" height="11" rx="5" fill="#bfe3ff" stroke="#333" stroke-width="2"/><rect x="22" y="14" width="13" height="11" rx="5" fill="#bfe3ff" stroke="#333" stroke-width="2"/>'],
+weldmask:['용접면','<path d="M8 6h24v20a12 12 0 0 1-24 0z" fill="#374151" stroke="#111" stroke-width="2"/><rect x="12" y="14" width="16" height="7" rx="1" fill="#4ade80"/>'],
+weldglove:['용접장갑',GLOVE('#c08a4b')],
+dust:['방진마스크','<path d="M7 16q13-9 26 0v7q-13 13-26 0z" fill="#fff" stroke="#333" stroke-width="2"/><path d="M3 13l5 3M37 13l-5 3M13 22h14" stroke="#333" stroke-width="2"/>'],
+air:['송기마스크','<ellipse cx="19" cy="17" rx="12" ry="13" fill="#cfe7ff" stroke="#333" stroke-width="2"/><rect x="13" y="22" width="12" height="7" rx="3" fill="#64748b"/><path d="M19 29q0 8 14 8" stroke="#333" stroke-width="3" fill="none"/>'],
+gasmask:['방독마스크','<ellipse cx="20" cy="15" rx="12" ry="11" fill="#9ca3af" stroke="#333" stroke-width="2"/><circle cx="15" cy="14" r="3" fill="#e5e7eb"/><circle cx="25" cy="14" r="3" fill="#e5e7eb"/><circle cx="20" cy="31" r="7" fill="#374151" stroke="#111" stroke-width="2"/>'],
+insglove:['절연장갑',GLOVE('#f59e0b')+'<path d="M22 19l-4 7h4l-3 7" stroke="#111" stroke-width="2.2" fill="none" stroke-linejoin="round"/>'],
+chemglove:['화학장갑',GLOVE('#22c55e')],
+earmuff:['귀마개','<path d="M9 22a11 11 0 0 1 22 0" stroke="#333" stroke-width="3" fill="none"/><rect x="4" y="19" width="10" height="15" rx="5" fill="#ef4444" stroke="#333" stroke-width="2"/><rect x="26" y="19" width="10" height="15" rx="5" fill="#ef4444" stroke="#333" stroke-width="2"/>'],
+gasdet:['가스측정기','<rect x="11" y="4" width="18" height="32" rx="4" fill="#ffc915" stroke="#333" stroke-width="2"/><rect x="14" y="8" width="12" height="9" rx="1" fill="#1f2937"/><text x="20" y="15" text-anchor="middle" font-size="6" fill="#4ade80" font-family="sans-serif">O₂</text><circle cx="20" cy="27" r="3" fill="#333"/>']
+};
+const ico=k=>`<svg viewBox="0 0 40 40">${PPE[k][1]}</svg>`;
+const MISSIONS=[
+{t:'비계 위 고소작업 (높이 2m 이상)',req:['helmet','shoes','harness'],ok:['goggles'],tip:'추락 위험 작업은 안전대가 핵심! 고리는 허리보다 높은 견고한 곳에 걸어요.'},
+{t:'용접·용단 작업',req:['helmet','shoes','weldmask','weldglove'],ok:['dust','goggles','earmuff'],tip:'용접 불꽃과 강한 빛으로부터 눈·얼굴을 보호하고, 불티 대비 소화기도 준비해요.'},
+{t:'그라인더 연마 작업',req:['helmet','shoes','goggles','dust'],ok:['earmuff'],tip:'파편이 튀고 분진이 날려요. 보안경과 방진마스크를 꼭!'},
+{t:'밀폐공간 진입 (산소결핍 우려)',req:['helmet','shoes','air','gasdet'],ok:['harness'],tip:'산소가 부족한 곳에서 방진·방독마스크는 소용없어요. 송기마스크를 쓰고, 들어가기 전 측정해요.'},
+{t:'전기 충전부 근처 작업',req:['helmet','shoes','insglove'],ok:['goggles'],tip:'정비 전에는 LOTO가 먼저! 충전부 근처에서는 절연용 보호구를 착용해요.'},
+{t:'화학물질 취급 작업',req:['goggles','chemglove','shoes'],ok:['helmet','gasmask'],tip:'MSDS에서 필요한 보호구를 확인해요. 눈과 피부 보호가 기본이에요.'},
+{t:'브레이커 할석 작업 (소음·분진)',req:['helmet','shoes','earmuff','goggles'],ok:['dust'],tip:'큰 소음은 청력을 잃게 해요. 귀마개와 보안경을 착용해요.'}
+];
+function gPpe(){
+  const rounds=shuf(MISSIONS).slice(0,5),T=20;let r=0,good=0,wearing=new Set(),c=null,locked=false;const log=[];
+  function paint(){
+    const m=rounds[r];
+    mgin().innerHTML=mgTop(`보호구 입히기 ${r+1}/5`,`<div class="mission"><div class="stage"><img src="${IMG('harness')}" alt="나용이"></div><div><small>미션</small><b>${m.t}</b><small>필요한 보호구를 모두 입혀 주세요</small></div></div>
+    <div class="wear" id="wear"><span>여기로 끌어다 놓거나 아래 보호구를 터치하세요</span></div>
+    <div class="items" id="items">${Object.keys(PPE).map(k=>`<div class="item" role="button" tabindex="0" data-ppe="${k}">${ico(k)}${PPE[k][0]}</div>`).join('')}</div>
+    <div class="mgmsg" id="ppMsg">빠짐없이, 불필요한 건 빼고!</div>
+    <button class="btn3d big" data-ppe-done="1">착용 완료</button>`);
+    wearing=new Set();locked=false;
+    c=clock(T,l=>bar(l,T),()=>check());
+    bindDrag();
+  }
+  function toggle(k){if(locked)return;wearing.has(k)?wearing.delete(k):wearing.add(k);drawWear()}
+  function drawWear(){
+    $('wear').innerHTML=wearing.size?[...wearing].map(k=>`<span class="eq">${ico(k)}${PPE[k][0]}</span>`).join(''):'<span>여기로 끌어다 놓거나 아래 보호구를 터치하세요</span>';
+    document.querySelectorAll('[data-ppe]').forEach(x=>x.classList.toggle('on',wearing.has(x.dataset.ppe)));
+  }
+  function check(){
+    if(locked||MG.over)return;locked=true;c.stop();
+    const m=rounds[r],miss=m.req.filter(k=>!wearing.has(k)),bad=[...wearing].filter(k=>!m.req.includes(k)&&!m.ok.includes(k));
+    let pts=(m.req.length-miss.length)*5-bad.length*5;const perfect=!miss.length&&!bad.length;
+    if(perfect){pts+=10+Math.round(c.left()/2);good++}
+    setScore(MG.score+Math.max(0,pts));log.push({m,perfect,miss,bad});
+    document.querySelectorAll('[data-ppe]').forEach(x=>{const k=x.dataset.ppe;x.classList.remove('on');if(wearing.has(k))x.classList.add(m.req.includes(k)||m.ok.includes(k)?'good':'bad');else if(m.req.includes(k))x.classList.add('miss')});
+    $('ppMsg').textContent=(perfect?'완벽해요! ':miss.length?`빠진 보호구: ${miss.map(k=>PPE[k][0]).join(', ')}. `:'')+(bad.length?`필요 없는 보호구: ${bad.map(k=>PPE[k][0]).join(', ')}. `:'')+m.tip;
+    const b=document.querySelector('[data-ppe-done]');b.textContent=r<4?'다음 미션':'결과 보기';b.dataset.ppeDone='2';
+  }
+  function next(){r++;if(r>=5)return MG.fin();paint()}
+  function bindDrag(){
+    const wear=$('wear');
+    document.querySelectorAll('[data-ppe]').forEach(el=>{
+      let sx,sy,drag=null,id=null;
+      el.addEventListener('pointerdown',e=>{if(locked)return;sx=e.clientX;sy=e.clientY;id=e.pointerId;el.setPointerCapture(id)});
+      el.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;if(!drag&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){drag=document.createElement('div');drag.className='ghostd';drag.innerHTML=ico(el.dataset.ppe);document.body.appendChild(drag)}
+        if(drag){drag.style.left=e.clientX+'px';drag.style.top=e.clientY+'px';const rc=wear.getBoundingClientRect();wear.classList.toggle('over',e.clientX>rc.left&&e.clientX<rc.right&&e.clientY>rc.top&&e.clientY<rc.bottom)}});
+      const up=e=>{if(id!==e.pointerId)return;id=null;
+        if(drag){const rc=wear.getBoundingClientRect();if(e.clientX>rc.left&&e.clientX<rc.right&&e.clientY>rc.top&&e.clientY<rc.bottom&&!wearing.has(el.dataset.ppe))toggle(el.dataset.ppe);drag.remove();drag=null;wear.classList.remove('over')}
+        else if(e.type==='pointerup')toggle(el.dataset.ppe)};
+      el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+      el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(el.dataset.ppe)}});
+    });
+  }
+  MG.onClick=e=>{const b=e.target.closest('[data-ppe-done]');if(!b)return;if(b.dataset.ppeDone==='1')check();else next()};
+  MG.fin=(quit)=>{if(MG.over)return;mgFinish(good>=4?'great':good>=2?'good':'try',`<div class="sec"><h3>미션 결과 (완벽 ${good}/5)</h3><ul>${log.map(x=>`<li><b>${x.perfect?'완벽':'아쉬움'} · ${x.m.t}</b><small>필요: ${x.m.req.map(k=>PPE[k][0]).join(', ')}</small><small>${x.m.tip}</small></li>`).join('')}</ul></div>`)};
+  paint();
+}
+
+/* --- 순서 맞추기 --- */
+const SEQS=[
+{t:'소화기 사용 순서',s:['안전핀을 뽑는다','노즐을 불 쪽으로 향한다','손잡이를 힘껏 누른다','빗자루로 쓸듯이 골고루 뿌린다']},
+{t:'설비 정비 전 LOTO 절차',s:['관계자에게 정비 작업을 알린다','설비를 정지한다','전원(차단기)을 차단한다','잠금장치와 표지를 부착한다','검전기로 전기가 없는지 확인 후 작업한다']},
+{t:'밀폐공간 진입 절차',s:['밀폐공간 작업 허가를 받는다','산소·유해가스 농도를 측정한다','충분히 환기한다','감시인 배치·보호구 착용 후 진입한다']},
+{t:'쓰러진 사람 발견 시 (심폐소생술)',s:['어깨를 두드려 반응을 확인한다','119 신고와 AED를 요청한다','호흡이 있는지 확인한다','가슴압박을 시작한다','AED가 도착하면 사용한다']},
+{t:'화재 발생 시 행동',s:['"불이야!" 외치고 비상벨을 누른다','작은 불이면 소화기로 초기 진화한다','불이 커지면 대피로로 대피한다','집결지에서 인원을 확인한다']},
+{t:'사고 발생 시 대응',s:['작업을 멈추고 2차 사고를 막는다','재해자를 구호하고 119에 신고한다','관리감독자에게 즉시 보고한다','현장을 보존한다']},
+{t:'고소작업대(T/L) 작업 순서',s:['작업 전 장비를 점검한다','작업구역 바닥 확인 후 출입통제를 한다','탑승 후 안전대를 체결한다','작업을 마치고 하강한다','3점 지지를 유지하며 하차한다']}
+];
+function gSeq(){
+  const rounds=shuf(SEQS).slice(0,3),T=35;let r=0,perfect=0,order=[],c=null,locked=false,cur=null;const log=[];
+  function paint(){
+    const q=rounds[r];cur=shuf(q.s.map((t,i)=>({t,i})));order=[];locked=false;
+    mgin().innerHTML=mgTop(`순서 맞추기 ${r+1}/3`,`<div class="mission"><div class="stage"><img src="${IMG('clipboard')}" alt="나용이"></div><div><small>절차</small><b>${q.t}</b><small>올바른 순서대로 터치하세요</small></div></div>
+    <div class="steps" id="steps">${cur.map((x,j)=>`<button class="step" data-st="${j}"><i></i><span>${x.t}</span></button>`).join('')}</div>
+    <div class="mgmsg" id="sqMsg">마지막에 누른 것을 다시 누르면 취소돼요.</div><button class="btn3d big hide" id="sqNext" data-sq-next="1">다음</button>`);
+    c=clock(T,l=>bar(l,T),()=>check());
+  }
+  function draw(){document.querySelectorAll('[data-st]').forEach(b=>{const j=+b.dataset.st,n=order.indexOf(j);b.classList.toggle('on',n>=0);b.querySelector('i').textContent=n>=0?n+1:''})}
+  function tap(j){if(locked)return;const n=order.indexOf(j);if(n>=0){if(n===order.length-1)order.pop()}else order.push(j);draw();if(order.length===cur.length)check()}
+  function check(){
+    if(locked||MG.over)return;locked=true;c.stop();
+    const q=rounds[r];let right=0;
+    document.querySelectorAll('[data-st]').forEach(b=>{const j=+b.dataset.st,n=order.indexOf(j),ok=n===cur[j].i;if(ok)right++;b.classList.add(ok?'good':'bad');if(!ok)b.querySelector('span').insertAdjacentHTML('beforeend',`<small>정답 ${cur[j].i+1}번째</small>`)});
+    const all=right===q.s.length;let pts=right*8;if(all){pts+=10+Math.round(c.left()/3);perfect++}
+    setScore(MG.score+pts);log.push({q,all});
+    $('sqMsg').textContent=all?'완벽해요! 순서를 정확히 알고 있네요.':`${right}/${q.s.length}개 맞았어요. 초록색이 맞은 순서예요.`;
+    const n=$('sqNext');n.classList.remove('hide');n.textContent=r<2?'다음 절차':'결과 보기';
+  }
+  MG.onClick=e=>{const s=e.target.closest('[data-st]');if(s)return tap(+s.dataset.st);if(e.target.closest('[data-sq-next]')){r++;if(r>=3)MG.fin();else paint()}};
+  MG.fin=()=>{if(MG.over)return;mgFinish(perfect>=3?'great':perfect>=1?'good':'try',`<div class="sec"><h3>올바른 순서</h3>${log.concat(rounds.slice(log.length).map(q=>({q,all:false}))).map(x=>`<p style="margin:0 0 4px"><b>${x.all?'완벽':'복습'} · ${x.q.t}</b></p><ol style="margin:0 0 10px">${x.q.s.map(s=>`<li style="margin:0">${s}</li>`).join('')}</ol>`).join('')}</div>`)};
+  paint();
+}
+
+/* --- 스피드 O/X --- */
+const OXS=[
+['안전모 턱끈은 턱에 맞게 단단히 맨다.',1,'턱끈을 안 매면 넘어질 때 안전모가 벗겨져요.'],
+['안전대 고리는 허리보다 낮은 곳에 거는 것이 좋다.',0,'허리보다 높은 견고한 곳에 걸어야 떨어지는 거리가 짧아요.'],
+['밀폐공간에 들어가기 전 산소와 유해가스 농도를 측정한다.',1,'측정·환기·감시인은 밀폐공간의 기본이에요.'],
+['산소가 부족한 곳에서는 방진마스크를 쓰면 된다.',0,'산소결핍 장소에는 송기마스크 등 공기를 공급하는 보호구가 필요해요.'],
+['개구부 덮개는 고정하지 않아도 된다.',0,'덮개는 밀리거나 들리지 않게 고정해요.'],
+['TBM에서 그날 작업의 위험요인을 공유한다.',1,'TBM은 위험을 미리 나누는 시간이에요.'],
+['크레인 인양물 아래로는 빨리 지나가면 괜찮다.',0,'인양물 아래는 출입 금지예요.'],
+['전기설비 정비 전 전원을 차단하고 잠금·표지를 단다.',1,'LOTO! 다른 사람이 전원을 못 넣게 해요.'],
+['다른 사람이 건 LOTO 자물쇠는 급하면 내가 풀어도 된다.',0,'건 사람이 직접 푸는 것이 원칙이에요.'],
+['다친 사람이 없는 아차사고도 보고한다.',1,'아차사고는 큰 사고의 신호예요.'],
+['지게차 포크 바로 앞에서 신호하는 것은 안전하다.',0,'우리 현장에서 신호수 발이 끼인 사례가 있어요(LL 건축-17).'],
+['계단에서는 핸드레일을 잡고 이동한다.',1,'계단 넘어짐 사고가 반복되고 있어요.'],
+['자재를 든 채 뒷걸음질로 이동하는 것은 위험하다.',1,'몸을 돌려 진행 방향을 보고 이동해요.'],
+['그라인더 작업에는 보안경이 필요하다.',1,'파편이 눈으로 튈 수 있어요.'],
+['회전하는 기계 근처에서 목장갑은 말려 들어갈 위험이 있다.',1,'믹싱기에 손가락이 말린 우리 현장 사례가 있어요.'],
+['소화기는 손잡이를 먼저 누른 뒤 안전핀을 뽑는다.',0,'안전핀을 먼저 뽑아야 해요.'],
+['폭염 때는 물·그늘·휴식이 기본이다.',1,'어지러우면 바로 쉬면서 알려요.'],
+['밀폐공간에서 동료가 쓰러지면 바로 뛰어들어 구한다.',0,'구조하러 들어간 사람도 쓰러질 수 있어요. 구조 요청 후 호흡보호구를 착용해요.'],
+['급박한 위험이 있으면 작업을 멈추고 대피할 수 있다.',1,'작업중지권이에요.'],
+['바람에 날린 자재를 잡으려고 안전난간 밖으로 몸을 내밀어도 된다.',0,'타 현장에서 이렇게 추락한 중대재해가 있었어요.'],
+['사다리를 오르내릴 때는 3점 지지를 유지한다.',1,'두 손 한 발, 또는 두 발 한 손으로 지지해요.'],
+['MSDS에는 응급조치 방법이 들어 있다.',1,'유해성, 보호구, 응급조치, 누출 대처가 들어 있어요.'],
+['용접 불티는 멀리 튀지 않으니 주변 가연물을 그대로 둬도 된다.',0,'불티는 멀리 튀어요. 치우거나 방화포로 덮어요.'],
+['굴착기 작업반경 안에는 신호수도 들어가지 않는다.',1,'장비 작업반경은 출입 통제가 원칙이에요.'],
+['손상된 와이어로프도 무게를 줄이면 써도 된다.',0,'손상된 줄걸이는 즉시 사용 중지·교체해요.'],
+['무거운 자재는 인원을 충분히 편성하거나 장비를 쓴다.',1,'무리한 인력 운반은 근골격계 부상으로 이어져요.'],
+['화재경보가 울리면 엘리베이터로 빠르게 대피한다.',0,'계단과 지정된 대피로를 이용해요.'],
+['휴대폰을 보며 걷는 것은 넘어짐 사고의 원인이 된다.',1,'보행 중에는 전방을 봐요.'],
+['덤프트럭 하역은 평탄하고 단단한 바닥에서 한다.',1,'기운 바닥에서 덤프가 넘어진 우리 현장 사례가 있어요.'],
+['케이블 타이는 가위로 당겨 자르는 것이 가장 안전하다.',0,'전용 니퍼를 쓰고 보안경을 착용해요.'],
+['이동식 비계의 바퀴는 작업 중 고정한다.',1,'브레이크와 쐐기로 고정해요.'],
+['순간풍속이 초당 20m를 넘으면 타워크레인 운전작업을 중지한다.',1,'안전보건규칙에 정해진 기준이에요.']
+];
+function gOx(){
+  const pool=shuf(OXS).slice(0,20),T=8;let i=0,lives=3,combo=0,right=0,c=null,locked=false;const miss=[];
+  function paint(){
+    if(i>=pool.length||lives<=0)return MG.fin();
+    const q=pool[i];locked=false;
+    mgin().innerHTML=mgTop(`스피드 O/X ${i+1}/${pool.length}`,`<div class="mgtop" style="grid-template-columns:1fr auto"><div class="lives">${[0,1,2].map(n=>`<i class="${n<lives?'':'off'}"></i>`).join('')}</div><span class="combo">${combo>1?combo+' 콤보!':''}</span></div>
+    <div class="oxq">${q[0]}</div><div class="oxb"><button class="o" data-ox="1" aria-label="O">O</button><button class="x" data-ox="0" aria-label="X">X</button></div><div class="mgmsg" id="oxMsg">빠르게 골라요!</div>`);
+    c=clock(T,l=>bar(l,T),()=>answer(-1));
+  }
+  function answer(v){
+    if(locked||MG.over)return;locked=true;c.stop();
+    const q=pool[i],ok=v===q[1];
+    if(ok){combo++;right++;setScore(MG.score+10+(combo-1)*2)}else{combo=0;lives--;miss.push(q)}
+    document.querySelectorAll('[data-ox]').forEach(b=>b.disabled=true);
+    $('oxMsg').textContent=(ok?'정답! ':v<0?'시간 초과! ':'땡! ')+`정답은 ${q[1]?'O':'X'} — ${q[2]}`;
+    setTimeout(()=>{if(MG&&!MG.over){i++;paint()}},ok?900:1900);
+  }
+  MG.onClick=e=>{const b=e.target.closest('[data-ox]');if(b)answer(+b.dataset.ox)};
+  MG.fin=()=>{if(MG.over)return;mgFinish(right>=15?'great':right>=8?'good':'try',`<div class="sec"><h3>정답 ${right}개${miss.length?' · 틀린 문제':''}</h3>${miss.length?`<ul>${miss.map(q=>`<li>${q[0]}<small><span class="ok">정답 ${q[1]?'O':'X'}</span> — ${q[2]}</small></li>`).join('')}</ul>`:'<p style="margin:0">틀린 문제가 없어요!</p>'}</div>`)};
+  paint();
+}
+const GAMES={haz:gHaz,ppe:gPpe,seq:gSeq,ox:gOx};
+$('mg').addEventListener('click',e=>{if(MG&&MG.onClick&&!MG.over)MG.onClick(e)});
+
+/* ===== 초대 모드 (각자 휴대폰) ===== */
+const NET={mode:'off',me:null,code:null,peer:null,conns:{},hostConn:null,lobby:[],reqs:{},seq:0};
+const QS=new URLSearchParams(location.search);
+function peerOpts(){const h=QS.get('peerhost');return h?{host:h,port:+(QS.get('peerport')||9000),path:'/',secure:false,debug:0}:{debug:0}}
+function netMsg(t){$('netMsg').textContent=t||''}
+function myName(){return ($('myName').value.trim()||'').slice(0,10)}
+function netReset(){try{NET.peer&&NET.peer.destroy()}catch(e){}Object.assign(NET,{mode:'off',me:null,code:null,peer:null,conns:{},hostConn:null,lobby:[],reqs:{}});drawLobby()}
+function netFail(t){netReset();netMsg(t||'연결하지 못했어요. 인터넷 연결을 확인해 주세요. (claude.ai 안에서는 초대 모드를 쓸 수 없어요. 게임 파일을 웹 주소로 열어 주세요.)')}
+function newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';return [...Array(5)].map(()=>a[Math.floor(Math.random()*a.length)]).join('')}
+function uniqName(n){let s=n,i=2;while(NET.lobby.some(x=>x.name===s))s=n.slice(0,8)+i++;return s}
+function inviteURL(){return location.href.split('#')[0]+'#join-'+NET.code}
+function hostRoom(){
+  const name=myName();if(!name){netMsg('먼저 내 이름을 입력해 주세요.');$('myName').focus();return}
+  if(typeof Peer!=='function')return netFail();
+  netReset();NET.code=newCode();netMsg('방을 만드는 중…');
+  let peer;try{peer=new Peer('skep-sb-'+NET.code,peerOpts())}catch(e){return netFail()}
+  NET.peer=peer;const to=setTimeout(()=>{if(NET.mode!=='host')netFail()},15000);
+  peer.on('open',()=>{clearTimeout(to);NET.mode='host';NET.me='host';NET.lobby=[{name,peer:'host'}];netMsg('');drawLobby()});
+  peer.on('connection',c=>{c.on('data',m=>hostData(c,m));c.on('close',()=>hostLeave(c.peer))});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&NET.mode!=='host'){clearTimeout(to);return hostRoom()}if(NET.mode!=='host'){clearTimeout(to);netFail()}});
+}
+function hostData(c,m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='join'){
+    const name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,10)||'참가자';
+    if(S&&S.online&&S.phase==='play'){
+      const p=S.p.find(x=>x.name===name&&x.off);
+      if(p){p.off=false;p.peer=c.peer;NET.conns[c.peer]=c;c.send({t:'hello',me:c.peer,code:NET.code});guide('wave',`${p.name}님이 다시 접속했어요!`);render();return}
+      c.send({t:'full',msg:'게임이 이미 진행 중이에요. 끝나면 다시 참가해 주세요.'});return;
+    }
+    if(NET.lobby.length>=4){c.send({t:'full',msg:'방이 가득 찼어요. (최대 4명)'});return}
+    NET.conns[c.peer]=c;NET.lobby.push({name:uniqName(name),peer:c.peer});
+    c.send({t:'hello',me:c.peer,code:NET.code});pushLobby();drawLobby();
+  }else if(m.t==='reply'){
+    const q=NET.reqs[m.id];if(q&&q.peer===c.peer){delete NET.reqs[m.id];q.r(m.v&&typeof m.v==='object'?m.v:{})}
+  }
+}
+function hostLeave(pid){
+  delete NET.conns[pid];
+  if(S&&S.online&&S.phase==='play'){
+    const p=S.p.find(x=>x.peer===pid);
+    if(p){p.off=true;Object.entries(NET.reqs).forEach(([id,q])=>{if(q.peer===pid){delete NET.reqs[id];q.r(autoReply(q.kind))}});guide('surprise',`${p.name}님 연결이 끊겼어요. 다시 들어올 때까지 자동으로 진행해요.`);render()}
+  }
+  const i=NET.lobby.findIndex(x=>x.peer===pid);
+  if(i>=0&&!(S&&S.online&&S.phase==='play')){NET.lobby.splice(i,1);pushLobby();drawLobby()}
+}
+NET.request=(p,kind,data)=>new Promise(r=>{
+  const c=NET.conns[p.peer];if(!c||!c.open)return r(autoReply(kind));
+  const id=++NET.seq;NET.reqs[id]={peer:p.peer,kind,r};
+  try{c.send({t:'ask',id,kind,data})}catch(e){delete NET.reqs[id];r(autoReply(kind))}
+});
+function sendAll(m){Object.values(NET.conns).forEach(c=>{try{c.open&&c.send(m)}catch(e){}})}
+function pushLobby(){sendAll({t:'lobby',lobby:NET.lobby})}
+function pushState(hop){if(NET.mode==='host'&&S&&S.online)sendAll({t:'state',S,hop})}
+function joinRoom(){
+  const name=myName();if(!name){netMsg('먼저 내 이름을 입력해 주세요.');$('myName').focus();return}
+  const code=$('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){netMsg('초대 코드를 확인해 주세요.');return}
+  if(typeof Peer!=='function')return netFail();
+  netReset();netMsg('방에 들어가는 중…');
+  let peer;try{peer=new Peer(undefined,peerOpts())}catch(e){return netFail()}
+  NET.peer=peer;const to=setTimeout(()=>{if(NET.mode!=='guest')netFail('방에 들어가지 못했어요. 코드와 인터넷 연결을 확인해 주세요.')},15000);
+  peer.on('open',()=>{
+    const c=peer.connect('skep-sb-'+code,{reliable:true});NET.hostConn=c;
+    c.on('open',()=>c.send({t:'join',name}));
+    c.on('data',m=>{if(m&&m.t==='hello')clearTimeout(to);guestData(m)});
+    c.on('close',()=>{if(NET.mode==='guest'){NET.mode='lost';netMsg('방장과 연결이 끊겼어요. 같은 이름으로 다시 참가하면 이어서 할 수 있어요.');if(S&&S.phase==='play')guideLocal('surprise','방장과 연결이 끊겼어요. 처음 화면에서 같은 이름으로 다시 참가해 주세요.');drawLobby()}});
+  });
+  peer.on('error',e=>{if(NET.mode==='guest')return;clearTimeout(to);netFail(e&&e.type==='peer-unavailable'?'방을 찾을 수 없어요. 초대 코드를 확인해 주세요.':null)});
+}
+function guideLocal(pose,txt){if(S){S.g=[pose,txt];guideDraw(true)}}
+function guestData(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='hello'){NET.mode='guest';NET.me=String(m.me);NET.code=String(m.code||'');netMsg('');drawLobby()}
+  else if(m.t==='full'){netMsg(String(m.msg||'참가할 수 없어요.'));const p=NET.peer;NET.peer=null;try{p&&p.destroy()}catch(e){}}
+  else if(m.t==='lobby'){NET.lobby=(Array.isArray(m.lobby)?m.lobby:[]).slice(0,4).map(x=>({name:String(x.name||'').slice(0,12),peer:String(x.peer||'')}));drawLobby()}
+  else if(m.t==='state'&&m.S&&Array.isArray(m.S.p)){
+    S=m.S;S.g=Array.isArray(S.g)?S.g:['wave',''];
+    if(S.phase==='play'&&view!=='game'&&view!=='rank'){closeSheet();show('game')}
+    render(m.hop);
+    if(S.phase==='end')showEnd();
+  }
+  else if(m.t==='ask'&&UI[m.kind]&&!Object.prototype.hasOwnProperty.call(Object.prototype,m.kind)){
+    const kind=String(m.kind),d=m.data&&typeof m.data==='object'?m.data:{};
+    if(view!=='game'&&S&&S.phase==='play'){closeSheet();show('game')}
+    Promise.resolve(UI[kind](d)).then(v=>{try{NET.hostConn.send({t:'reply',id:m.id,v})}catch(e){}});
+  }
+}
+function drawLobby(){
+  const on=NET.mode==='host'||NET.mode==='guest';
+  $('netPre').classList.toggle('hide',on);$('lobby').classList.toggle('hide',!on);
+  if(!on)return;
+  const host=NET.mode==='host',list=NET.lobby;
+  $('lobby').innerHTML=`<div class="code"><small>초대 코드</small><b>${esc(NET.code)}</b></div>
+  ${host?`<div class="act" style="margin:0 0 12px"><button class="btn3d" data-act="share">초대 링크 보내기</button><button class="ghost" style="margin:0" data-act="copylink" id="linkBtn">초대 링크 복사</button></div>`:''}
+  <span class="lab">참가자 ${list.length}/4</span>
+  <div class="plist">${list.map((x,i)=>`<div><i style="background:${COLORS[i]}"></i>${esc(x.name)}${x.peer===NET.me?' <small>(나)</small>':''}${x.peer==='host'?' <small>방장</small>':''}</div>`).join('')}</div>
+  ${host?`<button class="btn3d big" data-act="hoststart" ${list.length<2?'disabled':''}>${list.length<2?'참가자를 기다리는 중…':`${list.length}명으로 게임 시작`}</button>`:'<p class="netwait">방장이 시작하면 자동으로 게임 화면으로 바뀌어요.</p>'}
+  ${S&&S.online&&S.phase==='play'?'<button class="btn3d big" data-act="resume" style="margin-top:10px">게임으로 돌아가기</button>':''}
+  <button class="ghost" data-act="leave">방 나가기</button>`;
+}
+function hostStart(){
+  if(NET.mode!=='host')return;
+  const list=NET.lobby.filter(x=>x.peer==='host'||NET.conns[x.peer]);if(list.length<2)return;
+  const P=list.map((x,i)=>Object.assign(mkP(x.name,false,i),{peer:x.peer}));
+  S={id:Date.now(),diff:'보통',p:P,turn:0,used:[],wrong:[],phase:'play',online:true,die:1,g:['wave',`${P.length}명이 각자 휴대폰으로 출발! ${P[0].name}님부터 굴려요.`]};
+  busy=false;pend=null;rollWait=null;closeSheet();show('game');render();play(S);
+}
+
+/* ===== 시작·이어하기 ===== */
+function startGame(){
+  readNames();
+  S=fresh();busy=false;pend=null;rollWait=null;face(1);store();
+  show('game');render();play(S);
+}
+function resume(){
+  if(!S||S.phase!=='play')return;closeSheet();show('game');render();
+  if(S.online)return;
+  busy=false;play(S);
+}
+function setMode(m){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('sel',b.dataset.mode===m));
+  $('localBox').classList.toggle('hide',m!=='local');$('netBox').classList.toggle('hide',m!=='net');
+  $('startBub').textContent=m==='net'?'방을 만들고 초대 링크를 보내면, 각자 자기 휴대폰으로 함께 플레이해요!':'안녕하세요! 저는 나용이예요. 혼자서는 컴퓨터와, 여럿이면 한 휴대폰으로 돌아가며 겨뤄요!';
+}
+
+/* ===== 이벤트 연결 ===== */
+document.addEventListener('click',async e=>{
+  if(MG)return;
+  const o=e.target.closest('[data-opt]');
+  if(o&&pend&&pend.kind==='quiz'&&!o.disabled){sel=+o.dataset.opt;$('sheet').querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===o));$('chk').disabled=false;return}
+  const md=e.target.closest('[data-mode]');
+  if(md){setMode(md.dataset.mode);return}
+  const n=e.target.closest('[data-n]');
+  if(n){readNames();setup.n=+n.dataset.n;drawNames();return}
+  const d=e.target.closest('[data-diff]');
+  if(d){setup.diff=d.dataset.diff;document.querySelectorAll('[data-diff]').forEach(x=>x.classList.toggle('sel',x===d));return}
+  const m=e.target.closest('[data-mini]');
+  if(m){readNames();const who=(!$('netBox').classList.contains('hide')&&myName())||setup.names[0]||'나';runMini(m.dataset.mini,who,()=>{});return}
+  const rt=e.target.closest('[data-rt]');
+  if(rt){rkTab=rt.dataset.rt;drawRank();return}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act;
+  if(a==='start'){if(S&&S.online&&NET.mode!=='off'){netMsg('초대 게임 중에는 방을 먼저 나가 주세요.');return}startGame()}
+  else if(a==='resume')resume();
+  else if(a==='roll'){if(rollWait){const w=rollWait;rollWait=null;render();w.r({})}}
+  else if(a==='check')checkQuiz();
+  else if(a==='cont'){if(pend&&pend.kind==='cont'){const f=pend.fn;pend=null;closeSheet();await f()}}
+  else if(a==='menu'){if(!$('ov').classList.contains('on'))menu()}
+  else if(a==='home'){if(view==='game'&&S&&S.phase==='play'&&!S.online)confirmHome();else{closeSheet();show('start')}}
+  else if(a==='close')closeSheet();
+  else if(a==='rules')rules();
+  else if(a==='tiles')tiles();
+  else if(a==='about')about();
+  else if(a==='rank'){closeSheet();drawRank();show('rank')}
+  else if(a==='newgame'||a==='tostart'){closeSheet();show('start')}
+  else if(a==='again'){if(S&&S.online)hostStart();else startGame()}
+  else if(a==='host')hostRoom();
+  else if(a==='join')joinRoom();
+  else if(a==='hoststart')hostStart();
+  else if(a==='leave'){if(S&&S.online){S=null;rollWait=null}netReset();netMsg('방에서 나왔어요.')}
+  else if(a==='share'){const url=inviteURL(),text=`안전 한 바퀴 게임에 초대합니다! 초대 코드 ${NET.code}`;if(navigator.share){try{await navigator.share({title:'안전 한 바퀴',text,url})}catch(err){}}else{try{await navigator.clipboard.writeText(text+'\n'+url);netMsg('초대 링크를 복사했어요. 카톡에 붙여넣어 보내세요.')}catch(err){netMsg('초대 링크: '+url)}}}
+  else if(a==='copylink'){const url=inviteURL();try{await navigator.clipboard.writeText(`안전 한 바퀴 게임에 초대합니다! 초대 코드 ${NET.code}\n${url}`);b.textContent='복사했어요!'}catch(err){netMsg('초대 링크: '+url)}}
+  else if(a==='rreset'){openSheet(`<h2 class="disp">순위를 지울까요?</h2><p style="text-align:center">'${RK[rkTab]}' 순위 기록이 이 기기에서 모두 지워져요. 되돌릴 수 없어요.</p><div class="act" style="margin:0"><button class="btn3d big" data-act="rresetok">지우기</button><button class="ghost" style="margin:0" data-act="close">취소</button></div>`)}
+  else if(a==='rresetok'){try{localStorage.removeItem('sb-rank-'+rkTab)}catch(err){}closeSheet();drawRank()}
+  else if(a==='copy'||a==='rcopy'){const txt=a==='copy'?resultText():rankText();try{await navigator.clipboard.writeText(txt);b.textContent='복사했어요!'}catch(err){openSheet(`<h2 class="disp">텍스트</h2><p>길게 눌러 복사하세요.</p><div class="box" style="white-space:pre-wrap;user-select:all">${esc(txt)}</div><button class="btn3d big" data-act="close">닫기</button>`)}}
+});
+$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&!pend)closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!pend&&!MG)closeSheet()});
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+
+window.claude?.hot?.snapshot?.(()=>({S:S&&!S.online?S:null,view:view==='game'&&S&&!S.online?'game':'start'}));
+function boot(d){
+  buildBoard();face(1);
+  try{const su=JSON.parse(localStorage.getItem('sb3-setup')||'null');if(su&&su.n){setup.n=su.n;setup.names=su.names||setup.names;if(ACC[su.diff])setup.diff=su.diff}$('myName').value=localStorage.getItem('sb-myname')||''}catch(e){}
+  $('myName').addEventListener('change',()=>{try{localStorage.setItem('sb-myname',myName())}catch(e){}});
+  document.querySelectorAll('[data-diff]').forEach(x=>x.classList.toggle('sel',x.dataset.diff===setup.diff));
+  let saved=d&&d.S;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem('sb3-game')||'null')}catch(e){}}
+  if(saved&&saved.p&&saved.phase==='play'&&!saved.online){S=saved;if(!S.g)S.g=['wave','다시 시작해요!']}
+  const h=location.hash.match(/^#join-([A-Za-z0-9]{4,6})$/);
+  if(h){setMode('net');$('codeIn').value=h[1].toUpperCase();netMsg('이름을 입력하고 참가를 누르세요.')}
+  if(d&&d.view==='game'&&S)resume();else show('start');
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+
+}
+</script>
+</body>
+</html>
