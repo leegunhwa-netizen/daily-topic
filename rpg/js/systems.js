@@ -330,7 +330,8 @@
   const brokers = () => { const b = QS.get('broker'); if (b) { try { return b.split(',').map(x => { const u = new URL(x); return { h: u.hostname + ':' + u.port, host: u.hostname, p: +u.port, path: u.pathname || '/', ssl: u.protocol === 'wss:' }; }); } catch (e) { } } return BROKERS.map(x => ({ ssl: true, ...x })); };
   /* 여러 공개 중계 서버에 동시에 연결·전송: 회사망·통신사에 따라 연결되는 서버가 달라도 서로 보이게 */
   const live = new Map(); let allP = null;
-  const onMsg = m => { const id = m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi, '').slice(0, 20); let d; try { d = JSON.parse(m.payloadString); } catch (e) { return; } if (!id || !d) return; const n = String(d.n || '').slice(0, 12), s = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(s >= 0) || s > 1e8 || !(lv >= 1) || lv > 100) return; const prev = board[id]; if (prev && prev.s > s) return; board[id] = { n, s, lv, v: Math.max(0, Math.floor(+d.v || 0)), a: Math.max(0, Math.min(6, +d.a || 0)) }; };
+  const onMsg = m => { if (m.destinationName.startsWith(ST)) return syncIn(m); onMsgR(m); };
+  const onMsgR = m => { const id = m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi, '').slice(0, 20); let d; try { d = JSON.parse(m.payloadString); } catch (e) { return; } if (!id || !d) return; const n = String(d.n || '').slice(0, 12), s = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(s >= 0) || s > 1e8 || !(lv >= 1) || lv > 100) return; const prev = board[id]; if (prev && prev.s > s) return; board[id] = { n, s, lv, v: Math.max(0, Math.floor(+d.v || 0)), a: Math.max(0, Math.min(6, +d.a || 0)) }; };
   const connOne = B => new Promise((res, rej) => { try { const c = new Paho.Client(B.host || B.h, B.p, B.path, 'sh' + Math.random().toString(36).slice(2, 12));
       c.onMessageArrived = onMsg; c.onConnectionLost = () => live.delete(B.h);
       c.connect({ useSSL: B.ssl, timeout: 7, keepAliveInterval: 30, cleanSession: true, onSuccess: () => { live.set(B.h, c); c.subscribe(RT + '+', { qos: 0 }); res(c); }, onFailure: () => rej() }); } catch (e) { rej(e); } });
@@ -340,6 +341,32 @@
     allP = Promise.allSettled(todo.map(connOne)).then(() => { allP = null; if (!live.size) throw 0; return [...live.values()]; }, e => { allP = null; throw e; });
     return allP;
   }
+  const pubAll = (topic, txt, retained) => { live.forEach(c => { try { const m = new Paho.Message(txt); m.destinationName = topic; m.retained = retained; m.qos = 1; c.send(m); } catch (e) { } }); };
+  /* ---------- 기기 연결(기록 동기화): 같은 연결 코드를 쓰는 브라우저끼리 최신 기록으로 통일 (모든 중계 서버 사용) ---------- */
+  const ST = 'skep-rpg/v1/s/'; const waits = {};
+  function syncIn(m) { const code = m.destinationName.slice(ST.length); const w = waits[code]; if (!w) return; let d = null; try { d = m.payloadString ? JSON.parse(m.payloadString) : null; } catch (e) { } if (d) w(d); }
+  S.syncFetch = async function (code, ms = 3500) { // 서버에 저장된 해당 코드의 기록(없으면 null) — 여러 서버 중 가장 많이 진행한 기록
+    code = SH.normSyncCode(code); if (code.length !== 8) return null; await conn(); const topic = ST + code; let best = null;
+    await new Promise(res => { waits[code] = d => { if (d && d.v === 1 && typeof d.name === 'string' && d.lv >= 1 && (!best || SH.newer(d, best))) best = d; }; setTimeout(res, ms); live.forEach(c => { try { c.subscribe(topic, { qos: 0 }); } catch (e) { } }); });
+    delete waits[code]; live.forEach(c => { try { c.unsubscribe(topic); } catch (e) { } }); return best;
+  };
+  S.syncPush = async function () { const g = G(); if (!g || !g.sync) return; try { await conn(); pubAll(ST + g.sync, JSON.stringify({ ...g, pos: g.pos }), true); } catch (e) { } };
+  let pushT = 0; S.syncPushSoon = () => { clearTimeout(pushT); pushT = setTimeout(S.syncPush, 2500); };
+  /* 다른 기기 기록으로 바꾸기: 랭킹 ID·닉네임도 그 기록을 따름 */
+  S.adopt = function (d, cur) {
+    const old = cur || G(); const g = SH.fixSave(JSON.parse(JSON.stringify(d)));
+    if (old && old.id !== g.id) { const oid = old.id; (async () => { try { await conn(); pubAll(RT + oid, '', true); } catch (e) { } })(); } // 이 기기의 예전 랭킹 기록은 지움(중복 방지)
+    SH.setLockedName(g); SH.G = g; SH.saveBase(); SH.save(); return g;
+  };
+  /* 시작할 때·화면으로 돌아올 때: 다른 기기에서 더 진행했으면 그 기록으로 맞추고, 아니면 이 기록을 올림 */
+  S.syncCheck = async function () {
+    const g = G(); if (!g || !g.sync) return null;
+    let d = null; try { d = await S.syncFetch(g.sync); } catch (e) { return null; }
+    if (G() !== g) return null;
+    if (d && SH.newer(d, g)) return S.adopt(d);
+    if (!d || SH.newer(g, d)) S.syncPush();
+    return null;
+  };
   const sendAll = (txt, retained) => { live.forEach(c => { try { const m = new Paho.Message(txt); m.destinationName = RT + G().id; m.retained = retained; m.qos = 1; c.send(m); } catch (e) { } }); };
   S.rankOn = () => !!G(); // 랭킹은 항상 자동 공유 (닉네임·레벨·점수·개선 건수만 전송)
   S.rankLeave = async function () { try { await conn(); sendAll('', true); } catch (e) { } };
