@@ -29,9 +29,20 @@
 
   /* ---------- 근무일·주간·월간 ---------- */
   SH.HQ = {};
-  S.init = function () { SH.HQ = Object.fromEntries(SH.HAZ.map(q => [q.id, q])); S.ensureDay();
-    const g = G(), mv = SH.CFG.mapVer || 1; if ((g.mapVer || 1) !== mv) { SH.CFG.order.forEach(m => genHazards(m)); if (g.golden) g.golden = null; g.mapVer = mv; g.pos = null; SH.save(); } // 새 현장 지도: 위험요인 위치 다시 배치
-    SH.CFG.order.forEach(m => { if (!g.hz[m]) genHazards(m); }); };
+  S.init = function () { SH.HQ = Object.fromEntries(SH.HAZ.map(q => [q.id, q]));
+    const g = G(), mv = SH.CFG.mapVer || 1; if ((g.mapVer || 1) !== mv) { SH.CFG.order.forEach(m => genHazards(m)); if (g.golden) g.golden = null; g.mapVer = mv; g.pos = null; g.mapX = {}; SH.CFG.order.forEach(m => { if (SH.MAPS[m].xform) g.mapX[m] = SH.MAPS[m].xform.ver; }); g.mapXinit = true; SH.save(); } // 새 현장 지도: 위험요인 위치 다시 배치
+    g.mapX = g.mapX || {};
+    SH.CFG.order.forEach(m => { const d = SH.MAPS[m], x = d.xform; if (!x) return;
+      if (g.mapX[m] === undefined && (g.mapVer || 1) === mv && !g.mapXinit) g.mapX[m] = 0;
+      if (g.mapX[m] === x.ver) return;
+      if (g.mapX[m] !== undefined && g.hz[m]) { // 새 배경(해상도 변경): 기존 위험요인 좌표를 비율대로 옮기고, 구조물과 겹치면 가까운 자리로
+        const spots = d.spots.map(s => ({ x: s[0], y: s[1] })), bl = (px, py) => d.blocks.some(([bx, by, bw, bh]) => px + 8 > bx && px - 8 < bx + bw && py + 5 > by && py - 5 < by + bh);
+        g.hz[m].forEach(h => { h.x *= x.sx; h.y *= x.sy; if (bl(h.x, h.y)) { const n = spots.reduce((a, s) => Math.hypot(s.x - h.x, s.y - h.y) < Math.hypot(a.x - h.x, a.y - h.y) ? s : a); h.x = n.x; h.y = n.y; } });
+        if (g.golden && g.golden.map === m) g.golden = null; if (g.map === m) g.pos = null; }
+      g.mapX[m] = x.ver; });
+    g.mapXinit = true;
+    S.ensureDay(); // 좌표 변환을 먼저 한 뒤 근무일 확인 (새 근무일이면 새 좌표로 다시 배치)
+    SH.CFG.order.forEach(m => { if (!g.hz[m]) genHazards(m); }); SH.save(); };
   S.ensureDay = function () {
     const g = G(), d = SH.today();
     if (g.week !== SH.weekKey()) { g.week = SH.weekKey(); for (const k in g.c) if (k.startsWith('w_')) delete g.c[k]; g.weekDone = {}; }
