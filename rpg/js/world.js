@@ -83,10 +83,10 @@
   };
 
   /* ---------- 화면 터치로 이동 (BFS 길찾기) ---------- */
-  const C = 16;
+  const C = 8;
   W.screenToWorld = function (cx, cy) { const r = cv().getBoundingClientRect(), d = W.dpr || 1; return { x: cam.x + (cx - r.left) * d / zoom, y: cam.y + (cy - r.top) * d / zoom }; };
   W.goTo = function (tx, ty, obj) {
-    const gw = Math.ceil(W.w / C), gh = Math.ceil(W.h / C), id = (x, y) => y * gw + x, free = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && !W.blocked(x * C + C / 2, y * C + C / 2);
+    const gw = Math.ceil(W.w / C), gh = Math.ceil(W.h / C), id = (x, y) => y * gw + x, free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return false; const cx = x * C + C / 2, cy = y * C + C / 2; return !W.blocked(cx, cy) && !W.blocked(cx - 2, cy) && !W.blocked(cx + 2, cy) && !W.blocked(cx, cy - 2) && !W.blocked(cx, cy + 2); };
     const sx = Math.floor(P.x / C), sy = Math.floor(P.y / C); let ex = Math.floor(tx / C), ey = Math.floor(ty / C);
     if (!free(ex, ey)) { let best = null, bd = 1e9; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (free(ex + dx, ey + dy)) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [ex + dx, ey + dy]; } } if (!best) return false; [ex, ey] = best; }
     const prev = new Int32Array(gw * gh).fill(-1), q = [id(sx, sy)]; prev[q[0]] = q[0]; let found = false;
