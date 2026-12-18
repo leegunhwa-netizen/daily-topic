@@ -29,7 +29,7 @@
   /* ---------- 시작 ---------- */
   async function boot() {
     try { await SH.loadData(); } catch (e) { $('title').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-    await Promise.all([SH.loadImageW('hub', 'img/map_fab'), SH.loadImage('token', 'img/nayongi-token.jpg'), SH.loadImage('logo', 'img/logo.png'),
+    await Promise.all([SH.loadImageW('hub', 'img/map_hub'), SH.loadImage('token', 'img/nayongi-token.jpg'), SH.loadImage('logo', 'img/logo.png'),
       SH.loadImage('nayFull', 'assets/nayong/normal.png'), SH.loadSprites()]);
     document.title = SH.CFG.title;
     SH.UI.init(); SH.W.bindJoystick($('joy'));
