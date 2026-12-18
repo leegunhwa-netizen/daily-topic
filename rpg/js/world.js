@@ -34,7 +34,7 @@
     const p = pos && !W.blocked(pos.x, pos.y) ? pos : W.start;
     P.x = p.x; P.y = p.y; P.trail = [{ x: P.x, y: P.y }]; W.snap = true;
     if (SH.CT) { SH.CT.tradeNpcs(id).forEach(n => W.npcs.push(n)); SH.CT.nayReset(); }
-    buildMini(); W.fixReach(); W.refresh(); if (ctx) W.resize();
+    buildMini(); W.fixReach(); W.refresh(); SH.SYS && SH.SYS.goldenHint && SH.SYS.goldenHint(); if (ctx) W.resize();
   };
   W.fixReach = function () { // 걸어서 닿을 수 없는 자리에 있는 위험요인은 가장 가까운 닿는 자리로 옮김 (예전 좌표·좁은 구석 등)
     try {
@@ -157,7 +157,7 @@
         if (d < R || autoReveal(o.h)) SH.SYS.onFound(o.h);
         else if (d < R * 2 && !nearHint[o.h.id]) { nearHint[o.h.id] = 1; SH.UI.hint(SH.eff('alert') ? '스마트 안전모 알림: 근처에 위험요인이 있어요!' : '나용이: 근처에 위험요인이 있는 것 같아요…'); if (SH.eff('alert')) SH.sfx('find'); }
       }
-      if (o.kind === 'golden' && d < R * .8 && !o.seen) { o.seen = 1; SH.UI.hint('반짝! 저기 뭔가 빛나고 있어요…'); }
+      if (o.kind === 'golden' && d < R * .8 && !o.seen) { o.seen = 1; SH.UI.hint('반짝! 저기 뭔가 빛나고 있어요…'); } else if (o.kind === 'golden' && d < R * 2.2 && !o.warm) { o.warm = 1; SH.UI.hint('✨ 가까워요! 근처에서 반짝임이 느껴져요'); }
     });
     // 순찰 구역
     if (W.def.zones) { const z = W.def.zones.find(z => P.x > z.rect[0] && P.x < z.rect[0] + z.rect[2] && P.y > z.rect[1] && P.y < z.rect[1] + z.rect[3]); if (z && W.zone !== z.id) { W.zone = z.id; SH.SYS.onZone(z.id, z.name); } else if (!z) W.zone = null; }

@@ -259,6 +259,11 @@
   }
 
   /* ---------- 황금 나용이 ---------- */
+  S.goldenHint = function () { // 황금 나용이 힌트: 오늘 숨은 현장 이름 안내 (현장마다 하루 한 번)
+    const g = G(), gd = g && g.golden; if (!gd || gd.found || !SH.MAPS[gd.map]) return; gd.h = gd.h || {}; const id = SH.W.id; if (gd.h[id]) return; gd.h[id] = 1; SH.save();
+    const nm = SH.MAPS[gd.map].name || gd.map;
+    setTimeout(() => SH.UI.hint(id === gd.map ? '✨ 황금 나용이가 이 현장 어딘가에 숨어 있어요! 위험요인 자리 근처를 살펴봐요' : `✨ 오늘 황금 나용이는 「${nm}」에 숨어 있어요`), 1200);
+  };
   function golden() { const g = G(); if (!g.golden || g.golden.found) return; g.golden.found = true; S.add('golden'); SH.W.refresh(); SH.sfx('gold'); const got = S.grant({ gold: 50, xp: 50 }); S.check(); UI().show(`<h2>황금 나용이 발견!</h2>${NAY('heart', `반짝반짝! 숨어 있던 황금 나용이를 찾았어요. (누적 ${count('golden')}마리) 5마리를 모으면 특별한 장비를 받아요!`)}<div class="rew">${esc(got)}</div><div class="btns"><button class="btn" data-close>확인</button></div>`); }
 
   /* ---------- 작업반장 위험성평가 (현장 정복) ---------- */
