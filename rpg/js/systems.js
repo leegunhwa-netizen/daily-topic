@@ -338,7 +338,8 @@
   function conn() {
     if (allP) return allP; if (typeof Paho === 'undefined') return Promise.reject(0);
     const todo = brokers().filter(B => !live.has(B.h)); if (!todo.length) return Promise.resolve([...live.values()]);
-    allP = Promise.allSettled(todo.map(connOne)).then(() => { allP = null; if (!live.size) throw 0; return [...live.values()]; }, e => { allP = null; throw e; });
+    const lim = new Promise(r => setTimeout(r, 8000)); // 회사망 등에서 연결이 응답 없이 멈춰도 8초 안에 끝냄
+    allP = Promise.race([Promise.allSettled(todo.map(connOne)), lim]).then(() => { allP = null; if (!live.size) throw 0; return [...live.values()]; }, e => { allP = null; throw e; });
     return allP;
   }
   const pubAll = (topic, txt, retained) => { live.forEach(c => { try { const m = new Paho.Message(txt); m.destinationName = topic; m.retained = retained; m.qos = 1; c.send(m); } catch (e) { } }); };
@@ -368,18 +369,33 @@
     return null;
   };
   const sendAll = (txt, retained) => { live.forEach(c => { try { const m = new Paho.Message(txt); m.destinationName = RT + G().id; m.retained = retained; m.qos = 1; c.send(m); } catch (e) { } }); };
+  /* 웹소켓이 막힌 PC(회사망)용 보조 경로: HTTPS 공개 알림 서버(ntfy.sh) — 최근 12시간 안에 접속한 기록을 합쳐 보여줌 */
+  const NTFY = ''; let ntLast = 0, ntBody = ''; // 보조 경로(ntfy.sh)는 사용자 승인 전까지 꺼 둠
+  const addRec = (id, d) => { id = String(id || '').replace(/[^a-z0-9]/gi, '').slice(0, 20); if (!id || !d) return; const n = String(d.n || '').slice(0, 12), sc = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(sc >= 0) || sc > 1e8 || !(lv >= 1) || lv > 100) return; const prev = board[id]; if (prev && prev.s > sc) return; board[id] = { n, s: sc, lv, v: Math.max(0, Math.floor(+d.v) || 0), a: Math.max(0, Math.floor(+d.a) || 0), t: +d.t || 0 }; };
+  const ntPush = async (force) => { const g = G(); if (!g || !NTFY) return false; const body = JSON.stringify({ id: g.id, n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() });
+    if (!force && (body.slice(0, -16) === ntBody.slice(0, -16) || Date.now() - ntLast < 30000)) return true; ntLast = Date.now(); ntBody = body;
+    try { const r = await fetch(NTFY, { method: 'POST', body, keepalive: true }); return r.ok; } catch (e) { return false; } };
+  const ntPull = async () => { if (!NTFY) return false; const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    try { const r = await fetch(NTFY + '/json?poll=1&since=12h', { signal: ctl.signal }); if (!r.ok) return false; const t = await r.text();
+      t.split('\n').forEach(l => { try { const m = JSON.parse(l); if (m.event === 'message') { const d = JSON.parse(m.message); addRec(d.id, d); } } catch (e) { } }); return true; } catch (e) { return false; } finally { clearTimeout(to); } };
   S.rankOn = () => !!G(); // 랭킹은 항상 자동 공유 (닉네임·레벨·점수·개선 건수만 전송)
   S.rankLeave = async function () { try { await conn(); sendAll('', true); } catch (e) { } };
-  S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; try { await conn(); sendAll(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() }), true); } catch (e) { } };
+  S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; ntPush(); try { await conn(); sendAll(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() }), true); } catch (e) { } };
   S.ranking = async function () {
     if (false) UI().show(`<h2>직원 랭킹 · 로컬 모드</h2>${NAY('clipboard', '지금은 <b>로컬 모드</b>예요. 기록은 이 휴대폰에만 저장되고 밖으로 보내지 않아요.')}
       <div class="box"><b>랭킹에 참여하면</b><br>· 공개 중계 서버(회사 서버 아님)에 <b>닉네임·레벨·게임 점수·개선 건수</b>만 보내요.<br>· 실명·사번·연락처·위치 등 개인정보는 보내지 않아요. <b>실명 대신 닉네임</b>을 권장해요.<br>· 게임 랭킹은 실제 인사평가와 무관해요.<br>· 언제든 설정에서 참여를 끄면 내 기록을 지워요.</div>
       <div class="btns"><button class="btn ghost" data-close>로컬 모드 유지</button><button class="btn" data-join>동의하고 참여</button></div>`, el => { if (el.dataset.join !== undefined) { G().settings.rank = true; SH.save(); S.ranking(); } });
     UI().show(`<h2>직원 랭킹</h2>${NAY('megaphone', '랭킹을 불러오는 중이에요…')}<div id="rkList"></div><div class="btns"><button class="btn ghost" data-close>닫기</button></div>`);
-    let ok = true; try { await conn(); await S.rankPush(); await new Promise(r => setTimeout(r, 2500)); } catch (e) { ok = false; }
+    const viaMq = (async () => { await conn(); await S.rankPush(); await new Promise(r => setTimeout(r, 2500)); return true; })().catch(() => false);
+    const viaNt = (async () => { await ntPush(true); return await ntPull(); })().catch(() => false);
+    const [m1, m2] = await Promise.all([viaMq, viaNt]); const ok = m1 || m2;
     const L = document.getElementById('rkList'); if (!L) return; const g = G();
+    // 같은 닉네임의 예전 기기 기록(점수가 더 낮은 것)은 지우고 목록에서도 하나만 보여줌
+    const dupMine = Object.keys(board).filter(id => id !== g.id && board[id].n === g.name && board[id].s <= g.total);
+    if (dupMine.length) { (async () => { try { await conn(); dupMine.forEach(id => pubAll(RT + id, '', true)); } catch (e) { } })(); dupMine.forEach(id => delete board[id]); }
+    { const best = {}; Object.entries(board).forEach(([id, d]) => { const k = d.n; if (!best[k] || d.s > board[best[k]].s || id === g.id) if (!(best[k] === g.id)) best[k] = id; }); Object.keys(board).forEach(id => { if (best[board[id].n] !== id) delete board[id]; }); }
     const arr = Object.entries(board).map(([id, d]) => ({ id, ...d })).sort((a, b) => b.s - a.s || b.lv - a.lv), me = arr.findIndex(x => x.id === g.id), coop = arr.reduce((s, x) => s + x.v, 0);
-    L.previousElementSibling.outerHTML = NAY('megaphone', ok ? `전체 경험치 순위예요.${me >= 0 ? ` ${esc(g.name)}님은 ${me + 1}위!` : ''} 게임을 하는 모든 직원이 자동으로 함께 표시돼요. 랭킹은 게임 활동만 반영하며 실제 업무 평가와 무관해요.` : '랭킹 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+    L.previousElementSibling.outerHTML = NAY('megaphone', ok ? `전체 경험치 순위예요.${me >= 0 ? ` ${esc(g.name)}님은 ${me + 1}위!` : ''} 게임을 하는 모든 직원이 자동으로 함께 표시돼요. 랭킹은 게임 활동만 반영하며 실제 업무 평가와 무관해요.` : '랭킹 서버에 연결하지 못했어요. 회사 PC·사내망에서는 외부 랭킹 서버 연결이 막혀 있을 수 있어요. 휴대폰(LTE·5G)에서 확인해 주세요.');
     L.innerHTML = (ok ? `<div class="coop"><b>협동 미션: 무재해 현장 완성</b><div class="bar"><i style="width:${Math.min(100, coop / 10)}%"></i></div><small>전 직원 누적 개선 완료 ${coop} / 1000건</small></div>` : '') + arr.slice(0, 50).map((d, i) => `<div class="rk${d.id === g.id ? ' me' : ''}"><span class="md m${i + 1}">${i + 1}</span><div><b>${esc(d.n)}${d.id === g.id ? ' (나)' : ''}</b><small>${esc(SH.title(d.lv))} · Lv.${d.lv} · 개선 ${d.v}건</small></div><span class="sc">${d.s}</span></div>`).join('');
   };
 })(window.SH);
