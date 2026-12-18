@@ -324,52 +324,32 @@
   };
 
   /* ---------- 랭킹 (공개 중계 서버, 없으면 건너뜀) ---------- */
-  const BROKERS = [{ h: 'broker.emqx.io', p: 8084, path: '/mqtt' }, { h: 'broker.hivemq.com', p: 8884, path: '/mqtt' }];
+  const BROKERS = [{ h: 'broker.emqx.io', p: 8084, path: '/mqtt' }, { h: 'broker.hivemq.com', p: 8884, path: '/mqtt' }, { h: 'test.mosquitto.org', p: 8081, path: '/' }];
   const RT = 'skep-rpg/v1/r/'; let mq = null, mqP = null; const board = {};
   const QS = new URLSearchParams(location.search);
-  const brokers = () => { const b = QS.get('broker'); if (b) { try { const u = new URL(b); return [{ h: u.hostname, p: +u.port, path: u.pathname || '/', ssl: u.protocol === 'wss:' }]; } catch (e) { } } return BROKERS.map(x => ({ ssl: true, ...x })); };
+  const brokers = () => { const b = QS.get('broker'); if (b) { try { return b.split(',').map(x => { const u = new URL(x); return { h: u.hostname + ':' + u.port, host: u.hostname, p: +u.port, path: u.pathname || '/', ssl: u.protocol === 'wss:' }; }); } catch (e) { } } return BROKERS.map(x => ({ ssl: true, ...x })); };
+  /* 여러 공개 중계 서버에 동시에 연결·전송: 회사망·통신사에 따라 연결되는 서버가 달라도 서로 보이게 */
+  const live = new Map(); let allP = null;
+  const onMsg = m => { const id = m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi, '').slice(0, 20); let d; try { d = JSON.parse(m.payloadString); } catch (e) { return; } if (!id || !d) return; const n = String(d.n || '').slice(0, 12), s = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(s >= 0) || s > 1e8 || !(lv >= 1) || lv > 100) return; const prev = board[id]; if (prev && prev.s > s) return; board[id] = { n, s, lv, v: Math.max(0, Math.floor(+d.v || 0)), a: Math.max(0, Math.min(6, +d.a || 0)) }; };
+  const connOne = B => new Promise((res, rej) => { try { const c = new Paho.Client(B.host || B.h, B.p, B.path, 'sh' + Math.random().toString(36).slice(2, 12));
+      c.onMessageArrived = onMsg; c.onConnectionLost = () => live.delete(B.h);
+      c.connect({ useSSL: B.ssl, timeout: 7, keepAliveInterval: 30, cleanSession: true, onSuccess: () => { live.set(B.h, c); c.subscribe(RT + '+', { qos: 0 }); res(c); }, onFailure: () => rej() }); } catch (e) { rej(e); } });
   function conn() {
-    if (mq && mq.isConnected()) return Promise.resolve(mq); if (mqP) return mqP;
-    mqP = (async () => { if (typeof Paho === 'undefined') throw 0; for (const B of brokers()) { try { const c = await new Promise((res, rej) => { const c = new Paho.Client(B.h, B.p, B.path, 'sh' + Math.random().toString(36).slice(2, 12));
-      c.onMessageArrived = m => { if (m.destinationName.startsWith(ST)) return syncIn(m); const id = m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi, '').slice(0, 20); let d; try { d = JSON.parse(m.payloadString); } catch (e) { return; } if (!id || !d) return; const n = String(d.n || '').slice(0, 12), s = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(s >= 0) || s > 1e8 || !(lv >= 1) || lv > 100) return; board[id] = { n, s, lv, v: Math.max(0, Math.floor(+d.v || 0)), a: Math.max(0, Math.min(6, +d.a || 0)) }; };
-      c.onConnectionLost = () => { mq = null; }; c.connect({ useSSL: B.ssl, timeout: 7, keepAliveInterval: 30, cleanSession: true, onSuccess: () => res(c), onFailure: () => rej() }); }); mq = c; c.subscribe(RT + '+', { qos: 0 }); return c; } catch (e) { } } throw 0; })().finally(() => { mqP = null; });
-    return mqP;
+    if (allP) return allP; if (typeof Paho === 'undefined') return Promise.reject(0);
+    const todo = brokers().filter(B => !live.has(B.h)); if (!todo.length) return Promise.resolve([...live.values()]);
+    allP = Promise.allSettled(todo.map(connOne)).then(() => { allP = null; if (!live.size) throw 0; return [...live.values()]; }, e => { allP = null; throw e; });
+    return allP;
   }
-  /* ---------- 기기 연결(기록 동기화): 같은 연결 코드를 쓰는 브라우저끼리 최신 기록으로 통일 ---------- */
-  const ST = 'skep-rpg/v1/s/'; const waits = {};
-  function syncIn(m) { const code = m.destinationName.slice(ST.length); const w = waits[code]; if (!w) return; let d = null; try { d = m.payloadString ? JSON.parse(m.payloadString) : null; } catch (e) { } w(d); }
-  S.syncFetch = async function (code, ms = 3500) { // 서버에 저장된 해당 코드의 기록(없으면 null)
-    code = SH.normSyncCode(code); if (code.length !== 8) return null; const c = await conn(); const topic = ST + code;
-    const p = new Promise(res => { waits[code] = res; setTimeout(() => res(null), ms); });
-    c.subscribe(topic, { qos: 0 }); const d = await p; delete waits[code]; try { c.unsubscribe(topic); } catch (e) { }
-    if (!d || d.v !== 1 || typeof d.name !== 'string' || !(d.lv >= 1)) return null; return d;
-  };
-  S.syncPush = async function () { const g = G(); if (!g || !g.sync) return; try { const c = await conn(), m = new Paho.Message(JSON.stringify({ ...g, pos: g.pos })); m.destinationName = ST + g.sync; m.retained = true; m.qos = 1; c.send(m); } catch (e) { } };
-  let pushT = 0; S.syncPushSoon = () => { clearTimeout(pushT); pushT = setTimeout(S.syncPush, 2500); };
-  /* 다른 기기 기록으로 바꾸기: 랭킹 ID·닉네임도 그 기록을 따름 */
-  S.adopt = function (d, cur) {
-    const old = cur || G(); const g = SH.fixSave(JSON.parse(JSON.stringify(d)));
-    if (old && old.id !== g.id) { const oid = old.id; (async () => { try { const c = await conn(), m = new Paho.Message(''); m.destinationName = RT + oid; m.retained = true; c.send(m); } catch (e) { } })(); } // 이 기기의 예전 랭킹 기록은 지움(중복 방지)
-    SH.setLockedName(g); SH.G = g; SH.saveBase(); SH.save(); return g;
-  };
-  /* 시작할 때·화면으로 돌아올 때: 다른 기기에서 더 진행했으면 그 기록으로 맞추고, 아니면 이 기록을 올림 */
-  S.syncCheck = async function () {
-    const g = G(); if (!g || !g.sync) return null;
-    let d = null; try { d = await S.syncFetch(g.sync); } catch (e) { return null; }
-    if (G() !== g) return null;
-    if (d && SH.newer(d, g)) return S.adopt(d);
-    if (!d || SH.newer(g, d)) S.syncPush();
-    return null;
-  };
+  const sendAll = (txt, retained) => { live.forEach(c => { try { const m = new Paho.Message(txt); m.destinationName = RT + G().id; m.retained = retained; m.qos = 1; c.send(m); } catch (e) { } }); };
   S.rankOn = () => !!G(); // 랭킹은 항상 자동 공유 (닉네임·레벨·점수·개선 건수만 전송)
-  S.rankLeave = async function () { try { const c = await conn(), m = new Paho.Message(''); m.destinationName = RT + G().id; m.retained = true; c.send(m); } catch (e) { } };
-  S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; try { const c = await conn(), m = new Paho.Message(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() })); m.destinationName = RT + g.id; m.retained = true; m.qos = 1; c.send(m); } catch (e) { } };
+  S.rankLeave = async function () { try { await conn(); sendAll('', true); } catch (e) { } };
+  S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; try { await conn(); sendAll(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() }), true); } catch (e) { } };
   S.ranking = async function () {
     if (false) UI().show(`<h2>직원 랭킹 · 로컬 모드</h2>${NAY('clipboard', '지금은 <b>로컬 모드</b>예요. 기록은 이 휴대폰에만 저장되고 밖으로 보내지 않아요.')}
       <div class="box"><b>랭킹에 참여하면</b><br>· 공개 중계 서버(회사 서버 아님)에 <b>닉네임·레벨·게임 점수·개선 건수</b>만 보내요.<br>· 실명·사번·연락처·위치 등 개인정보는 보내지 않아요. <b>실명 대신 닉네임</b>을 권장해요.<br>· 게임 랭킹은 실제 인사평가와 무관해요.<br>· 언제든 설정에서 참여를 끄면 내 기록을 지워요.</div>
       <div class="btns"><button class="btn ghost" data-close>로컬 모드 유지</button><button class="btn" data-join>동의하고 참여</button></div>`, el => { if (el.dataset.join !== undefined) { G().settings.rank = true; SH.save(); S.ranking(); } });
     UI().show(`<h2>직원 랭킹</h2>${NAY('megaphone', '랭킹을 불러오는 중이에요…')}<div id="rkList"></div><div class="btns"><button class="btn ghost" data-close>닫기</button></div>`);
-    let ok = true; try { await conn(); await S.rankPush(); await new Promise(r => setTimeout(r, 1800)); } catch (e) { ok = false; }
+    let ok = true; try { await conn(); await S.rankPush(); await new Promise(r => setTimeout(r, 2500)); } catch (e) { ok = false; }
     const L = document.getElementById('rkList'); if (!L) return; const g = G();
     const arr = Object.entries(board).map(([id, d]) => ({ id, ...d })).sort((a, b) => b.s - a.s || b.lv - a.lv), me = arr.findIndex(x => x.id === g.id), coop = arr.reduce((s, x) => s + x.v, 0);
     L.previousElementSibling.outerHTML = NAY('megaphone', ok ? `전체 경험치 순위예요.${me >= 0 ? ` ${esc(g.name)}님은 ${me + 1}위!` : ''} 게임을 하는 모든 직원이 자동으로 함께 표시돼요. 랭킹은 게임 활동만 반영하며 실제 업무 평가와 무관해요.` : '랭킹 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
