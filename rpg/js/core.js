@@ -96,8 +96,12 @@ window.SH = window.SH || {};
     if (typeof text !== 'string' || text.length > 2e6) throw new Error('저장 파일이 너무 크거나 형식이 맞지 않아요.');
     let g; try { g = JSON.parse(text); } catch (e) { throw new Error('저장 파일이 손상됐어요.'); }
     if (!g || g.v !== 1 || typeof g.name !== 'string' || !(g.lv >= 1) || typeof g.inv !== 'object') throw new Error('저장 파일 형식이 맞지 않아요.');
-    g.name = g.name.slice(0, 10); SH.G = fixSave(g); SH.save();
+    g.name = g.name.slice(0, 10); SH.G = fixSave(g); SH.lockName(SH.G); SH.save();
   };
+  /* 닉네임 고정: 한 번 정한 이름(과 랭킹 ID)은 이 기기에서 바꿀 수 없음 */
+  const NK = 'safety-hero-name';
+  SH.lockedName = () => { try { const v = JSON.parse(localStorage.getItem(NK) || 'null'); return v && typeof v.name === 'string' && v.name ? v : null; } catch (e) { return null; } };
+  SH.lockName = g => { if (!g) return; const L = SH.lockedName(); if (L) { g.name = L.name; if (/^[a-z0-9]{4,24}$/i.test(L.id || '')) g.id = L.id; return; } try { localStorage.setItem(NK, JSON.stringify({ name: g.name, id: g.id })); } catch (e) { } };
   SH.resetSave = () => { try { localStorage.removeItem(KEY); } catch (e) { } SH.G = null; };
 
   /* ---------- 레벨·능력치 ---------- */

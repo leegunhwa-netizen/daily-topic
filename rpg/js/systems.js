@@ -335,18 +335,18 @@
       c.onConnectionLost = () => { mq = null; }; c.connect({ useSSL: B.ssl, timeout: 7, keepAliveInterval: 30, cleanSession: true, onSuccess: () => res(c), onFailure: () => rej() }); }); mq = c; c.subscribe(RT + '+', { qos: 0 }); return c; } catch (e) { } } throw 0; })().finally(() => { mqP = null; });
     return mqP;
   }
-  S.rankOn = () => !!(G() && G().settings.rank === true);
+  S.rankOn = () => !!G(); // 랭킹은 항상 자동 공유 (닉네임·레벨·점수·개선 건수만 전송)
   S.rankLeave = async function () { try { const c = await conn(), m = new Paho.Message(''); m.destinationName = RT + G().id; m.retained = true; c.send(m); } catch (e) { } };
   S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; try { const c = await conn(), m = new Paho.Message(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() })); m.destinationName = RT + g.id; m.retained = true; m.qos = 1; c.send(m); } catch (e) { } };
   S.ranking = async function () {
-    if (!S.rankOn()) return UI().show(`<h2>직원 랭킹 · 로컬 모드</h2>${NAY('clipboard', '지금은 <b>로컬 모드</b>예요. 기록은 이 휴대폰에만 저장되고 밖으로 보내지 않아요.')}
+    if (false) UI().show(`<h2>직원 랭킹 · 로컬 모드</h2>${NAY('clipboard', '지금은 <b>로컬 모드</b>예요. 기록은 이 휴대폰에만 저장되고 밖으로 보내지 않아요.')}
       <div class="box"><b>랭킹에 참여하면</b><br>· 공개 중계 서버(회사 서버 아님)에 <b>닉네임·레벨·게임 점수·개선 건수</b>만 보내요.<br>· 실명·사번·연락처·위치 등 개인정보는 보내지 않아요. <b>실명 대신 닉네임</b>을 권장해요.<br>· 게임 랭킹은 실제 인사평가와 무관해요.<br>· 언제든 설정에서 참여를 끄면 내 기록을 지워요.</div>
       <div class="btns"><button class="btn ghost" data-close>로컬 모드 유지</button><button class="btn" data-join>동의하고 참여</button></div>`, el => { if (el.dataset.join !== undefined) { G().settings.rank = true; SH.save(); S.ranking(); } });
     UI().show(`<h2>직원 랭킹</h2>${NAY('megaphone', '랭킹을 불러오는 중이에요…')}<div id="rkList"></div><div class="btns"><button class="btn ghost" data-close>닫기</button></div>`);
     let ok = true; try { await conn(); await S.rankPush(); await new Promise(r => setTimeout(r, 1800)); } catch (e) { ok = false; }
     const L = document.getElementById('rkList'); if (!L) return; const g = G();
     const arr = Object.entries(board).map(([id, d]) => ({ id, ...d })).sort((a, b) => b.s - a.s || b.lv - a.lv), me = arr.findIndex(x => x.id === g.id), coop = arr.reduce((s, x) => s + x.v, 0);
-    L.previousElementSibling.outerHTML = NAY('megaphone', ok ? `전체 경험치 순위예요.${me >= 0 ? ` ${esc(g.name)}님은 ${me + 1}위!` : ''} 랭킹은 게임 활동만 반영하며 실제 업무 평가와 무관해요.` : '랭킹 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+    L.previousElementSibling.outerHTML = NAY('megaphone', ok ? `전체 경험치 순위예요.${me >= 0 ? ` ${esc(g.name)}님은 ${me + 1}위!` : ''} 게임을 하는 모든 직원이 자동으로 함께 표시돼요. 랭킹은 게임 활동만 반영하며 실제 업무 평가와 무관해요.` : '랭킹 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
     L.innerHTML = (ok ? `<div class="coop"><b>협동 미션: 무재해 현장 완성</b><div class="bar"><i style="width:${Math.min(100, coop / 10)}%"></i></div><small>전 직원 누적 개선 완료 ${coop} / 1000건</small></div>` : '') + arr.slice(0, 50).map((d, i) => `<div class="rk${d.id === g.id ? ' me' : ''}"><span class="md m${i + 1}">${i + 1}</span><div><b>${esc(d.n)}${d.id === g.id ? ' (나)' : ''}</b><small>${esc(SH.title(d.lv))} · Lv.${d.lv} · 개선 ${d.v}건</small></div><span class="sc">${d.s}</span></div>`).join('');
   };
 })(window.SH);

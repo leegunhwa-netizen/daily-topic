@@ -40,15 +40,15 @@
     $('tDisc').textContent = SH.CFG.disclaimer + (SH.damaged ? ' ※ 이 기기의 저장 데이터가 손상돼 따로 백업해 두었어요.' : '');
     const box = $('tBox');
     if (g) box.innerHTML = `<p class="cont"><b>${esc(g.name)}</b> · Lv.${g.lv} ${esc(SH.title(g.lv))}${g.migrated ? '<br><small>이전 「안전관리자 키우기」 기록을 이어받았어요</small>' : ''}</p><button class="btn big" id="tGo">이어하기</button><button class="btn ghost sm" id="tNew">새로 시작</button>`;
-    else box.innerHTML = `<input id="tName" maxlength="10" placeholder="닉네임 (실명 대신 별명 권장)"><button class="btn big" id="tGo">게임 시작</button>`;
+    else { const L = SH.lockedName(); box.innerHTML = L ? `<p class="cont">닉네임 <b>${esc(L.name)}</b> (변경 불가)</p><input id="tName" maxlength="10" value="${esc(L.name)}" disabled><button class="btn big" id="tGo">게임 시작</button>` : `<input id="tName" maxlength="10" placeholder="닉네임 (실명 대신 별명 권장)"><p class="cont"><small>⚠ 닉네임은 한 번 정하면 바꿀 수 없고, 직원 랭킹에 자동으로 공유돼요.</small></p><button class="btn big" id="tGo">게임 시작</button>`; }
     $('tGo').onclick = () => {
       let G = g; if (!G) { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) { $('tName').focus(); $('tName').classList.add('shake'); setTimeout(() => $('tName').classList.remove('shake'), 400); return; } G = SH.newSave(n); }
       start(G);
     };
-    const nw = $('tNew'); if (nw) nw.onclick = () => { box.innerHTML = `<p class="cont">새로 시작하면 이 기기의 기록이 지워져요.</p><input id="tName" maxlength="10" placeholder="이름(닉네임)"><button class="btn big danger" id="tGo2">새로 시작</button><button class="btn ghost sm" id="tBack">취소</button>`; $('tBack').onclick = titleScreen; $('tGo2').onclick = () => { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) return; SH.resetSave(); start(SH.newSave(n)); }; };
+    const nw = $('tNew'); if (nw) nw.onclick = () => { box.innerHTML = `<p class="cont">새로 시작하면 이 기기의 기록이 지워져요.</p>${SH.lockedName() ? `<p class="cont">닉네임 <b>${esc(SH.lockedName().name)}</b>은(는) 그대로 유지돼요.</p><input id="tName" maxlength="10" value="${esc(SH.lockedName().name)}" disabled>` : '<input id="tName" maxlength="10" placeholder="이름(닉네임)">'}<button class="btn big danger" id="tGo2">새로 시작</button><button class="btn ghost sm" id="tBack">취소</button>`; $('tBack').onclick = titleScreen; $('tGo2').onclick = () => { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) return; SH.resetSave(); start(SH.newSave(n)); }; };
   }
   function start(G) {
-    SH.G = G; SH.unlockAudio(); if (SH.touch) SH.fullscreen();
+    SH.lockName(G); SH.G = G; SH.unlockAudio(); if (SH.touch) SH.fullscreen();
     $('title').classList.remove('on'); $('game').classList.add('on');
     SH.SYS.init(); G.focus = Math.min(Math.max(G.focus, 0), SH.maxFocus());
     if (!SH.MAPS[G.map] || !SH.SYS.canEnter(G.map)) { G.map = 'hub'; G.pos = null; }

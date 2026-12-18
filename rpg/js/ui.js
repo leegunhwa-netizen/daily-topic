@@ -102,7 +102,7 @@
   function setTab() {
     const g = SH.G, s = g.settings;
     return `<div class="cols"><div class="col"><h3>소리</h3><button class="row" data-set="sfx"><b>효과음</b><small>${s.sfx ? 'ON' : 'OFF'}</small></button><button class="row" data-set="bgm"><b>배경음악</b><small>${s.bgm ? 'ON' : 'OFF'}</small></button><h3>화면</h3><button class="row" data-set="full"><b>전체화면·가로 고정</b><small>휴대폰에서 추천</small></button><button class="row" data-set="zoom"><b>화면 확대·축소</b><small>${Math.round((s.zoom || 1) * 100)}%</small></button><button class="row" data-set="uiA"><b>UI 투명도</b><small>${Math.round((s.uiA || 1) * 100)}%</small></button><button class="row" data-set="time"><b>주간·야간</b><small>${{ auto: '자동(실제 시간)', day: '항상 주간', night: '항상 야간' }[s.time || 'auto']}</small></button><button class="row" data-set="mm"><b>미니맵</b><small>${{ n: '보통', l: '크게', s: '접기' }[s.mm || 'n']}</small></button><h3>도움말</h3><button class="row" data-set="help"><b>게임 방법</b></button><button class="row" data-set="intro"><b>나용이 소개 다시 보기</b></button></div>
-    <div class="col"><h3>기록</h3><button class="row" data-set="rank"><b>랭킹 참여(공개 서버)</b><small>${g.settings.rank ? '참여 중 · 끄면 내 기록 삭제' : '꺼짐 · 로컬 모드'}</small></button><button class="row" data-set="name"><b>닉네임 바꾸기</b><small>${esc(g.name)}</small></button><button class="row" data-set="export"><b>저장 파일 내보내기</b><small>다른 기기로 옮길 때</small></button><button class="row" data-set="import"><b>저장 파일 불러오기</b></button><button class="row warn" data-set="reset"><b>기록 초기화</b></button><p class="disc">${esc(SH.CFG.disclaimer)}<br>기록은 이 기기의 브라우저에 저장돼요.</p></div></div>`;
+    <div class="col"><h3>기록</h3><div class="row"><b>닉네임</b><small>${esc(g.name)} · 변경 불가</small></div><div class="row"><b>직원 랭킹</b><small>자동 공유 중 (닉네임·레벨·점수만)</small></div><button class="row" data-set="export"><b>저장 파일 내보내기</b><small>다른 기기로 옮길 때</small></button><button class="row" data-set="import"><b>저장 파일 불러오기</b></button><button class="row warn" data-set="reset"><b>기록 초기화</b></button><p class="disc">${esc(SH.CFG.disclaimer)}<br>기록은 이 기기의 브라우저에 저장돼요.</p></div></div>`;
   }
   function settings(k) {
     const g = SH.G;
@@ -117,7 +117,7 @@
     if (k === 'intro') return U.intro();
     if (k === 'export') { SH.exportSave(); return U.toast('저장 파일을 내려받았어요'); }
     if (k === 'import') { const f = $('impFile'); f.value = ''; f.onchange = async () => { try { SH.importSave(await f.files[0].text()); SH.SYS.ensureDay(); SH.W.enter(SH.G.map, SH.G.pos); U.close(); U.toast('기록을 불러왔어요'); } catch (e) { U.toast(e.message || '불러오기 실패'); } }; return f.click(); }
-    if (k === 'name') return U.show(`<h2>이름 바꾸기</h2><input id="nmIn" maxlength="10" value="${esc(g.name)}"><div class="btns"><button class="btn" data-ok>저장</button><button class="btn ghost" data-close>취소</button></div>`, el => { if (el.dataset.ok === undefined) return; const v = $('nmIn').value.trim().slice(0, 10); if (!v) return; g.name = v; SH.save(); SH.SYS.rankPush(); U.menu('set'); });
+    if (k === 'name') return U.toast('닉네임은 바꿀 수 없어요');
     if (k === 'reset') return U.show(`<h2>기록 초기화</h2>${SH.SYS.NAY('surprise', '레벨·장비·퀘스트 기록이 모두 지워져요. 먼저 저장 파일을 내보내 두는 걸 추천해요. 정말 초기화할까요?')}<div class="btns"><button class="btn danger" data-ok>초기화</button><button class="btn ghost" data-close>취소</button></div>`, el => { if (el.dataset.ok === undefined) return; SH.resetSave(); location.reload(); });
   }
   U.help = function () {
