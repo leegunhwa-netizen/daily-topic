@@ -331,10 +331,36 @@
   function conn() {
     if (mq && mq.isConnected()) return Promise.resolve(mq); if (mqP) return mqP;
     mqP = (async () => { if (typeof Paho === 'undefined') throw 0; for (const B of brokers()) { try { const c = await new Promise((res, rej) => { const c = new Paho.Client(B.h, B.p, B.path, 'sh' + Math.random().toString(36).slice(2, 12));
-      c.onMessageArrived = m => { const id = m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi, '').slice(0, 20); let d; try { d = JSON.parse(m.payloadString); } catch (e) { return; } if (!id || !d) return; const n = String(d.n || '').slice(0, 12), s = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(s >= 0) || s > 1e8 || !(lv >= 1) || lv > 100) return; board[id] = { n, s, lv, v: Math.max(0, Math.floor(+d.v || 0)), a: Math.max(0, Math.min(6, +d.a || 0)) }; };
+      c.onMessageArrived = m => { if (m.destinationName.startsWith(ST)) return syncIn(m); const id = m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi, '').slice(0, 20); let d; try { d = JSON.parse(m.payloadString); } catch (e) { return; } if (!id || !d) return; const n = String(d.n || '').slice(0, 12), s = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(s >= 0) || s > 1e8 || !(lv >= 1) || lv > 100) return; board[id] = { n, s, lv, v: Math.max(0, Math.floor(+d.v || 0)), a: Math.max(0, Math.min(6, +d.a || 0)) }; };
       c.onConnectionLost = () => { mq = null; }; c.connect({ useSSL: B.ssl, timeout: 7, keepAliveInterval: 30, cleanSession: true, onSuccess: () => res(c), onFailure: () => rej() }); }); mq = c; c.subscribe(RT + '+', { qos: 0 }); return c; } catch (e) { } } throw 0; })().finally(() => { mqP = null; });
     return mqP;
   }
+  /* ---------- 기기 연결(기록 동기화): 같은 연결 코드를 쓰는 브라우저끼리 최신 기록으로 통일 ---------- */
+  const ST = 'skep-rpg/v1/s/'; const waits = {};
+  function syncIn(m) { const code = m.destinationName.slice(ST.length); const w = waits[code]; if (!w) return; let d = null; try { d = m.payloadString ? JSON.parse(m.payloadString) : null; } catch (e) { } w(d); }
+  S.syncFetch = async function (code, ms = 3500) { // 서버에 저장된 해당 코드의 기록(없으면 null)
+    code = SH.normSyncCode(code); if (code.length !== 8) return null; const c = await conn(); const topic = ST + code;
+    const p = new Promise(res => { waits[code] = res; setTimeout(() => res(null), ms); });
+    c.subscribe(topic, { qos: 0 }); const d = await p; delete waits[code]; try { c.unsubscribe(topic); } catch (e) { }
+    if (!d || d.v !== 1 || typeof d.name !== 'string' || !(d.lv >= 1)) return null; return d;
+  };
+  S.syncPush = async function () { const g = G(); if (!g || !g.sync) return; try { const c = await conn(), m = new Paho.Message(JSON.stringify({ ...g, pos: g.pos })); m.destinationName = ST + g.sync; m.retained = true; m.qos = 1; c.send(m); } catch (e) { } };
+  let pushT = 0; S.syncPushSoon = () => { clearTimeout(pushT); pushT = setTimeout(S.syncPush, 2500); };
+  /* 다른 기기 기록으로 바꾸기: 랭킹 ID·닉네임도 그 기록을 따름 */
+  S.adopt = function (d, cur) {
+    const old = cur || G(); const g = SH.fixSave(JSON.parse(JSON.stringify(d)));
+    if (old && old.id !== g.id) { const oid = old.id; (async () => { try { const c = await conn(), m = new Paho.Message(''); m.destinationName = RT + oid; m.retained = true; c.send(m); } catch (e) { } })(); } // 이 기기의 예전 랭킹 기록은 지움(중복 방지)
+    SH.setLockedName(g); SH.G = g; SH.saveBase(); SH.save(); return g;
+  };
+  /* 시작할 때·화면으로 돌아올 때: 다른 기기에서 더 진행했으면 그 기록으로 맞추고, 아니면 이 기록을 올림 */
+  S.syncCheck = async function () {
+    const g = G(); if (!g || !g.sync) return null;
+    let d = null; try { d = await S.syncFetch(g.sync); } catch (e) { return null; }
+    if (G() !== g) return null;
+    if (d && SH.newer(d, g)) return S.adopt(d);
+    if (!d || SH.newer(g, d)) S.syncPush();
+    return null;
+  };
   S.rankOn = () => !!G(); // 랭킹은 항상 자동 공유 (닉네임·레벨·점수·개선 건수만 전송)
   S.rankLeave = async function () { try { const c = await conn(), m = new Paho.Message(''); m.destinationName = RT + G().id; m.retained = true; c.send(m); } catch (e) { } };
   S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; try { const c = await conn(), m = new Paho.Message(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() })); m.destinationName = RT + g.id; m.retained = true; m.qos = 1; c.send(m); } catch (e) { } };

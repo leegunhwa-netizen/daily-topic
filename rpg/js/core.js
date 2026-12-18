@@ -43,10 +43,25 @@ window.SH = window.SH || {};
       stats: { perc: 1, know: 1, comm: 1, crisis: 1, mgmt: 1, digi: 1, stam: 1 }, sp: 0,
       inv: { helmet_basic: 1, check: 2, drink: 1 }, equip: { helmet: 'helmet_basic', glasses: null },
       map: 'hub', pos: null, cleared: {}, c: {}, day: null, dayNo: 0, week: null, month: null, daily: [], dailyDone: {}, mainDone: {}, weekDone: {}, ach: {},
-      hz: {}, tbm: {}, edu: {}, emer: { count: 0, next: 0 }, golden: null, intro: false, settings: { sfx: true, bgm: true }, created: Date.now()
+      hz: {}, tbm: {}, edu: {}, emer: { count: 0, next: 0 }, golden: null, intro: false, settings: { sfx: true, bgm: true }, created: Date.now(),
+      sync: SH.newSyncCode(), rev: 0, upd: Date.now()
     };
   };
-  SH.save = () => { try { localStorage.setItem(KEY, JSON.stringify(SH.G)); } catch (e) { } };
+  /* 기기 연결 코드: 같은 코드를 쓰는 브라우저·기기끼리 기록(레벨)을 하나로 맞춤 */
+  const SC = 'abcdefghjkmnpqrstuvwxyz23456789';
+  SH.newSyncCode = () => { const a = new Uint32Array(8); try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 8; i++) a[i] = Math.random() * 1e9; } return Array.from(a, x => SC[x % SC.length]).join(''); };
+  SH.normSyncCode = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
+  SH.fmtSyncCode = c => String(c || '').toUpperCase().replace(/^(.{4})(.{4})$/, '$1-$2');
+  let lastBody = null;
+  SH.save = () => {
+    const g = SH.G; if (!g) return;
+    const { pos, upd, rev, ...rest } = g; const body = JSON.stringify(rest); // 위치만 바뀐 저장은 '진행'으로 치지 않음
+    if (body !== lastBody) { if (lastBody !== null) { g.rev = (g.rev || 0) + 1; g.upd = Date.now(); SH.SYS && SH.SYS.syncPushSoon && SH.SYS.syncPushSoon(); } lastBody = body; }
+    try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) { }
+  };
+  SH.saveBase = () => { lastBody = null; }; // 기록을 통째로 바꾼 직후: 다음 저장을 기준점으로
+  /* 두 기록 중 더 앞선 것: 누적 EXP → 레벨 → 진행 횟수 → 시각 */
+  SH.newer = (a, b) => { const k = g => [g.total || 0, g.lv || 0, g.rev || 0, g.upd || 0]; const x = k(a), y = k(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
   SH.load = function () {
     let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { }
     if (raw) { try { const g = JSON.parse(raw); if (g && g.v === 1 && g.name) return fixSave(g); throw 0; } catch (e) { try { localStorage.setItem(KEY + '-damaged', raw); } catch (e2) { } SH.damaged = true; } }
@@ -85,8 +100,11 @@ window.SH = window.SH || {};
     if (!Array.isArray(g.daily)) g.daily = []; g.emer = obj(g.emer); g.emer.count = num(g.emer.count, 0, 99, 0); g.emer.next = num(g.emer.next, 0, 1e9, 0);
     if (g.job && !(SH.CON && SH.CON.jobs.list.some(j => j.id === g.job.id))) g.job = null; if (g.job) g.job.rank = Math.round(num(g.job.rank, 0, 2, 0));
     for (const k in n.settings) if (g.settings[k] === undefined) g.settings[k] = n.settings[k];
+    g.sync = SH.normSyncCode(g.sync); if (g.sync.length !== 8) g.sync = n.sync;
+    g.rev = Math.round(num(g.rev, 0, 1e9, 0)); g.upd = Math.round(num(g.upd, 0, 1e13, 0));
     return g;
   }
+  SH.fixSave = fixSave;
   SH.exportSave = function () {
     const blob = new Blob([JSON.stringify(SH.G, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `safety-hero-${SH.G.name}-${SH.today()}.json`;
@@ -101,8 +119,9 @@ window.SH = window.SH || {};
   /* 닉네임 고정: 한 번 정한 이름(과 랭킹 ID)은 이 기기에서 바꿀 수 없음 */
   const NK = 'safety-hero-name';
   SH.lockedName = () => { try { const v = JSON.parse(localStorage.getItem(NK) || 'null'); return v && typeof v.name === 'string' && v.name ? v : null; } catch (e) { return null; } };
+  SH.setLockedName = g => { try { localStorage.setItem(NK, JSON.stringify({ name: g.name, id: g.id })); } catch (e) { } }; // 다른 기기 기록과 연결할 때만 사용
   SH.lockName = g => { if (!g) return; const L = SH.lockedName(); if (L) { g.name = L.name; if (/^[a-z0-9]{4,24}$/i.test(L.id || '')) g.id = L.id; return; } try { localStorage.setItem(NK, JSON.stringify({ name: g.name, id: g.id })); } catch (e) { } };
-  SH.resetSave = () => { try { localStorage.removeItem(KEY); } catch (e) { } SH.G = null; };
+  SH.resetSave = () => { try { localStorage.removeItem(KEY); } catch (e) { } SH.G = null; lastBody = null; };
 
   /* ---------- 레벨·능력치 ---------- */
   SH.need = lv => SH.CFG.xpBase + lv * SH.CFG.xpStep;

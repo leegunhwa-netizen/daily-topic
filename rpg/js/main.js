@@ -45,7 +45,29 @@
       let G = g; if (!G) { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) { $('tName').focus(); $('tName').classList.add('shake'); setTimeout(() => $('tName').classList.remove('shake'), 400); return; } G = SH.newSave(n); }
       start(G);
     };
+    box.insertAdjacentHTML('beforeend', `<button class="btn ghost sm" id="tLink">🔗 다른 기기 기록 연결</button>`);
+    $('tLink').onclick = () => linkScreen(g);
+    if (g && !titleSynced) { titleSynced = true; (async () => { // 다른 브라우저에서 더 진행했으면 그 기록으로 통일
+      try { const d = await SH.SYS.syncFetch(g.sync); if ($('title').classList.contains('on') && !SH.G) { if (d && SH.newer(d, g)) { SH.SYS.adopt(d, g); SH.G = null; titleScreen(); flash(`다른 기기의 최신 기록(Lv.${d.lv})으로 맞췄어요`); } } } catch (e) { } })(); }
     const nw = $('tNew'); if (nw) nw.onclick = () => { box.innerHTML = `<p class="cont">새로 시작하면 이 기기의 기록이 지워져요.</p>${SH.lockedName() ? `<p class="cont">닉네임 <b>${esc(SH.lockedName().name)}</b>은(는) 그대로 유지돼요.</p><input id="tName" maxlength="10" value="${esc(SH.lockedName().name)}" disabled>` : '<input id="tName" maxlength="10" placeholder="이름(닉네임)">'}<button class="btn big danger" id="tGo2">새로 시작</button><button class="btn ghost sm" id="tBack">취소</button>`; $('tBack').onclick = titleScreen; $('tGo2').onclick = () => { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) return; SH.resetSave(); start(SH.newSave(n)); }; };
+  }
+  let titleSynced = false;
+  function flash(t) { const p = document.createElement('p'); p.className = 'cont'; p.innerHTML = `<small>✅ ${esc(t)}</small>`; $('tBox').prepend(p); }
+  /* 다른 기기(브라우저)의 연결 코드를 넣어 같은 기록으로 통일 */
+  function linkScreen(g) {
+    const box = $('tBox');
+    box.innerHTML = `<p class="cont">레벨을 맞출 <b>다른 기기</b>에서 게임 ☰ 메뉴 → 설정 → <b>기기 연결 코드</b>(8자리)를 확인해 입력하세요.</p><input id="tCode" maxlength="9" placeholder="예: AB3D-7KQ2" autocomplete="off" autocapitalize="characters"><button class="btn big" id="tFind">기록 찾기</button><button class="btn ghost sm" id="tBack">취소</button>`;
+    $('tBack').onclick = titleScreen;
+    $('tFind').onclick = async () => {
+      const code = SH.normSyncCode($('tCode').value); if (code.length !== 8) { $('tCode').classList.add('shake'); setTimeout(() => $('tCode').classList.remove('shake'), 400); return; }
+      if (g && code === g.sync) { flash('이 기기의 코드예요. 다른 기기의 코드를 넣어 주세요'); return; }
+      $('tFind').disabled = true; $('tFind').textContent = '찾는 중…';
+      let d = null; try { d = await SH.SYS.syncFetch(code); } catch (e) { }
+      if (!d) { $('tFind').disabled = false; $('tFind').textContent = '기록 찾기'; flash('기록을 찾지 못했어요. 코드와 인터넷 연결을 확인하고, 그 기기에서 게임을 한 번 열어 주세요'); return; }
+      box.innerHTML = `<p class="cont">찾은 기록: <b>${esc(d.name)}</b> · Lv.${d.lv} ${esc(SH.title(d.lv))}</p>${g ? `<p class="cont"><small>이 기기 기록(${esc(g.name)} · Lv.${g.lv})은 찾은 기록으로 바뀌어요. 이후 두 기기는 항상 같은 레벨로 맞춰져요.</small></p>` : '<p class="cont"><small>이후 두 기기는 항상 같은 레벨로 맞춰져요.</small></p>'}<button class="btn big" id="tAdopt">이 기록으로 통일</button><button class="btn ghost sm" id="tBack">취소</button>`;
+      $('tBack').onclick = titleScreen;
+      $('tAdopt').onclick = () => { SH.SYS.adopt(d, g); SH.G = null; titleSynced = true; titleScreen(); flash(`Lv.${d.lv} 기록으로 통일했어요`); };
+    };
   }
   function start(G) {
     SH.lockName(G); SH.G = G; SH.unlockAudio(); if (SH.touch) SH.fullscreen();
@@ -56,6 +78,7 @@
     if (G.migrated) { delete G.migrated; SH.save(); }
     SH.EV.next = 90; SH.CT.checkJob();
     if (!G.intro) SH.UI.intro();
+    syncGame();
     last = performance.now(); requestAnimationFrame(loop);
     if (SH.TEST) window.__sh = SH;
   }
@@ -71,7 +94,9 @@
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => { if (!SH.G) return;
     if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt) { const d = Date.now() - hiddenAt; hiddenAt = 0; if (SH.EM) SH.EM.end += d; for (const m in SH.G.hz) SH.G.hz[m].forEach(h => { if (h.st === 'fixing') h.until += d; }); } // 탭 비활성 = 일시정지
-    if (document.hidden) { SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); SH.bgm(false); } else if (running) { SH.bgm(SH.G.settings.bgm); last = performance.now(); } });
+    if (document.hidden) { SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); SH.bgm(false); if (running) SH.SYS.syncPush(); } else if (running) { SH.bgm(SH.G.settings.bgm); last = performance.now(); syncGame(); } });
+  /* 게임 중: 다른 기기에서 더 진행한 기록이 있으면 그 기록으로 맞춤 */
+  async function syncGame() { const g = await SH.SYS.syncCheck(); if (!g || !running) return; SH.SYS.ensureDay(); if (!SH.MAPS[g.map] || !SH.SYS.canEnter(g.map)) { g.map = 'hub'; g.pos = null; } SH.W.enter(g.map, g.pos); SH.UI.close(); SH.UI.hud(); SH.UI.toast(`다른 기기의 최신 기록(Lv.${g.lv})으로 맞췄어요`); }
 
   /* ---------- 버튼 ---------- */
   addEventListener('DOMContentLoaded', () => {
