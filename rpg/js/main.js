@@ -1,0 +1,83 @@
+/* SAFETY HERO — main: 시작 화면·게임 루프·키 입력·전체화면 */
+(function (SH) {
+  'use strict';
+  const { $, esc } = SH;
+  let running = false, last = 0, saveAcc = 0, hudAcc = 0, tickAcc = 0;
+  SH.touch = matchMedia('(pointer:coarse)').matches;
+  SH.inGame = () => running;
+  SH.TEST = new URLSearchParams(location.search).has('test');
+
+  SH.fullscreen = async function () {
+    try { const el = document.documentElement; if (!document.fullscreenElement) await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) { }
+    try { await screen.orientation.lock('landscape'); } catch (e) { }
+    setTimeout(resize, 300);
+  };
+  function resize() { if (running) SH.W.resize(); }
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
+
+  SH.onKey = function (e) {
+    if (!running) return;
+    if (SH.UI.isOpen()) { if (e.code === 'Escape') { const x = $('dlgBody').querySelector('[data-close]'); if (x) SH.UI.close(); } return; }
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); act(); }
+    else if (e.code === 'KeyM' || e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); SH.UI.menu(); }
+    else if (e.code === 'KeyI') SH.UI.menu('bag');
+    else if (e.code === 'KeyQ') SH.UI.menu('quest');
+    else if (e.code === 'KeyC') SH.UI.menu('stats');
+  };
+  function act() { SH.unlockAudio(); if (SH.W.target) SH.SYS.interact(SH.W.target); else SH.UI.toast(SH.TEST ? '주변에 조사할 것이 없어요' : '주변에 조사할 것이 없어요. 가까이 다가가 보세요'); }
+
+  /* ---------- 시작 ---------- */
+  async function boot() {
+    try { await SH.loadData(); } catch (e) { $('title').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    await Promise.all([SH.loadImage('hub', 'img/map_fab.png'), SH.loadImage('token', 'img/nayongi-token.jpg'), SH.loadImage('logo', 'img/logo.png'),
+      SH.loadImage('player', 'img/player.png'), SH.loadImage('nayong', 'img/nayong.png'), SH.loadImage('worker', 'img/worker.png')]);
+    document.title = SH.CFG.title;
+    SH.UI.init(); SH.W.bindJoystick($('joy'));
+    titleScreen();
+  }
+  function titleScreen() {
+    const g = SH.load(); $('title').classList.add('on'); $('game').classList.remove('on');
+    $('tDisc').textContent = SH.CFG.disclaimer;
+    const box = $('tBox');
+    if (g) box.innerHTML = `<p class="cont"><b>${esc(g.name)}</b> · Lv.${g.lv} ${esc(SH.title(g.lv))}${g.migrated ? '<br><small>이전 「안전관리자 키우기」 기록을 이어받았어요</small>' : ''}</p><button class="btn big" id="tGo">이어하기</button><button class="btn ghost sm" id="tNew">새로 시작</button>`;
+    else box.innerHTML = `<input id="tName" maxlength="10" placeholder="이름(닉네임)을 입력하세요"><button class="btn big" id="tGo">게임 시작</button>`;
+    $('tGo').onclick = () => {
+      let G = g; if (!G) { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) { $('tName').focus(); $('tName').classList.add('shake'); setTimeout(() => $('tName').classList.remove('shake'), 400); return; } G = SH.newSave(n); }
+      start(G);
+    };
+    const nw = $('tNew'); if (nw) nw.onclick = () => { box.innerHTML = `<p class="cont">새로 시작하면 이 기기의 기록이 지워져요.</p><input id="tName" maxlength="10" placeholder="이름(닉네임)"><button class="btn big danger" id="tGo2">새로 시작</button><button class="btn ghost sm" id="tBack">취소</button>`; $('tBack').onclick = titleScreen; $('tGo2').onclick = () => { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) return; SH.resetSave(); start(SH.newSave(n)); }; };
+  }
+  function start(G) {
+    SH.G = G; SH.unlockAudio(); if (SH.touch) SH.fullscreen();
+    $('title').classList.remove('on'); $('game').classList.add('on');
+    SH.SYS.init(); G.focus = Math.min(Math.max(G.focus, 0), SH.maxFocus());
+    if (!SH.MAPS[G.map] || !SH.SYS.canEnter(G.map)) { G.map = 'hub'; G.pos = null; }
+    SH.W.resize(); SH.W.enter(G.map, G.pos); SH.save(); running = true; SH.UI.hud(); SH.bgm(G.settings.bgm); SH.SYS.rankPush();
+    if (G.migrated) { delete G.migrated; SH.save(); }
+    if (!G.intro) SH.UI.intro();
+    last = performance.now(); requestAnimationFrame(loop);
+    if (SH.TEST) window.__sh = SH;
+  }
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    SH.W.update(dt, now); SH.W.render(now);
+    tickAcc += dt; if (tickAcc > .5) { tickAcc = 0; SH.SYS.tick(); SH.SYS.emergencyTick(.5); if (SH.G.day !== SH.today()) { SH.SYS.ensureDay(); SH.W.refresh(); } }
+    hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; SH.UI.hud(); }
+    saveAcc += dt; if (saveAcc > 3) { saveAcc = 0; SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); }
+    requestAnimationFrame(loop);
+  }
+  document.addEventListener('visibilitychange', () => { if (!SH.G) return; if (document.hidden) { SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); SH.bgm(false); } else if (running) { SH.bgm(SH.G.settings.bgm); last = performance.now(); } });
+
+  /* ---------- 버튼 ---------- */
+  addEventListener('DOMContentLoaded', () => {
+    $('btnAct').addEventListener('click', act);
+    $('btnMenu').addEventListener('click', () => { SH.unlockAudio(); SH.UI.menu(); });
+    $('btnDrink').addEventListener('click', () => SH.SYS.drink());
+    $('btnFull').addEventListener('click', SH.fullscreen);
+    $('btnHelp').addEventListener('click', () => SH.UI.help());
+    $('rotGo').addEventListener('click', SH.fullscreen);
+    $('cv').addEventListener('click', e => { if (running && !SH.UI.isOpen()) SH.W.tapAt(e.clientX, e.clientY); });
+    boot();
+  });
+})(window.SH);

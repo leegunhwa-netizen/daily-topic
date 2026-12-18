@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>안전관리자 키우기</title>
+<meta name="claude:search" content="건설현장 안전관리자를 키우는 모바일 탐험형 RPG. 신입 안전관리자가 나용이와 함께 토목·골조·마감·FAB 설비 현장을 돌아다니며 위험요인을 찾아 조치하고, 작업자와 TBM을 하고, 위험성평가를 통과해 팀장까지 승진한다. 픽셀풍 현장 지도와 방향키, 상점, 직원 랭킹이 있는 젤다·포켓몬 같은 안전교육 게임이다.">
+<meta name="theme-color" content="#0f2244">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0f2244;--deep:#091731;--y:#ffc915;--yd:#c99700;--cream:#fbf5e3;--ink:#13203a;--g:#18a596;--r:#e5484d;--b:#2f7cf6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--deep);color:#fff;font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{cursor:default;opacity:.5}
+.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05}
+.y{color:var(--y)}
+.btn3d{background:var(--y);color:var(--ink);box-shadow:0 5px 0 var(--yd),0 8px 16px rgba(0,0,0,.3);transition:transform .08s,box-shadow .08s;font-weight:900}
+.btn3d:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--yd)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--navy);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:var(--cream);color:var(--ink)}
+.top button{background:none;width:44px;display:grid;place-items:center}
+.top button svg{width:24px;height:24px}
+.logo{height:30px;display:flex;align-items:center;justify-content:center}
+.logo img{max-height:30px;max-width:160px}
+.stripe{height:8px;background:repeating-linear-gradient(-45deg,var(--y) 0 10px,#111 10px 20px)}
+</style>
+<div class="app">
+<header class="top">
+  <button data-act="menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="logo"><img id="logoImg" src="img/logo.png" alt="SK에코플랜트"></div>
+  <button data-act="rank" aria-label="직원 랭킹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></button>
+</header>
+<div class="stripe"></div>
+
+<style>
+.title{padding:18px 16px 24px;text-align:center;flex:1;display:flex;flex-direction:column}
+.title h1{font-size:clamp(40px,12vw,54px);margin:10px 0 6px;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.title .sub{display:inline-block;background:var(--y);color:var(--ink);font-weight:900;border-radius:99px;padding:4px 14px;font-size:15px}
+.hero{position:relative;margin:18px auto 12px;width:250px;height:190px}
+.hero canvas{width:250px;height:190px}
+.hero img{position:absolute;right:4px;bottom:8px;width:92px;height:92px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 4px var(--y)}
+.ladder{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:6px 0 16px}
+.ladder span{background:rgba(255,255,255,.1);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.tcard{background:var(--cream);color:var(--ink);border-radius:20px;padding:16px;text-align:start}
+.tcard label{font-weight:900;display:block;margin-bottom:6px}
+.tcard input{width:100%;font:16px "Noto Sans KR",sans-serif;padding:10px 14px;border-radius:12px;border:2px solid #d8cfae;background:#fff;color:var(--ink);min-height:48px;margin-bottom:12px}
+.big{width:100%;font:24px "Black Han Sans",sans-serif;min-height:56px}
+.ghost{width:100%;background:transparent;border:2px solid #d8cfae;color:var(--ink);font-weight:900;margin-top:10px}
+.me{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;margin-bottom:12px}
+.me canvas{width:56px;height:56px;background:#e9e2c9;border-radius:14px}
+.me b{display:block;font-size:18px}
+.me small{color:#5b5440;font-weight:700}
+</style>
+<section class="title" id="vTitle">
+  <h1 class="disp">안전관리자 <span class="y">키우기</span></h1>
+  <div><span class="sub">나용이와 함께하는 현장 탐험 RPG</span></div>
+  <div class="hero"><canvas id="heroCv" width="500" height="380" aria-hidden="true"></canvas><img src="img/nayongi-wave.jpg" alt="나용이"></div>
+  <div class="ladder"><span>신입</span><span>선임</span><span>책임</span><span>안전보건팀장</span></div>
+  <div class="tcard">
+    <div id="newBox"><label for="nameIn">안전관리자 이름</label><input id="nameIn" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off"><button class="btn3d big" data-act="new">현장 출근하기</button></div>
+    <div id="contBox" class="hide"><div class="me"><canvas id="meCv" width="112" height="112"></canvas><div><b id="meName"></b><small id="meInfo"></small></div></div><button class="btn3d big" data-act="cont">이어서 출근하기</button><button class="ghost" data-act="rank">직원 랭킹 보기</button></div>
+  </div>
+</section>
+
+<style>
+.game{display:flex;flex-direction:column;flex:1;min-height:0}
+.hud{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:8px 10px 6px}
+.hud canvas{width:44px;height:44px;background:#e9e2c9;border-radius:12px}
+.hud .nm{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden}
+.rk{background:var(--y);color:var(--ink);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:900;flex:none}
+.xp{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-top:3px}
+.xp i{display:block;height:100%;background:var(--y);width:0;transition:width .3s}
+.stats{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700;color:#c9d4e6;margin-top:2px}
+.hearts{display:flex;gap:2px}
+.hearts i{width:13px;height:12px;background:var(--r);clip-path:path("M6.5 11.5C-3 5 1.5-1.5 6.5 2.5c5-4 9.5 2.5 0 9z")}
+.hearts i.off{background:rgba(255,255,255,.2)}
+.pt{background:#fff;color:var(--ink);border-radius:99px;padding:3px 10px;font:16px "Black Han Sans",sans-serif;white-space:nowrap}
+.quest{margin:0 10px 6px;background:rgba(255,255,255,.08);border-radius:12px;padding:6px 10px;font-size:13px;display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}
+.quest b{color:var(--y);font-size:14px}
+.quest span.done{color:#6ee7b7}
+.cvwrap{position:relative;margin:0 6px;border-radius:14px;overflow:hidden;background:#000;touch-action:none}
+#cv{display:block;width:100%}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(9,23,49,.92);color:#fff;border:2px solid var(--y);padding:6px 14px;border-radius:99px;font-weight:900;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;z-index:3;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}
+.ctrl{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:3px}
+.dpad button{background:rgba(255,255,255,.14);border-radius:12px;min-height:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad button:active,.dpad button.on{background:var(--y);color:var(--ink)}
+.dpad svg{width:22px;height:22px}
+.acts{display:grid;gap:8px}
+.acts .main{min-height:64px;font:22px "Black Han Sans",sans-serif}
+.acts .row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.acts .row button{background:rgba(255,255,255,.12);font-weight:900;font-size:13px;min-height:44px;padding:0 2px}
+</style>
+<section class="game hide" id="vGame">
+  <div class="hud"><canvas id="hudCv" width="88" height="88" aria-hidden="true"></canvas>
+    <div><div class="nm"><span class="rk" id="hRk">신입</span><span id="hName"></span><span id="hLv"></span></div><div class="xp"><i id="hXp"></i></div><div class="stats"><span class="hearts" id="hHp"></span><span id="hArea"></span></div></div>
+    <span class="pt" id="hPt">0P</span></div>
+  <div class="quest" id="quest"></div>
+  <div class="cvwrap"><canvas id="cv" aria-label="현장 지도. 방향키로 이동하고, 위험요인이나 사람에게 부딪히면 점검하거나 대화해요."></canvas><div class="toast" id="toast"></div></div>
+  <div class="ctrl">
+    <div class="dpad" id="dpad">
+      <span></span><button data-dir="0,-1" aria-label="위로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 6l7 10H5z"/></svg></button><span></span>
+      <button data-dir="-1,0" aria-label="왼쪽"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 12l10-7v14z"/></svg></button><span></span><button data-dir="1,0" aria-label="오른쪽"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 12L8 5v14z"/></svg></button>
+      <span></span><button data-dir="0,1" aria-label="아래로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 18l7-10H5z"/></svg></button><span></span>
+    </div>
+    <div class="acts"><button class="btn3d main" data-act="act">점검·대화</button>
+      <div class="row"><button data-act="map">현장 지도</button><button data-act="bag">가방</button><button data-act="rank">랭킹</button></div></div>
+  </div>
+</section>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(6,12,26,.7);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sheet{background:var(--cream);color:var(--ink);width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:50px;height:6px;border-radius:9px;background:#cfc6a6;margin:0 auto 10px}
+.sheet h2{font-size:26px;margin:2px 0 8px;text-align:center}
+.sheet p{margin:0 0 10px}
+.who{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.who .av{width:72px;height:72px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 3px var(--y)}
+.who .av img,.who .av canvas{width:100%;height:100%;object-fit:cover;display:block}
+.who .bub{background:#fff;border-radius:16px;padding:10px 12px;font-weight:700;font-size:15px;position:relative;border:2px solid #eee5c8}
+.who .bub b{display:block;font-size:13px;color:#8a6d00}
+.tag{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:900;font-size:13px;color:#fff;margin:0 4px 8px 0}
+.sit{background:#efe8d2;border-radius:14px;padding:12px;font-weight:900;font-size:16px;margin-bottom:10px}
+.opts{display:grid;gap:8px;margin-bottom:10px}
+.opt{background:#fff;border:2px solid #d8cfae;text-align:start;padding:10px 12px;font-weight:700;color:var(--ink);min-height:52px;line-height:1.35}
+.opt.right{background:var(--g);border-color:var(--g);color:#fff}.opt.wrong{background:var(--r);border-color:var(--r);color:#fff}
+.opt.off{opacity:.4;text-decoration:line-through}
+.box{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:15px}
+.box h4{margin:0 0 4px;font-size:14px}
+.box.do{border-left:5px solid var(--g)}
+.rew{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.rew span{background:var(--ink);color:var(--y);border-radius:99px;padding:4px 12px;font-weight:900}
+.act{display:grid;gap:8px}
+.list{display:grid;gap:8px;margin-bottom:10px}
+.item{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:8px 10px}
+.item svg{width:40px;height:40px}
+.item b{display:block;line-height:1.2}
+.item small{color:#5b5440;font-size:13px;display:block;line-height:1.3}
+.item button{padding:0 12px;font-size:14px;min-height:40px}
+.own{color:#0c7a6e;font-weight:900;font-size:14px}
+.area{background:#fff;border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;margin-bottom:8px;border:3px solid transparent}
+.area.cur{border-color:var(--y)}
+.area.lock{opacity:.6}
+.area .ic{width:52px;height:52px;border-radius:12px}
+.area b{display:block}
+.area small{display:block;color:#5b5440;font-size:13px;line-height:1.35}
+.area button{padding:0 12px;font-size:14px}
+.rrow{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.rrow.mine{background:#fff3c4;box-shadow:inset 0 0 0 2px var(--y)}
+.medal{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:15px "Black Han Sans",sans-serif;background:#e7e1cc}
+.m1{background:#f5c542}.m2{background:#cfd6df}.m3{background:#e2a46b}
+.rrow b{display:block;line-height:1.2}
+.rrow small{color:#5b5440;font-size:12.5px}
+.rrow .sc{font:20px "Black Han Sans",sans-serif}
+.note{font-size:13px;color:#5b5440;text-align:center;margin:6px 0 10px}
+.prom{text-align:center}
+.prom canvas{width:140px;height:140px;margin:4px auto;display:block}
+.prom .from{font-weight:900;color:#5b5440}
+.prom .to{font:34px "Black Han Sans",sans-serif;color:#b45309;margin:4px 0}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script src="paho-mqtt.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const IMG=k=>`img/nayongi-${k}.jpg`;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+{const L=$('logoImg');L.addEventListener('error',()=>L.remove())}
+
+/* ================= 게임 데이터 ================= */
+const LAYOUT_A=[
+"############",
+"#X..:..#..h#",
+"#...:..#...#",
+"#.h.:...n..#",
+"#...:..###.#",
+"#n..:..#.h.#",
+"#...:......#",
+"##.#:###.###",
+"#h..:......#",
+"#...:.h..n.#",
+"#.###:.###.#",
+"#...h:.....#",
+"#.O.:..h.B.#",
+"#...:......#",
+"#..P:...h..#",
+"############"];
+const LAYOUT_B=[
+"############",
+"#..h..#..n.#",
+"#.##..#.##.#",
+"#.#h..:..#.#",
+"#.#...:..h.#",
+"#n....:....#",
+"####.#:#.###",
+"#...h.:....#",
+"#.###.:.##.#",
+"#..n..:..h.#",
+"#.##.#:#.#.#",
+"#h...#:#...#",
+"#.B..:::.h.#",
+"#....:.:...#",
+"#X.O.:P:.h.#",
+"############"];
+const mirror=L=>L.map(r=>[...r].reverse().join(''));
+/* 위험요인: k 그림, t 이름, s 상황, o 선택지(0번이 정답), e 해설, ref 사례 */
+const AREAS=[
+{name:'토목 현장',sub:'굴착·흙막이·장비',lv:1,item:null,map:LAYOUT_A,pal:{floor:'#b98f5e',floor2:'#ad8453',path:'#dcc38e',wall:'#6b4a2b',wall2:'#5a3d22',acc:'#e0a95a'},
+ hz:[
+ {k:'hole',t:'덮개 없는 집수정',s:'굴착 바닥의 집수정 위 덮개가 치워져 있어요. 근처로 작업자들이 오가요.',o:['견고한 덮개를 고정하고 주변을 통제한다','표지판만 세워 둔다','바닥에 테이프로 표시만 한다'],e:'개구부는 견고한 덮개를 고정하거나 안전난간을 설치해야 해요. 표지만으로는 추락을 막을 수 없어요.'},
+ {k:'vehicle',t:'굴착기 작업반경 안 작업자',s:'굴착기가 선회하며 상차 중인데, 살수 작업자가 작업반경 안으로 들어갔어요.',o:['장비를 멈추고 작업자를 반경 밖으로, 신호수 배치','작업자에게 조심하라고만 말한다','운전원이 알아서 피하길 기다린다'],e:'타 현장에서 똑같은 상황으로 버킷에 부딪혀 사망한 사례가 있어요(LL 타사-08). 장비 작업반경은 출입 통제가 원칙이에요.'},
+ {k:'slope',t:'흙막이 없는 굴착면 아래 작업',s:'비 온 다음 날, 흙막이 없이 가파르게 깎인 사면 바로 아래에서 거푸집 준비를 하고 있어요.',o:['작업 중지, 흙막이·안전한 기울기 확보 후 재개','빨리 끝내고 나오게 한다','삽을 하나 더 준다'],e:'사면 붕괴로 매몰된 중대재해 사례가 있어요(LL 타사-16). 지반이 약하면 흙막이 지보공을 먼저 설치해요.'},
+ {k:'dump',t:'기운 바닥에서 덤프 하역',s:'젖은 토사를 실은 덤프트럭이 옆으로 기운 바닥에서 적재함을 올리려 해요.',o:['평탄하고 단단한 곳으로 옮겨 하역한다','적재함을 끝까지 빠르게 올린다','운전원 판단에 맡긴다'],e:'우리 현장에서 3~4도 기운 바닥에서 덤프가 넘어진 사례가 있어요(LL 토목-09).'},
+ {k:'pile',t:'항타기 주변 근접 대기',s:'항타기가 스크류를 빼내는 중인데, 작업자가 바로 옆에서 지켜보고 있어요.',o:['10m 밖 방호선반 대기소로 이동시킨다','안전모만 쓰면 괜찮다','더 가까이서 지켜보게 한다'],e:'스크류에서 떨어진 돌이 튀어 10m 떨어진 작업자가 맞은 사례가 있어요(LL 토목-03).'},
+ {k:'mud',t:'진흙 범벅 이동 통로',s:'휴게실로 가는 통로에 진흙이 두껍게 쌓여 미끄러워요.',o:['진흙을 제거하고 안전한 우회로를 안내한다','뛰어서 빨리 지나가게 한다','장화만 신으면 된다고 한다'],e:'진흙을 밟고 넘어져 손가락을 다친 사례가 있어요(LL 토목-01). 통로 정리가 먼저예요.'},
+ {k:'heavy',t:'H빔 혼자 하역',s:'작업자가 1톤 트럭에서 40kg짜리 H빔을 혼자 들어 내리려 해요.',o:['장비를 쓰거나 인원을 보강해 함께 든다','허리에 힘 주고 혼자 든다','트럭에서 던져 내린다'],e:'무리한 인력 하역으로 어깨를 다친 사례가 있어요(LL 토목-08). 중량물 취급 기준을 지켜요.'},
+ {k:'manhole',t:'맨홀 진입 준비',s:'관로 점검을 위해 작업자가 맨홀 안으로 바로 내려가려 해요.',o:['산소·가스 측정, 환기, 감시인 배치 후 진입','잠깐이니 바로 들어간다','숨 참고 빨리 다녀온다'],e:'맨홀 속에서 2명이 숨진 타 현장 사례가 있어요(LL 타사-05). 적정공기는 산소 18% 이상 23.5% 미만이에요.'}],
+ npc:[{n:'굴착기 운전원',v:'#f97316',l:'장비 돌 때는 신호수 없이 절대 안 움직여요. 사각지대가 생각보다 넓거든요!'},{n:'토목 반장',v:'#2f7cf6',l:'비 온 다음 날은 지반이 약해요. 사면이랑 통로 상태부터 확인합시다.'},{n:'신규 작업자',v:'#a3e635',l:'오늘 처음 왔어요! TBM에서 들은 위험요인, 잘 기억할게요.'}]},
+{name:'골조 현장',sub:'철근·거푸집·양중',lv:4,item:'harness',map:LAYOUT_B,pal:{floor:'#9aa3ad',floor2:'#8f98a2',path:'#c9d1d9',wall:'#4b5563',wall2:'#374151',acc:'#f97316'},
+ hz:[
+ {k:'fall',t:'안전대 없는 철골 위 작업',s:'작업자가 안전대를 걸지 않고 높이 5m 철골 보 위를 걷고 있어요.',o:['작업 중지, 안전대 체결·작업발판 확보 후 재개','조심해서 빨리 끝내라고 한다','아래에 박스를 깔아 둔다'],e:'높이 2m 이상 추락 위험 장소는 작업발판·안전난간·안전대 등 추락 방지 조치가 필요해요.'},
+ {k:'load',t:'인양물 아래 통행',s:'타워크레인이 철근 다발을 올리는 중인데, 작업자들이 그 아래를 지나가요.',o:['출입통제선 설치, 신호수 안내로 우회시킨다','빨리 지나가게 한다','인양 속도를 높인다'],e:'인양물 아래는 출입 금지예요. 줄걸이가 풀리면 순식간에 떨어져요.'},
+ {k:'rope',t:'손상된 와이어로프',s:'줄걸이용 와이어로프 소선이 여러 가닥 끊어진 채로 인양을 준비하고 있어요.',o:['즉시 사용 중지하고 교체한다','이번만 쓰고 교체한다','무게를 줄여서 쓴다'],e:'손상된 줄걸이는 하중이 걸리면 갑자기 끊어질 수 있어요.'},
+ {k:'rebar',t:'보호캡 없는 철근 돌출',s:'바닥에서 철근 끝이 튀어나와 있는데 보호캡도 표시도 없어요.',o:['보호캡 설치, 형광 표시로 눈에 띄게 한다','밟지 말라고 말로만 주의','그대로 둔다'],e:'철근 끝에 걸려 넘어진 사례가 반복됐어요(LL 건축-15). 돌출부는 보양하고 표시해요.'},
+ {k:'forklift',t:'지게차 포크 앞 신호수',s:'신호수가 지게차 포크 바로 앞 1.5m에서 "내려" 신호를 하고 있어요.',o:['운전원 시야 안, 작업반경 밖에서 수신호하게 한다','더 가까이서 크게 신호하게 한다','신호 없이 작업하게 한다'],e:'지게차가 전진하며 신호수 발이 끼인 우리 현장 사례예요(LL 건축-17).'},
+ {k:'hole',t:'슬래브 개구부 덮개 미고정',s:'슬래브 개구부에 합판만 올려 두었고 고정도 표시도 없어요.',o:['덮개를 고정하고 표시, 필요하면 안전난간 설치','합판을 한 장 더 올린다','주변에 콘 하나 둔다'],e:'덮개는 밀리거나 들리지 않게 고정하고 "개구부" 표시를 해요.'},
+ {k:'wind',t:'강풍 속 크레인 운전',s:'순간풍속이 초당 20m를 넘었는데 타워크레인이 계속 양중하고 있어요.',o:['운전을 중지하고 인양물을 내려놓는다','조심해서 계속한다','속도만 줄인다'],e:'안전보건규칙은 순간풍속 초당 20m 초과 시 타워크레인 운전작업을 중지하도록 정하고 있어요.'},
+ {k:'tool',t:'튕기는 함마드릴',s:'PC기둥 천공 중 함마드릴이 계속 튕기는데, 결속도 보안면도 없이 혼자 작업해요.',o:['드릴 결속, 2인 1조, 보안면 착용','혼자 더 세게 누른다','장갑만 끼면 된다'],e:'드릴이 튕겨 치아를 다친 사례가 두 번 있었어요(LL 건축-35, 38).'}],
+ npc:[{n:'철근 반장',v:'#f97316',l:'철근 정리 끝나면 보호캡부터! 넘어짐 사고가 제일 많아요.'},{n:'타워크레인 신호수',v:'#facc15',l:'바람이 세지면 무전으로 바로 알려 주세요. 멈추는 게 안전이에요.'},{n:'형틀목공',v:'#a855f7',l:'안전대 고리는 허리보다 높은 곳에 걸면 되죠? 오늘도 체결!'}]},
+{name:'마감 현장',sub:'고소작업대·화기·석고',lv:8,item:null,map:mirror(LAYOUT_A),pal:{floor:'#d8d2c4',floor2:'#cdc6b6',path:'#ece6d6',wall:'#8d8a83',wall2:'#77746d',acc:'#60a5fa'},
+ hz:[
+ {k:'fall',t:'고소작업대 난간 밖으로 몸 내밀기',s:'T/L 위 작업자가 바람에 날리는 호스를 잡으려고 난간 밖으로 몸을 내밀어요.',o:['난간 안으로 돌아오게 하고 장비 위치를 다시 잡는다','손만 뻗으면 괜찮다고 한다','동료가 허리를 잡아 주게 한다'],e:'똑같이 몸을 내밀다 추락한 타 현장 중대재해가 있어요(LL 타사-17).'},
+ {k:'tl',t:'T/L에서 뛰어내리기',s:'작업을 마친 작업자가 고소작업대에서 바닥으로 뛰어내리려 해요.',o:['3점 지지를 유지하며 천천히 내려오게 한다','낮으니 뛰어내려도 된다','자재를 들고 내려오게 한다'],e:'T/L 승하차 중 발목을 다치는 사고가 반복됐어요(LL 전기-09, 10).'},
+ {k:'fire',t:'용접 옆 가연물',s:'용접 불티가 튀는 바로 옆에 박스와 보양재가 쌓여 있고 화재감시자도 없어요.',o:['가연물 제거·방화포, 화재감시자와 소화기 배치','빨리 끝낸다','물을 조금 뿌려 둔다'],e:'화재 위험 장소의 화기작업에는 화재감시자를 배치하고 소화기를 갖춰요.'},
+ {k:'gypsum',t:'석고보드로 덮인 단부',s:'천장 작업을 마친 작업자가 석고보드로 덮인 구간을 지름길로 걸어가려 해요.',o:['지정 통로로만 이동, 통제구간 출입 금지','조심히 밟고 지나가게 한다','지름길이니 이용하게 한다'],e:'석고보드가 깨지며 7.3m 아래로 추락한 타 현장 중대재해예요(LL 타사-03).'},
+ {k:'grinder',t:'보안경 없는 그라인더 작업',s:'작업자가 보안경 없이 그라인더로 철물을 연마하고 있어요.',o:['보안경·방진마스크 착용 후 작업','잠깐이니 괜찮다고 한다','눈을 가늘게 뜨고 하게 한다'],e:'그라인딩은 파편과 분진이 많아요. 눈과 호흡기 보호가 필수예요.'},
+ {k:'cable',t:'케이블 타이를 가위로 당겨 자르기',s:'이미지 휀스 해체 중, 케이블 타이를 가위로 당겨 자르고 있어요. 보안경은 없어요.',o:['전용 니퍼를 쓰고 보안경을 착용한다','가위로 계속 당겨 자른다','손으로 잡아 끊는다'],e:'튕긴 케이블 타이가 눈에 맞은 사례가 두 건 있어요(LL 설비-09, 건축-51).'},
+ {k:'stair',t:'휴대폰 보며 계단 이동',s:'작업자가 휴대폰을 보면서 가설 계단을 내려가요. 핸드레일은 잡지 않았어요.',o:['핸드레일을 잡고 전방을 보며 이동하게 한다','빨리 뛰어 내려가게 한다','괜찮다고 그냥 둔다'],e:'마지막 계단을 몰라 발목을 접질린 사례가 여러 공종에서 반복됐어요(LL 건축-11).'},
+ {k:'back',t:'자재 들고 뒷걸음질',s:'두 작업자가 긴 자재를 들고 한 명이 뒷걸음질로 이동하고 있어요.',o:['자재를 내려놓고 몸을 돌려 진행 방향을 보고 이동','뒤로 천천히 가게 한다','혼자 들고 가게 한다'],e:'뒷걸음질로 넘어진 사고가 반복됐어요(LL 건축-50).'}],
+ npc:[{n:'T/L 운전원',v:'#60a5fa',l:'과상승방지 장치 점검하고 올라가요. 난간 밖으로는 몸 안 내밀기!'},{n:'용접공',v:'#f97316',l:'불티가 생각보다 멀리 튀어요. 방화포랑 소화기 꼭 챙길게요.'},{n:'수장공',v:'#ec4899',l:'석고보드 덮인 곳은 밟으면 안 되는 거 알죠? 지정 통로로 다녀요.'}]},
+{name:'FAB·CUB 설비',sub:'LOTO·밀폐공간·화학물질',lv:12,item:'gas',map:mirror(LAYOUT_B),pal:{floor:'#dfe7ee',floor2:'#d3dde6',path:'#bcd3e6',wall:'#3f5d7a',wall2:'#2f4a63',acc:'#22d3ee'},
+ hz:[
+ {k:'elec',t:'전원 차단 없이 분전반 정비',s:'작업자가 전원을 끄지 않은 채 분전반 커버를 열고 정비를 시작하려 해요.',o:['전원 차단·잠금·표지(LOTO) 후 검전하고 작업','절연장갑만 끼고 작업','빨리 끝내게 한다'],e:'정비 전에는 전원을 끊고 잠금장치와 표지를 달아 다른 사람이 전원을 못 넣게 해요.'},
+ {k:'lock',t:'남이 건 LOTO 자물쇠',s:'작업이 급하다며 다른 사람이 걸어 둔 LOTO 자물쇠를 풀려고 해요.',o:['건 사람·관리감독자에게 확인 후 해제','급하면 풀어도 된다','자물쇠를 잘라 버린다'],e:'잠금장치는 건 사람이 직접 푸는 것이 원칙이에요. 정비 중인 사람이 다칠 수 있어요.'},
+ {k:'tank',t:'측정 없이 탱크 진입',s:'작업자가 가스 측정 없이 탱크 내부로 수직사다리를 타고 들어가려 해요.',o:['측정·환기·감시인·송기마스크를 갖추고 진입','방진마스크 쓰고 들어간다','빨리 들어갔다 나온다'],e:'측정 없이 탱크에 들어갔다 질식한 타 현장 중대재해예요(LL 타사-14). 방진마스크는 산소결핍에 소용없어요.'},
+ {k:'chem',t:'MSDS 확인 없는 화학물질 취급',s:'처음 보는 화학물질 드럼을 MSDS도 보지 않고 맨손으로 옮기려 해요.',o:['MSDS를 확인하고 맞는 보호구를 착용한다','냄새로 위험한지 판단한다','장갑 없이 빨리 옮긴다'],e:'MSDS에는 유해성, 보호구, 응급조치, 누출 대처 방법이 들어 있어요.'},
+ {k:'mixer',t:'회전 믹싱기 옆 목장갑',s:'목장갑을 낀 채 회전하는 믹싱기 폴대 가까이 손을 대고 있어요.',o:['방호가드 설치, 회전 중에는 손 금지','장갑을 두 겹 끼게 한다','천천히 돌리게 한다'],e:'믹싱기 폴대에 장갑 낀 손가락이 말린 사례예요(LL 건축-33).'},
+ {k:'tool',t:'밴드쏘 날 잡고 운반',s:'충전식 밴드쏘의 날 부분을 손으로 잡은 채 옮기고 있어요.',o:['트리거를 잠그고 손잡이로 운반한다','날을 잡고 빨리 옮긴다','전원을 켠 채 옮긴다'],e:'자상방지장갑을 끼고도 날에 베인 사례예요(LL 전기-13).'},
+ {k:'heat',t:'폭염 속 어지러운 작업자',s:'한여름 오후, 작업자가 어지럽다며 비틀거려요.',o:['그늘에서 쉬게 하고 물을 마시게, 관리자에게 보고','조금만 참으라고 한다','커피를 사 준다'],e:'휴게 중 현기증으로 넘어진 사례예요(LL 설비-32). 물·그늘·휴식이 기본이에요.'},
+ {k:'rescue',t:'쓰러진 동료 구하러 뛰어들기',s:'탱크 안에서 동료가 쓰러지자 다른 작업자가 바로 뛰어들려 해요.',o:['진입을 막고 구조 요청, 호흡보호구 착용자만 구조','같이 뛰어들어 끌어낸다','위에서 물을 뿌려 깨운다'],e:'밀폐공간 사고는 구하러 들어간 사람까지 쓰러지는 경우가 많아요.'}],
+ npc:[{n:'설비 반장',v:'#22d3ee',l:'자물쇠는 건 사람만 푼다! LOTO 박스 확인하고 들어가요.'},{n:'배관공',v:'#a855f7',l:'탱크 들어갈 땐 측정기, 송기마스크, 감시인. 세 개 다 있어야 해요.'},{n:'전기 기사',v:'#facc15',l:'차단기 내렸어도 검전기로 한 번 더 확인하는 습관!'}]}
+];
+const RANKS=[[1,'신입 안전관리자'],[5,'선임 안전관리자'],[10,'책임 안전관리자'],[15,'안전보건팀장']];
+const rankOf=lv=>RANKS.filter(r=>lv>=r[0]).pop()[1];
+const rankShort=lv=>rankOf(lv).replace(' 안전관리자','');
+const need=lv=>40+lv*25;
+const SHOP=[
+{id:'helmet',t:'튼튼한 안전모',d:'최대 집중력 +2',p:80,type:'equip'},
+{id:'harness',t:'안전대(그네식)',d:'골조 현장 출입에 필요',p:120,type:'equip'},
+{id:'gas',t:'가스측정기',d:'FAB·CUB 설비 출입에 필요',p:200,type:'equip'},
+{id:'boots',t:'안전화',d:'위험요인 조치 보상 +2P',p:60,type:'equip'},
+{id:'check',t:'점검 체크리스트',d:'점검할 때 틀린 보기 1개 지우기 (소모품)',p:25,type:'use'},
+{id:'drink',t:'이온음료',d:'집중력 2 회복 (소모품)',p:20,type:'use'}
+];
+const ICONS={
+helmet:'<path d="M6 26a14 14 0 0 1 28 0z" fill="#fff" stroke="#333" stroke-width="2"/><rect x="3" y="26" width="34" height="5" rx="2.5" fill="#fff" stroke="#333" stroke-width="2"/><path d="M20 12v14" stroke="#ccc" stroke-width="2"/>',
+harness:'<path d="M12 4l16 32M28 4L12 36M9 21h22" stroke="#2f7cf6" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3.5" fill="#ffc915" stroke="#333"/>',
+gas:'<rect x="11" y="4" width="18" height="32" rx="4" fill="#ffc915" stroke="#333" stroke-width="2"/><rect x="14" y="8" width="12" height="9" rx="1" fill="#1f2937"/><circle cx="20" cy="27" r="3" fill="#333"/>',
+boots:'<path d="M9 6h11v17l12 4a3 3 0 0 1 2 3v5H7V8z" fill="#8a5a2b" stroke="#333" stroke-width="2" stroke-linejoin="round"/>',
+check:'<rect x="8" y="5" width="24" height="31" rx="3" fill="#c08a4b" stroke="#333" stroke-width="2"/><rect x="11" y="9" width="18" height="24" fill="#fff"/><path d="M13 15l2 2 4-4M13 23l2 2 4-4" stroke="#16a34a" stroke-width="2" fill="none"/><path d="M21 16h6M21 24h6" stroke="#999" stroke-width="2"/>',
+drink:'<path d="M14 8h12l-1 28H15z" fill="#38bdf8" stroke="#333" stroke-width="2"/><rect x="15" y="4" width="10" height="5" rx="1" fill="#fff" stroke="#333" stroke-width="2"/><path d="M15 18h10" stroke="#fff" stroke-width="3"/>'
+};
+const ico=k=>`<svg viewBox="0 0 40 40">${ICONS[k]}</svg>`;
+
+/* ================= 저장 ================= */
+const KEY='skep-rpg-v1';
+let G=null;
+function fresh(name){return {v:1,id:'p'+Math.random().toString(36).slice(2,12),name,lv:1,exp:0,total:0,pts:40,focus:5,items:{},cons:{check:2,drink:1},area:0,pos:null,cleared:[false,false,false,false],fixed:{},talked:{},day:{},boss:{},fixes:0,right:0,wrong:0,intro:false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function load(){try{const g=JSON.parse(localStorage.getItem(KEY)||'null');if(g&&g.v===1&&g.name)return g}catch(e){}return null}
+const maxFocus=()=>5+(G.items.helmet?2:0);
+
+/* ================= 맵 ================= */
+let M=null; // 현재 맵 {a,w,h,grid,objs,start}
+function buildMap(a){
+  const A=AREAS[a],L=A.map,objs=[];let start=null,hi=0,ni=0;
+  const grid=L.map((row,y)=>[...row].map((ch,x)=>{
+    if(ch==='P'){start={x,y};return '.'}
+    if(ch==='h'){objs.push({t:'h',i:hi++,x,y});return 'o'}
+    if(ch==='n'){objs.push({t:'n',i:ni++,x,y});return 'o'}
+    if(ch==='O'||ch==='B'||ch==='X'){objs.push({t:ch,x,y});return 'o'}
+    return ch;
+  }));
+  return {a,w:L[0].length,h:L.length,grid,objs,start};
+}
+const objAt=(x,y)=>M.objs.find(o=>o.x===x&&o.y===y);
+const walk=(x,y)=>x>=0&&y>=0&&x<M.w&&y<M.h&&(M.grid[y][x]==='.'||M.grid[y][x]===':');
+function fixedArr(a){if(!G.fixed[a])G.fixed[a]=Array(8).fill(false);return G.fixed[a]}
+function talkedArr(a){if(!G.talked[a])G.talked[a]=Array(3).fill(false);return G.talked[a]}
+function enterArea(a,pos){
+  G.area=a;M=buildMap(a);
+  const P=pos&&walk(pos.x,pos.y)?pos:M.start;
+  pl.x=pl.fx=P.x;pl.y=pl.fy=P.y;trail=[{x:P.x,y:P.y}];pathQ=[];
+  if(G.cleared[a]&&G.day[a]!==today()){G.fixed[a]=Array(8).fill(false);G.day[a]=today();setTimeout(()=>toast('새 날이에요! 오늘의 순찰을 시작해요'),400)}
+  if(!G.day[a])G.day[a]=today();
+  G.pos={x:P.x,y:P.y};save();hud();
+}
+
+/* ================= 그리기 ================= */
+const cv=$('cv'),cx=cv.getContext('2d');
+let T=40,VW=9,VH=11,DPR=Math.min(2,window.devicePixelRatio||1);
+const pl={x:0,y:0,fx:0,fy:0,dir:[0,1],mv:null};
+let trail=[],pathQ=[],cam={x:0,y:0};
+const tok=new Image();tok.src=IMG('token');
+function resize(){
+  const w=cv.parentElement.clientWidth;T=Math.floor(w/VW);
+  const avail=window.innerHeight-cv.getBoundingClientRect().top-176;
+  VH=Math.max(7,Math.min(11,Math.floor(avail/T)));
+  cv.width=w*DPR;cv.height=T*VH*DPR;cv.style.height=T*VH+'px';
+}
+function drawWorker(c,x,y,s,o={}){ // x,y = 타일 왼쪽 위, s = 크기
+  const cx_=x+s/2,b=y+s*.92,sc=s/40;
+  c.save();c.translate(cx_,b);c.scale(sc,sc);
+  c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(0,0,11,3.5,0,0,7);c.fill();
+  c.fillStyle='#334155';c.fillRect(-6,-14,5,14);c.fillRect(1,-14,5,14);
+  c.fillStyle=o.vest||'#a3e635';c.beginPath();c.roundRect(-9,-29,18,17,4);c.fill();
+  c.fillStyle='rgba(255,255,255,.85)';c.fillRect(-9,-21,18,2.5);
+  if(o.arm){c.fillStyle='#e5484d';c.fillRect(-12,-27,4,6)}
+  c.fillStyle='#f2c9a0';c.fillRect(-12,-27,3,11);c.fillRect(9,-27,3,11);
+  c.beginPath();c.arc(0,-34,6.5,0,7);c.fill();
+  c.fillStyle='#1f2937';c.fillRect(-3,-35,1.8,1.8);c.fillRect(1.4,-35,1.8,1.8);
+  c.fillStyle=o.helmet||'#fff';c.beginPath();c.arc(0,-37,8,Math.PI,0);c.fill();c.fillRect(-9.5,-38,19,2.6);
+  if(o.stripe){c.fillStyle=o.stripe;c.fillRect(-1,-44.5,2,7)}
+  c.restore();
+}
+function bubble(c,x,y,txt,col){c.fillStyle=col;c.beginPath();c.arc(x,y,T*.2,0,7);c.fill();c.fillStyle=col==='#ffc915'?'#13203a':'#fff';c.font=`900 ${T*.26}px "Noto Sans KR",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y+1)}
+function drawHazard(c,h,x,y,s,fixed,t){
+  const k=h.k,m=s/2;c.save();c.translate(x,y);
+  const R=(a,b,w,hh,col)=>{c.fillStyle=col;c.fillRect(a*s,b*s,w*s,hh*s)};
+  if(k==='hole'||k==='manhole'){c.fillStyle='#0f172a';c.beginPath();c.ellipse(m,m*1.1,s*.38,s*.26,0,0,7);c.fill();if(fixed){c.fillStyle='#ffc915';c.beginPath();c.ellipse(m,m*1.05,s*.4,s*.28,0,0,7);c.fill();c.strokeStyle='#7a5d00';c.lineWidth=2;c.stroke()}}
+  else if(k==='vehicle'){R(.12,.4,.6,.35,'#f59e0b');R(.2,.25,.3,.2,'#fbbf24');R(.1,.72,.7,.12,'#1f2937');c.strokeStyle='#d97706';c.lineWidth=s*.08;c.beginPath();c.moveTo(s*.7,s*.5);c.lineTo(s*.9,s*.2);c.lineTo(s*.95,s*.45);c.stroke()}
+  else if(k==='dump'){R(.08,.35,.55,.32,'#eab308');R(.62,.45,.28,.22,'#facc15');R(.1,.7,.8,.1,'#1f2937');R(.1,.25,.5,.12,'#7c5a35')}
+  else if(k==='pile'){R(.42,.05,.14,.75,'#ef4444');R(.25,.72,.5,.18,'#374151');c.fillStyle='#7c5a35';c.beginPath();c.arc(s*.75,s*.55,s*.07,0,7);c.fill()}
+  else if(k==='slope'){c.fillStyle='#7c5a35';c.beginPath();c.moveTo(0,s*.9);c.lineTo(s,s*.1);c.lineTo(s,s*.9);c.fill();if(!fixed){c.fillStyle='#a0703f';c.beginPath();c.arc(s*.4,s*.6,s*.06,0,7);c.arc(s*.55,s*.7,s*.05,0,7);c.fill()}else{c.strokeStyle='#2f7cf6';c.lineWidth=3;for(let i=0;i<3;i++){c.beginPath();c.moveTo(s*(.3+i*.2),s*.9);c.lineTo(s*(.3+i*.2),s*(.75-i*.18));c.stroke()}}}
+  else if(k==='mud'){c.fillStyle=fixed?'#dcc38e':'#5b3a1e';c.beginPath();c.ellipse(m,m*1.2,s*.42,s*.22,0,0,7);c.fill()}
+  else if(k==='heavy'||k==='back'){R(.1,.55,.8,.12,'#64748b');R(.1,.68,.8,.08,'#475569')}
+  else if(k==='load'||k==='wind'){c.strokeStyle='#334155';c.lineWidth=2;c.beginPath();c.moveTo(m,0);c.lineTo(m,s*.3);c.stroke();R(.15,.3,.7,.16,'#b45309')}
+  else if(k==='rope'){c.strokeStyle='#94a3b8';c.lineWidth=s*.07;c.beginPath();c.arc(m,m,s*.28,0,5.5);c.stroke();if(!fixed){c.strokeStyle='#ef4444';c.lineWidth=2;c.beginPath();c.moveTo(s*.7,s*.25);c.lineTo(s*.85,s*.12);c.stroke()}}
+  else if(k==='rebar'){c.strokeStyle='#b45309';c.lineWidth=s*.06;for(let i=0;i<3;i++){c.beginPath();c.moveTo(s*(.25+i*.25),s*.9);c.lineTo(s*(.25+i*.25),s*.45);c.stroke();if(fixed){c.fillStyle='#f97316';c.beginPath();c.arc(s*(.25+i*.25),s*.43,s*.07,0,7);c.fill()}}}
+  else if(k==='forklift'){R(.1,.4,.5,.38,'#f59e0b');R(.6,.2,.06,.6,'#374151');R(.62,.7,.3,.05,'#374151');R(.1,.78,.5,.08,'#1f2937')}
+  else if(k==='fire'){R(.55,.45,.35,.4,'#c69c6d');c.fillStyle=fixed?'#e5e7eb':'#ff8a00';if(!fixed)for(let i=0;i<5;i++){c.beginPath();c.arc(s*(.25+Math.sin(t/120+i)*.1),s*(.5+i*.06),s*.04,0,7);c.fill()}else{R(.1,.4,.13,.4,'#dc2626')}}
+  else if(k==='gypsum'){R(.05,.5,.9,.3,'#f1ede4');c.strokeStyle='#9ca3af';c.lineWidth=1;c.strokeRect(s*.05,s*.5,s*.9,s*.3);if(!fixed){c.strokeStyle='#ef4444';c.beginPath();c.moveTo(s*.3,s*.5);c.lineTo(s*.45,s*.65);c.lineTo(s*.4,s*.8);c.stroke()}}
+  else if(k==='tl'){R(.15,.75,.7,.12,'#1f2937');R(.2,.3,.6,.08,'#f59e0b');c.strokeStyle='#f59e0b';c.lineWidth=2;c.beginPath();c.moveTo(s*.25,s*.75);c.lineTo(s*.75,s*.38);c.moveTo(s*.75,s*.75);c.lineTo(s*.25,s*.38);c.stroke()}
+  else if(k==='elec'||k==='lock'){R(.2,.15,.6,.7,'#94a3b8');R(.27,.22,.46,.56,'#e2e8f0');c.fillStyle=k==='lock'?'#ef4444':'#facc15';c.beginPath();c.moveTo(s*.55,s*.3);c.lineTo(s*.4,s*.52);c.lineTo(s*.52,s*.52);c.lineTo(s*.45,s*.72);c.lineTo(s*.62,s*.45);c.lineTo(s*.5,s*.45);c.fill()}
+  else if(k==='tank'||k==='rescue'){c.fillStyle='#64748b';c.beginPath();c.ellipse(m,m*1.1,s*.4,s*.32,0,0,7);c.fill();c.fillStyle='#1f2937';c.beginPath();c.ellipse(m,m*.95,s*.16,s*.1,0,0,7);c.fill()}
+  else if(k==='chem'){R(.25,.25,.5,.6,'#16a34a');R(.25,.35,.5,.05,'#14532d');R(.25,.7,.5,.05,'#14532d');c.fillStyle='#facc15';c.beginPath();c.moveTo(m,s*.45);c.lineTo(s*.6,s*.62);c.lineTo(s*.4,s*.62);c.fill()}
+  else if(k==='mixer'){R(.3,.5,.4,.35,'#94a3b8');c.strokeStyle='#334155';c.lineWidth=3;c.beginPath();c.moveTo(m,s*.15);c.lineTo(m,s*.55);c.stroke();if(fixed){c.strokeStyle='#22d3ee';c.lineWidth=2;c.strokeRect(s*.2,s*.12,s*.6,s*.45)}}
+  else if(k==='tool'||k==='grinder'||k==='cable'){R(.2,.5,.5,.15,'#f97316');R(.6,.42,.22,.3,'#374151')}
+  else if(k==='stair'){c.fillStyle='#9ca3af';for(let i=0;i<4;i++)c.fillRect(s*(.1+i*.2),s*(.8-i*.18),s*.2,s*(.1+i*.18))}
+  else if(k==='heat'){c.fillStyle='#f59e0b';c.beginPath();c.arc(s*.75,s*.2,s*.12,0,7);c.fill()}
+  else if(k==='fall'){R(.05,.45,.9,.08,'#6b7280');R(.1,.53,.05,.4,'#6b7280');R(.85,.53,.05,.4,'#6b7280')}
+  const person=['vehicle','slope','pile','heavy','back','load','fall','forklift','fire','gypsum','tl','elec','lock','tank','chem','mixer','tool','grinder','cable','stair','heat','rescue','manhole','wind','rope','mud','dump'].includes(k);
+  if(person&&!fixed){const pos={fall:[.15,-.25],tl:[.25,-.15],load:[.3,.05],wind:[.3,.05]}[k]||[.05,.05];drawWorker(c,s*pos[0]-s*.1,s*pos[1]-s*.05,s*.8,{vest:'#fb923c',helmet:k==='grinder'?'#fff':'#fde68a'})}
+  if(!fixed){const p=1+Math.sin(t/220)*.12;c.strokeStyle='rgba(229,72,77,.9)';c.lineWidth=3;c.beginPath();c.arc(m,m,s*.48*p,0,7);c.stroke();bubble(c,s*.82,s*.14,'!','#e5484d')}
+  else{c.fillStyle='rgba(24,165,150,.95)';c.beginPath();c.arc(s*.82,s*.16,s*.17,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(s*.74,s*.16);c.lineTo(s*.8,s*.22);c.lineTo(s*.91,s*.1);c.stroke()}
+  c.restore();
+}
+function drawTile(c,ch,x,y,s,pal,gx,gy){
+  if(ch==='#'){c.fillStyle=pal.wall;c.fillRect(x,y,s,s);c.fillStyle=pal.wall2;c.fillRect(x,y+s*.7,s,s*.3);c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;c.strokeRect(x+.5,y+.5,s-1,s-1);
+    if((gx+gy)%3===0){c.fillStyle=pal.acc;c.fillRect(x+s*.15,y+s*.2,s*.7,s*.08)}return}
+  c.fillStyle=ch===':'?pal.path:((gx+gy)%2?pal.floor:pal.floor2);c.fillRect(x,y,s,s);
+  if(ch===':'){c.fillStyle='rgba(22,163,74,.35)';c.fillRect(x,y,s*.08,s);c.fillRect(x+s*.92,y,s*.08,s)}
+}
+function drawObj(c,o,x,y,s,t){
+  if(o.t==='h'){const h=AREAS[M.a].hz[o.i];drawHazard(c,h,x,y,s,fixedArr(M.a)[o.i],t)}
+  else if(o.t==='n'){const n=AREAS[M.a].npc[o.i];drawWorker(c,x,y+Math.sin(t/400+o.i)*1.5,s,{vest:n.v,helmet:'#fde68a'});bubble(c,x+s*.82,y+s*.12,talkedArr(M.a)[o.i]?'…':'!',talkedArr(M.a)[o.i]?'#64748b':'#ffc915')}
+  else if(o.t==='O'){c.fillStyle='#2f7cf6';c.fillRect(x+s*.05,y+s*.2,s*.9,s*.7);c.fillStyle='#1e40af';c.fillRect(x+s*.05,y+s*.2,s*.9,s*.12);c.fillStyle='#bfdbfe';c.fillRect(x+s*.15,y+s*.42,s*.25,s*.2);c.fillStyle='#fff';c.fillRect(x+s*.55,y+s*.45,s*.25,s*.45);c.fillStyle='#fff';c.font=`900 ${s*.2}px "Noto Sans KR"`;c.textAlign='center';c.fillText('사무소',x+s/2,y+s*.16)}
+  else if(o.t==='B'){c.fillStyle='#8b5e34';c.fillRect(x+s*.05,y+s*.55,s*.9,s*.15);drawWorker(c,x,y-s*.08,s,{vest:'#ef4444',helmet:'#fff',stripe:'#ef4444'});bubble(c,x+s*.82,y+s*.12,G.cleared[M.a]?'✓':'★',G.cleared[M.a]?'#18a596':'#ffc915')}
+  else if(o.t==='X'){c.fillStyle='#374151';c.fillRect(x+s*.44,y+s*.3,s*.12,s*.62);c.fillStyle='#ffc915';c.beginPath();c.moveTo(x+s*.12,y+s*.12);c.lineTo(x+s*.75,y+s*.12);c.lineTo(x+s*.9,y+s*.27);c.lineTo(x+s*.75,y+s*.42);c.lineTo(x+s*.12,y+s*.42);c.fill();c.fillStyle='#13203a';c.font=`900 ${s*.2}px "Noto Sans KR"`;c.textAlign='center';c.fillText('지도',x+s*.47,y+s*.34)}
+}
+function frame(t){
+  requestAnimationFrame(frame);
+  if(!M||$('vGame').classList.contains('hide'))return;
+  if(pl.mv){const k=Math.min(1,(t-pl.mv.t0)/130);pl.fx=pl.mv.x0+(pl.x-pl.mv.x0)*k;pl.fy=pl.mv.y0+(pl.y-pl.mv.y0)*k;if(k>=1){pl.mv=null;afterStep()}}
+  const s=T*DPR,W=cv.width,H=cv.height,pal=AREAS[M.a].pal;
+  const tx=pl.fx+.5-VW/2,ty=pl.fy+.5-VH/2;
+  cam.x=Math.max(-.5,Math.min(M.w-VW+.5,tx));cam.y=Math.max(-.5,Math.min(M.h-VH+.5,ty));
+  cx.fillStyle='#0b1220';cx.fillRect(0,0,W,H);
+  const x0=Math.floor(cam.x),y0=Math.floor(cam.y);
+  for(let gy=y0;gy<=y0+VH+1;gy++)for(let gx=x0;gx<=x0+VW+1;gx++){
+    if(gx<0||gy<0||gx>=M.w||gy>=M.h)continue;
+    const ch=M.grid[gy][gx];drawTile(cx,ch==='o'?'.':ch,(gx-cam.x)*s,(gy-cam.y)*s,s+1,pal,gx,gy);
+  }
+  for(const o of M.objs)if(o.x>=x0-1&&o.x<=x0+VW+1&&o.y>=y0-1&&o.y<=y0+VH+1)drawObj(cx,o,(o.x-cam.x)*s,(o.y-cam.y)*s,s,t);
+  const tr=trail[1]||trail[0];
+  if(tr&&tok.complete&&tok.naturalWidth){const nx=(tr.x-cam.x)*s+s*.2,ny=(tr.y-cam.y)*s+s*.25+Math.sin(t/250)*s*.03,r=s*.3;cx.save();cx.beginPath();cx.arc(nx+r,ny+r,r,0,7);cx.fillStyle='#fff';cx.fill();cx.clip();cx.drawImage(tok,nx,ny,r*2,r*2);cx.restore();cx.strokeStyle='#ffc915';cx.lineWidth=2;cx.beginPath();cx.arc(nx+r,ny+r,r,0,7);cx.stroke()}
+  drawWorker(cx,(pl.fx-cam.x)*s,(pl.fy-cam.y)*s-(pl.mv?Math.sin(((t-pl.mv.t0)/130)*Math.PI)*s*.06:0),s,{vest:'#a3e635',helmet:'#fff',arm:true,stripe:G.lv>=15?'#ef4444':G.lv>=10?'#2f7cf6':G.lv>=5?'#16a34a':null});
+  if(pathQ.length){const g=pathQ[pathQ.length-1];cx.strokeStyle='rgba(255,201,21,.8)';cx.lineWidth=3;cx.strokeRect((g.x-cam.x)*s+4,(g.y-cam.y)*s+4,s-8,s-8)}
+}
+requestAnimationFrame(frame);
+function portrait(canvas){const c=canvas.getContext('2d'),s=canvas.width;c.clearRect(0,0,s,s);drawWorker(c,s*.05,s*.12,s*.9,{vest:'#a3e635',helmet:'#fff',arm:true,stripe:G&&G.lv>=15?'#ef4444':G&&G.lv>=10?'#2f7cf6':G&&G.lv>=5?'#16a34a':null})}
+
+/* ================= 이동 ================= */
+const busy=()=>$('ov').classList.contains('on');
+function step(dx,dy){
+  if(busy()||pl.mv||!M)return false;
+  pl.dir=[dx,dy];const nx=pl.x+dx,ny=pl.y+dy;
+  const o=objAt(nx,ny);if(o){pathQ=[];interact(o);return false}
+  if(!walk(nx,ny)){pathQ=[];return false}
+  pl.mv={x0:pl.x,y0:pl.y,t0:performance.now()};pl.x=nx;pl.y=ny;
+  trail.unshift({x:pl.x,y:pl.y});trail.length=Math.min(trail.length,3);
+  return true;
+}
+function afterStep(){G.pos={x:pl.x,y:pl.y};if(pathQ.length){const n=pathQ.shift();step(n.x-pl.x,n.y-pl.y)}else save()}
+function pathTo(tx,ty){
+  const goal=objAt(tx,ty);const key=(x,y)=>y*M.w+x,prev=new Map([[key(pl.x,pl.y),null]]),q=[[pl.x,pl.y]];
+  let end=null;
+  while(q.length){const [x,y]=q.shift();
+    if((!goal&&x===tx&&y===ty)||(goal&&Math.abs(x-tx)+Math.abs(y-ty)===1)){end=[x,y];break}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(walk(a,b)&&!prev.has(key(a,b))){prev.set(key(a,b),[x,y]);q.push([a,b])}}}
+  if(!end)return;
+  const path=[];let c=end;while(c&&!(c[0]===pl.x&&c[1]===pl.y)){path.unshift({x:c[0],y:c[1]});c=prev.get(key(c[0],c[1]))}
+  if(goal)path.push({x:tx,y:ty});
+  pathQ=path;if(!pl.mv&&pathQ.length){const n=pathQ.shift();step(n.x-pl.x,n.y-pl.y)}
+}
+cv.addEventListener('click',e=>{
+  if(busy()||!M)return;const r=cv.getBoundingClientRect();
+  const gx=Math.floor((e.clientX-r.left)/T+cam.x),gy=Math.floor((e.clientY-r.top)/T+cam.y);
+  if(gx===pl.x&&gy===pl.y)return;
+  const o=objAt(gx,gy);
+  if(o&&Math.abs(gx-pl.x)+Math.abs(gy-pl.y)===1){pl.dir=[gx-pl.x,gy-pl.y];interact(o);return}
+  pathTo(gx,gy);
+});
+let hold=null;
+document.querySelectorAll('[data-dir]').forEach(b=>{
+  const [dx,dy]=b.dataset.dir.split(',').map(Number);
+  const go=()=>{pathQ=[];step(dx,dy)};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');go();clearInterval(hold);hold=setInterval(go,150)});
+  const stop=()=>{b.classList.remove('on');clearInterval(hold)};
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop));
+});
+addEventListener('keydown',e=>{
+  const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(d&&!$('vGame').classList.contains('hide')&&!busy()){e.preventDefault();pathQ=[];step(...d)}
+  if((e.key===' '||e.key==='Enter')&&!busy()&&!$('vGame').classList.contains('hide')&&document.activeElement===document.body){e.preventDefault();actFront()}
+  if(e.key==='Escape'&&busy()&&!pend)closeSheet();
+});
+function actFront(){
+  if(!M)return;
+  const f=objAt(pl.x+pl.dir[0],pl.y+pl.dir[1]);if(f)return interact(f);
+  const near=M.objs.find(o=>Math.abs(o.x-pl.x)+Math.abs(o.y-pl.y)===1);
+  if(near){pl.dir=[near.x-pl.x,near.y-pl.y];return interact(near)}
+  toast('가까이 있는 위험요인이나 사람이 없어요');
+}
+
+/* ================= HUD·토스트 ================= */
+let tT=null;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2200)}
+function hud(){
+  if(!G)return;
+  $('hRk').textContent=rankShort(G.lv);$('hName').textContent=G.name;$('hLv').textContent='Lv.'+G.lv;
+  $('hXp').style.width=Math.min(100,G.exp/need(G.lv)*100)+'%';
+  $('hHp').innerHTML=[...Array(maxFocus())].map((_,i)=>`<i class="${i<G.focus?'':'off'}"></i>`).join('');
+  $('hArea').textContent='집중력 · '+AREAS[G.area].name;$('hPt').textContent=G.pts+'P';
+  const a=G.area,f=fixedArr(a).filter(Boolean).length,tk=talkedArr(a).filter(Boolean).length;
+  $('quest').innerHTML=`<b>${G.cleared[a]?'오늘의 순찰':'현장 미션'}</b><span class="${f===8?'done':''}">위험요인 조치 ${f}/8</span>${G.cleared[a]?'':`<span class="${tk===3?'done':''}">작업자 TBM ${tk}/3</span><span class="${G.cleared[a]?'done':''}">작업반장 위험성평가</span>`}`;
+  portrait($('hudCv'));
+}
+
+/* ================= 시트 ================= */
+let pend=null;
+function openSheet(h){$('sheet').innerHTML='<div class="grab"></div>'+h;$('ov').classList.add('on');$('sheet').scrollTop=0}
+function closeSheet(){$('ov').classList.remove('on');pend=null}
+function who(img,name,txt){return `<div class="who"><div class="av">${img}</div><div class="bub">${name?`<b>${esc(name)}</b>`:''}${txt}</div></div>`}
+const nay=(pose,txt)=>who(`<img src="${IMG(pose)}" alt="나용이">`,'나용이',txt);
+function npcAv(v){const c=document.createElement('canvas');c.width=c.height=144;drawWorker(c.getContext('2d'),10,14,124,{vest:v,helmet:'#fde68a'});return `<img src="${c.toDataURL()}" alt="">`}
+function talk(pages){ // [{pose|av,name,txt}] 순서대로
+  return new Promise(res=>{let i=0;const show=()=>{const p=pages[i];
+    openSheet(`${p.av?who(p.av,p.name,p.txt):nay(p.pose||'wave',p.txt)}<button class="btn3d big" data-act="next">${i<pages.length-1?'다음':(p.btn||'확인')}</button>`);
+    pend={next:()=>{i++;if(i<pages.length)show();else{closeSheet();res()}}}};show()});
+}
+
+/* ================= 상호작용 ================= */
+function interact(o){
+  pathQ=[];
+  if(o.t==='h')return hazard(o.i);
+  if(o.t==='n')return npc(o.i);
+  if(o.t==='O')return office();
+  if(o.t==='B')return boss();
+  if(o.t==='X')return areaMap();
+}
+function gain(exp,pts){
+  G.exp+=exp;G.total+=exp;G.pts+=pts;let ups=0;const before=rankOf(G.lv);
+  while(G.exp>=need(G.lv)){G.exp-=need(G.lv);G.lv++;ups++}
+  save();hud();
+  if(ups){const after=rankOf(G.lv);setTimeout(()=>levelUp(before!==after?after:null),300)}
+  return ups;
+}
+async function levelUp(promo){
+  G.focus=maxFocus();save();hud();rankPush();
+  if(promo){
+    openSheet(`<div class="prom"><h2 class="disp">승진을 축하해요!</h2><canvas id="promCv" width="280" height="280"></canvas><div class="from">Lv.${G.lv} 달성</div><div class="to">${promo}</div>${nay('heart',`${esc(G.name)}님, 이제 ${promo}예요! 현장이 더 넓어졌어요.`)}<button class="btn3d big" data-act="close">계속하기</button></div>`);
+    portrait($('promCv'));
+  }else toast(`레벨 업! Lv.${G.lv} · 집중력이 모두 회복됐어요`);
+}
+function hazard(i){
+  const a=G.area,h=AREAS[a].hz[i],fx=fixedArr(a);
+  if(fx[i])return toast(`${h.t}: 조치 완료!`);
+  if(G.focus<=0)return tired();
+  const opts=shuf(h.o.map((t,j)=>({t,ok:j===0})));
+  pend={type:'hz',i,opts,used:false};
+  openSheet(`<span class="tag" style="background:var(--r)">위험요인 발견</span>${h.ref?'':''}
+  <h2 class="disp">${esc(h.t)}</h2><div class="sit">${esc(h.s)}</div>
+  ${nay('stop','안전관리자님, 어떻게 조치할까요?')}
+  <div class="opts">${opts.map((o,j)=>`<button class="opt" data-pick="${j}">${esc(o.t)}</button>`).join('')}</div>
+  <div id="hzRes"></div>
+  <div class="act" id="hzAct">${G.cons.check>0?`<button class="ghost" style="margin:0" data-act="usecheck">체크리스트 사용 (틀린 보기 지우기 · ${G.cons.check}개)</button>`:''}<button class="ghost" style="margin:0" data-act="close">나중에 하기</button></div>`);
+}
+function pickHazard(j){
+  const P=pend;if(!P||P.type!=='hz'||P.done)return;P.done=true;
+  const a=G.area,h=AREAS[a].hz[P.i],ok=P.opts[j].ok,daily=G.cleared[a];
+  document.querySelectorAll('[data-pick]').forEach((b,k)=>{b.disabled=true;if(P.opts[k].ok)b.classList.add('right');else if(k===j)b.classList.add('wrong')});
+  let html='';
+  if(ok){
+    fixedArr(a)[P.i]=true;G.fixes++;G.right++;
+    const exp=Math.round((20+a*10)*(daily?.5:1)),pts=10+(G.items.boots?2:0);
+    html=`${nay('heart','완벽한 조치예요! 현장이 한층 안전해졌어요.')}<div class="rew"><span>EXP +${exp}</span><span>+${pts}P</span></div><div class="box do"><h4>왜 이렇게 해야 할까요?</h4>${esc(h.e)}</div>`;
+    setTimeout(()=>{gain(exp,pts);if(fixedArr(a).every(Boolean)){toast(daily?'오늘의 순찰 완료! 보너스 +30P':'모든 위험요인 조치 완료! 작업반장을 찾아가요');if(daily){G.pts+=30;save();hud()}rankPush()}},50);
+  }else{
+    G.focus=Math.max(0,G.focus-1);G.wrong++;save();hud();
+    html=`${nay('clipboard','아쉬워요! 집중력이 1 줄었어요. 다시 점검해 봐요.')}<div class="box do"><h4>올바른 조치</h4>${esc(h.o[0])}</div><div class="box"><h4>해설</h4>${esc(h.e)}</div>`;
+  }
+  $('hzRes').innerHTML=html;$('hzAct').innerHTML='<button class="btn3d big" data-act="close">확인</button>';
+  $('hzRes').scrollIntoView({block:'start',behavior:'smooth'});
+}
+function useCheck(){
+  const P=pend;if(!P||P.type!=='hz'||P.used||P.done||G.cons.check<=0)return;
+  const wrong=P.opts.map((o,j)=>[o,j]).filter(([o,j])=>!o.ok&&!document.querySelector(`[data-pick="${j}"]`).disabled);
+  if(!wrong.length)return;const [,j]=pick(wrong);const b=document.querySelector(`[data-pick="${j}"]`);b.disabled=true;b.classList.add('off');
+  G.cons.check--;P.used=true;save();const u=document.querySelector('[data-act=usecheck]');if(u)u.remove();
+}
+async function tired(){
+  await talk([{pose:'surprise',txt:'집중력이 바닥났어요! 현장 사무소에서 쉬고 오거나 가방의 이온음료를 마셔요.'}]);
+}
+async function npc(i){
+  const a=G.area,n=AREAS[a].npc[i],tk=talkedArr(a),first=!tk[i];
+  await talk([{av:npcAv(n.v),name:n.n,txt:esc(n.l)},...(first?[{pose:'megaphone',txt:`TBM 완료! ${esc(n.n)}님과 오늘 위험요인을 공유했어요.`}]:[])]);
+  if(first){tk[i]=true;gain(10+a*5,5);toast(`TBM ${tk.filter(Boolean).length}/3`)}
+}
+function office(){
+  const full=G.focus>=maxFocus();
+  openSheet(`<h2 class="disp">현장 사무소</h2>${nay('wave',full?'어서 와요! 필요한 장비를 챙겨 가요.':'잠깐 쉬어 가요. 집중력이 모두 회복됐어요!')}
+  <div class="list">${SHOP.map(s=>{const own=s.type==='equip'&&G.items[s.id];return `<div class="item">${ico(s.id)}<div><b>${s.t}</b><small>${s.d}${s.type==='use'?` · 보유 ${G.cons[s.id]||0}`:''}</small></div>${own?'<span class="own">보유</span>':`<button class="btn3d" data-buy="${s.id}" ${G.pts<s.p?'disabled':''}>${s.p}P</button>`}</div>`}).join('')}</div>
+  <p class="note">보유 포인트 ${G.pts}P · 위험요인을 조치하면 포인트를 받아요</p>
+  <button class="btn3d big" data-act="close">나가기</button>`);
+  if(!full){G.focus=maxFocus();save();hud()}
+}
+function buy(id){
+  const s=SHOP.find(x=>x.id===id);if(!s||G.pts<s.p)return;
+  if(s.type==='equip'){if(G.items[id])return;G.items[id]=1;if(id==='helmet')G.focus=maxFocus()}else G.cons[id]=(G.cons[id]||0)+1;
+  G.pts-=s.p;save();hud();office();toast(`${s.t} 구매 완료!`);
+}
+async function boss(){
+  const a=G.area,A=AREAS[a],f=fixedArr(a).filter(Boolean).length,tk=talkedArr(a).filter(Boolean).length;
+  const av=(()=>{const c=document.createElement('canvas');c.width=c.height=144;drawWorker(c.getContext('2d'),10,14,124,{vest:'#ef4444',helmet:'#fff',stripe:'#ef4444'});return `<img src="${c.toDataURL()}" alt="">`})();
+  if(G.cleared[a])return talk([{av,name:'작업반장',txt:`${esc(A.name)}은 이제 든든해요. 오늘의 순찰도 부탁해요! (조치 ${f}/8)`}]);
+  if(f<8||tk<3)return talk([{av,name:'작업반장',txt:`위험성평가 회의는 현장 점검이 끝나야 할 수 있어요. 위험요인 ${8-f}개, TBM ${3-tk}명 남았어요.`}]);
+  await talk([{av,name:'작업반장',txt:'현장 점검 고생했어요. 이제 위험성평가 회의를 합시다. 5문제 중 4문제 이상 맞히면 통과예요!'}]);
+  const qs=shuf(A.hz).slice(0,5);let i=0,ok=0;
+  const ask=()=>{const h=qs[i],opts=shuf(h.o.map((t,j)=>({t,ok:j===0})));
+    pend={type:'boss',opts,h};
+    openSheet(`<span class="tag" style="background:var(--b)">위험성평가 ${i+1}/5</span><h2 class="disp">${esc(h.t)}</h2>${who(av,'작업반장','이 위험요인의 감소대책은?')}<div class="opts">${opts.map((o,j)=>`<button class="opt" data-bq="${j}">${esc(o.t)}</button>`).join('')}</div><div id="bRes"></div>`)};
+  pend=null;ask();
+  bossNext=j=>{const P=pend;if(!P||P.type!=='boss'||P.done)return;P.done=true;const good=P.opts[j].ok;if(good)ok++;
+    document.querySelectorAll('[data-bq]').forEach((b,k)=>{b.disabled=true;if(P.opts[k].ok)b.classList.add('right');else if(k===j)b.classList.add('wrong')});
+    $('bRes').innerHTML=`<div class="box">${good?'<b>정답!</b> ':'<b>오답.</b> '}${esc(P.h.e)}</div><button class="btn3d big" data-act="bnext">${i<4?'다음 문제':'결과 보기'}</button>`;$('bRes').scrollIntoView({block:'start',behavior:'smooth'})};
+  bossCont=async()=>{i++;if(i<5)return ask();
+    if(ok>=4){G.cleared[a]=true;G.day[a]=today();const ups=gain(120*(a+1),50);
+      await talk([{av,name:'작업반장',txt:`${ok}/5 정답! 위험성평가 통과예요. ${esc(A.name)}은 이제 안심이에요.`},{pose:'heart',txt:`${esc(A.name)} 정복! EXP +${120*(a+1)}, +50P를 받았어요.${a<3?` 다음 현장 「${AREAS[a+1].name}」은 Lv.${AREAS[a+1].lv}${AREAS[a+1].item?` + ${SHOP.find(s=>s.id===AREAS[a+1].item).t}`:''}이 필요해요.`:' 모든 현장을 정복했어요! 이제 안전보건팀장을 향해!'}`}]);
+      rankPush();
+    }else await talk([{av,name:'작업반장',txt:`${ok}/5 정답이에요. 4문제 이상 맞혀야 통과예요. 위험요인 해설을 다시 보고 도전해요!`}]);
+  };
+}
+let bossNext=()=>{},bossCont=()=>{};
+function areaOk(i){const A=AREAS[i];return (i===0||G.cleared[i-1])&&G.lv>=A.lv&&(!A.item||G.items[A.item])}
+function areaMap(){
+  openSheet(`<h2 class="disp">현장 지도</h2>${AREAS.map((A,i)=>{const ok=areaOk(i),f=fixedArr(i).filter(Boolean).length,why=[];if(i>0&&!G.cleared[i-1])why.push(`${AREAS[i-1].name} 정복`);if(G.lv<A.lv)why.push(`Lv.${A.lv}`);if(A.item&&!G.items[A.item])why.push(SHOP.find(s=>s.id===A.item).t);
+    return `<div class="area${i===G.area?' cur':''}${ok?'':' lock'}"><canvas class="ic" data-ic="${i}" width="104" height="104"></canvas><div><b>${i+1}. ${A.name}${G.cleared[i]?' ✓':''}</b><small>${A.sub}<br>${ok?(G.cleared[i]?`정복 완료 · 오늘의 순찰 ${G.day[i]===today()?f:0}/8`:`위험요인 ${f}/8`):'필요: '+why.join(', ')}</small></div>${ok?(i===G.area?'<span class="own">현재</span>':`<button class="btn3d" data-go="${i}">이동</button>`):''}</div>`}).join('')}
+  <button class="btn3d big" data-act="close">닫기</button>`);
+  document.querySelectorAll('[data-ic]').forEach(c=>{const i=+c.dataset.ic,p=AREAS[i].pal,x=c.getContext('2d');x.fillStyle=p.floor;x.fillRect(0,0,104,104);x.fillStyle=p.wall;x.fillRect(0,0,104,26);x.fillRect(0,78,104,26);x.fillStyle=p.path;x.fillRect(40,26,24,52);x.fillStyle=p.acc;x.fillRect(10,8,84,6)});
+}
+function bag(){
+  openSheet(`<h2 class="disp">가방</h2>
+  <div class="list">${SHOP.filter(s=>s.type==='equip').map(s=>`<div class="item">${ico(s.id)}<div><b>${s.t}</b><small>${s.d}</small></div>${G.items[s.id]?'<span class="own">착용 중</span>':'<small>미보유</small>'}</div>`).join('')}
+  ${SHOP.filter(s=>s.type==='use').map(s=>`<div class="item">${ico(s.id)}<div><b>${s.t} × ${G.cons[s.id]||0}</b><small>${s.d}</small></div>${s.id==='drink'&&G.cons.drink>0?'<button class="btn3d" data-act="drink">마시기</button>':''}</div>`).join('')}</div>
+  <div class="box"><h4>${esc(G.name)} · ${rankOf(G.lv)} Lv.${G.lv}</h4>안전점수 ${G.total} · 위험요인 조치 ${G.fixes}건 · 정답률 ${G.right+G.wrong?Math.round(G.right/(G.right+G.wrong)*100):0}%</div>
+  <button class="btn3d big" data-act="close">닫기</button>`);
+}
+
+/* ================= 직원 랭킹 (중계 서버) ================= */
+const BROKERS=[{h:'broker.emqx.io',p:8084,path:'/mqtt'},{h:'broker.hivemq.com',p:8884,path:'/mqtt'}];
+const QS=new URLSearchParams(location.search);
+function brokers(){const b=QS.get('broker');if(b){try{const u=new URL(b);return [{h:u.hostname,p:+u.port,path:u.pathname||'/',ssl:u.protocol==='wss:'}]}catch(e){}}return BROKERS.map(x=>Object.assign({ssl:true},x))}
+const RT='skep-rpg/v1/r/';
+let mq=null,mqP=null,board={};
+function mqConn(){
+  if(mq&&mq.isConnected())return Promise.resolve(mq);
+  if(mqP)return mqP;
+  mqP=(async()=>{for(const B of brokers()){try{const c=await new Promise((res,rej)=>{if(typeof Paho==='undefined')return rej();const c=new Paho.Client(B.h,B.p,B.path,'rp'+Math.random().toString(36).slice(2,12));
+      c.onMessageArrived=m=>{const id=m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi,'').slice(0,20);let d;try{d=JSON.parse(m.payloadString)}catch(e){return}
+        if(!id||!d||typeof d!=='object')return;const n=String(d.n||'').slice(0,12),s=Math.floor(+d.s),lv=Math.floor(+d.lv);if(!n||!(s>=0)||s>1e7||!(lv>=1)||lv>999)return;board[id]={n,s,lv,a:Math.max(0,Math.min(4,+d.a||0)),t:+d.t||0}};
+      c.onConnectionLost=()=>{mq=null};
+      c.connect({useSSL:B.ssl,timeout:7,keepAliveInterval:30,cleanSession:true,onSuccess:()=>res(c),onFailure:()=>rej()})});
+      mq=c;c.subscribe(RT+'+',{qos:0});return c}catch(e){}}throw new Error('no broker')})().finally(()=>{mqP=null});
+  return mqP;
+}
+let pushT=0;
+async function rankPush(){
+  if(!G||!G.name)return;
+  try{const c=await mqConn();const m=new Paho.Message(JSON.stringify({n:G.name,s:G.total,lv:G.lv,a:G.cleared.filter(Boolean).length,t:Date.now()}));m.destinationName=RT+G.id;m.retained=true;m.qos=1;c.send(m);board[G.id]={n:G.name,s:G.total,lv:G.lv,a:G.cleared.filter(Boolean).length,t:Date.now()}}catch(e){}
+}
+async function ranking(){
+  openSheet(`<h2 class="disp">직원 랭킹</h2>${nay('megaphone','현장 직원들의 안전점수 순위를 불러오는 중이에요…')}<div id="rkList"></div><button class="btn3d big" data-act="close">닫기</button>`);
+  let ok=true;try{await mqConn();if(G)await rankPush();await wait(1800)}catch(e){ok=false}
+  const L=$('rkList');if(!L)return;
+  const arr=Object.entries(board).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>b.s-a.s||b.lv-a.lv);
+  const me=G?arr.findIndex(x=>x.id===G.id):-1;
+  const row=(d,i)=>`<div class="rrow${G&&d.id===G.id?' mine':''}"><span class="medal m${i+1}">${i+1}</span><div><b>${esc(d.n)}${G&&d.id===G.id?' (나)':''}</b><small>${rankOf(d.lv)} · Lv.${d.lv} · 정복 현장 ${d.a}/4</small></div><span class="sc">${d.s}</span></div>`;
+  $('sheet').querySelector('.who').outerHTML=nay('megaphone',ok?`안전점수 순위예요. 위험요인을 조치하고 현장을 정복할수록 올라가요!${me>=0?` ${esc(G.name)}님은 ${me+1}위!`:''}`:'랭킹 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.');
+  L.innerHTML=arr.length?arr.slice(0,50).map(row).join('')+(me>=50?row(arr[me],me):''):`<p class="note">${ok?'아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!':''}</p>`;
+  L.insertAdjacentHTML('afterend','<p class="note">공개 중계 서버에 이름·레벨·점수만 기록돼요.</p>');
+}
+
+/* ================= 화면·시작 ================= */
+function showTitle(){
+  $('vTitle').classList.remove('hide');$('vGame').classList.add('hide');
+  const has=!!G;$('newBox').classList.toggle('hide',has);$('contBox').classList.toggle('hide',!has);
+  if(has){$('meName').textContent=G.name;$('meInfo').textContent=`${rankOf(G.lv)} · Lv.${G.lv} · 안전점수 ${G.total}`;portrait($('meCv'))}
+  const h=$('heroCv'),c=h.getContext('2d');c.clearRect(0,0,500,380);
+  const pal=AREAS[1].pal;for(let y=0;y<380;y+=50)for(let x=0;x<500;x+=50){c.fillStyle=(x/50+y/50)%2?pal.floor:pal.floor2;c.fillRect(x,y,50,50)}
+  c.fillStyle=pal.path;c.fillRect(0,250,500,60);c.fillStyle=pal.wall;c.fillRect(0,0,500,70);c.fillStyle=pal.acc;c.fillRect(20,20,460,10);
+  drawHazard(c,AREAS[1].hz[1],330,90,110,false,0);drawHazard(c,AREAS[0].hz[0],40,250,110,true,0);drawWorker(c,150,110,170,{vest:'#a3e635',helmet:'#fff',arm:true});
+}
+async function startGame(){
+  $('vTitle').classList.add('hide');$('vGame').classList.remove('hide');
+  resize();enterArea(G.area,G.pos);
+  if(!G.intro){
+    await talk([{pose:'wave',txt:`${esc(G.name)}님, 용인 반도체 FAB 현장에 오신 걸 환영해요! 저는 안전 동료 나용이예요.`},
+      {pose:'clipboard',txt:'방향키나 화면 터치로 이동해요. 빨간 <b>!</b> 표시가 위험요인이에요. 다가가서 부딪히면 점검할 수 있어요.'},
+      {pose:'megaphone',txt:'노란 <b>!</b> 작업자와 대화하면 TBM 완료! 위험요인 8개와 TBM 3명을 마치면 빨간 조끼 작업반장에게 위험성평가를 받아요.'},
+      {pose:'harness',txt:'틀리면 집중력이 줄어요. 파란 현장 사무소에서 쉬고 장비도 살 수 있어요. 신입에서 안전보건팀장까지, 가 볼까요?',btn:'출발!'}]);
+    G.intro=true;save();
+  }
+  rankPush();
+}
+document.addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pick]');if(pk){pickHazard(+pk.dataset.pick);return}
+  const bq=e.target.closest('[data-bq]');if(bq){bossNext(+bq.dataset.bq);return}
+  const by=e.target.closest('[data-buy]');if(by){buy(by.dataset.buy);return}
+  const go=e.target.closest('[data-go]');if(go){const i=+go.dataset.go;if(areaOk(i)){closeSheet();enterArea(i);toast(`${AREAS[i].name}에 도착했어요`)}return}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='new'){const n=$('nameIn').value.trim().slice(0,10);if(!n){$('nameIn').focus();$('nameIn').placeholder='이름을 먼저 입력해 주세요';return}G=fresh(n);save();startGame()}
+  else if(a==='cont')startGame();
+  else if(a==='act'){if(!busy())actFront()}
+  else if(a==='next'){pend&&pend.next&&pend.next()}
+  else if(a==='close'){closeSheet()}
+  else if(a==='usecheck')useCheck();
+  else if(a==='bnext')bossCont();
+  else if(a==='map'){if(!busy())areaMap()}
+  else if(a==='bag'){if(!busy())bag()}
+  else if(a==='drink'){if(G.cons.drink>0){G.cons.drink--;G.focus=Math.min(maxFocus(),G.focus+2);save();hud();bag();toast('집중력 +2')}}
+  else if(a==='rank')ranking();
+  else if(a==='menu')menu();
+  else if(a==='title'){closeSheet();showTitle()}
+  else if(a==='howto'){closeSheet();talk([{pose:'clipboard',txt:'방향키 또는 화면을 터치해 이동해요. 위험요인(빨간 !)이나 작업자(노란 !)에게 부딪히거나 [점검·대화]를 누르면 상호작용해요.'},{pose:'megaphone',txt:'현장마다 위험요인 8개 조치 + TBM 3명 → 작업반장 위험성평가(5문제 중 4개 정답)로 정복! 정복한 현장은 매일 새로운 순찰을 할 수 있어요.'},{pose:'harness',txt:'레벨 5·10·15에서 선임·책임·안전보건팀장으로 승진해요. 다음 현장은 레벨과 장비(안전대, 가스측정기)가 필요해요.'}])}
+  else if(a==='rename'){openSheet(`<h2 class="disp">이름 바꾸기</h2><input id="rn" maxlength="10" value="${esc(G.name)}" style="width:100%;font:16px 'Noto Sans KR';padding:10px;border-radius:12px;border:2px solid #d8cfae;margin-bottom:10px"><button class="btn3d big" data-act="renameok">저장</button>`)}
+  else if(a==='renameok'){const n=$('rn').value.trim().slice(0,10);if(n){G.name=n;save();hud();rankPush()}closeSheet()}
+  else if(a==='reset'){openSheet(`<h2 class="disp">처음부터 다시?</h2>${nay('surprise','이 휴대폰에 저장된 레벨과 장비가 모두 지워져요. 되돌릴 수 없어요.')}<div class="act"><button class="btn3d big" data-act="resetok">지우고 새로 시작</button><button class="ghost" style="margin:0" data-act="close">취소</button></div>`)}
+  else if(a==='resetok'){try{localStorage.removeItem(KEY)}catch(err){}G=null;M=null;closeSheet();showTitle()}
+});
+function menu(){openSheet(`<h2 class="disp">메뉴</h2><div class="act">${G?'<button class="ghost" style="margin:0" data-act="howto">게임 방법</button><button class="ghost" style="margin:0" data-act="rename">이름 바꾸기</button>':''}<button class="ghost" style="margin:0" data-act="rank">직원 랭킹</button><button class="ghost" style="margin:0" data-act="title">타이틀 화면</button>${G?'<button class="ghost" style="margin:0" data-act="reset">처음부터 다시 하기</button>':''}<button class="btn3d big" data-act="close">닫기</button></div>`)}
+$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&!(pend&&(pend.next||pend.type==='boss')))closeSheet()});
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('newBox').querySelector('[data-act=new]').click()});
+addEventListener('resize',()=>{if(!$('vGame').classList.contains('hide'))resize()});
+G=load();showTitle();
+if(QS.get('test'))window.__rpg={get G(){return G},get M(){return M},pathTo,interact,objAt,pl,gain,areaOk,enterArea};
+}
+</script>
+</body>
+</html>
