@@ -34,7 +34,24 @@
     const p = pos && !W.blocked(pos.x, pos.y) ? pos : W.start;
     P.x = p.x; P.y = p.y; P.trail = [{ x: P.x, y: P.y }]; W.snap = true;
     if (SH.CT) { SH.CT.tradeNpcs(id).forEach(n => W.npcs.push(n)); SH.CT.nayReset(); }
-    buildMini(); W.refresh(); if (ctx) W.resize();
+    buildMini(); W.fixReach(); W.refresh(); if (ctx) W.resize();
+  };
+  W.fixReach = function () { // 걸어서 닿을 수 없는 자리에 있는 위험요인은 가장 가까운 닿는 자리로 옮김 (예전 좌표·좁은 구석 등)
+    try {
+      const g = SH.G, L = g && g.hz && g.hz[W.id]; if (!L || !L.length || !W.def || W.def.type !== 'image') return;
+      const C2 = 8, gw = Math.ceil(W.w / C2), gh = Math.ceil(W.h / C2), seen = new Uint8Array(gw * gh);
+      const free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return false; const cx = x * C2 + C2 / 2, cy = y * C2 + C2 / 2; return !W.blocked(cx, cy, true) && !W.blocked(cx - 3, cy, true) && !W.blocked(cx + 3, cy, true) && !W.blocked(cx, cy - 2, true) && !W.blocked(cx, cy + 2, true); };
+      let sx = Math.floor(W.start.x / C2), sy = Math.floor(W.start.y / C2);
+      if (!free(sx, sy)) { let f = null; for (let r = 1; r < 12 && !f; r++) for (let dy = -r; dy <= r && !f; dy++) for (let dx = -r; dx <= r; dx++) if (free(sx + dx, sy + dy)) { f = [sx + dx, sy + dy]; break; } if (!f) return; [sx, sy] = f; }
+      const q = [sy * gw + sx]; seen[q[0]] = 1;
+      for (let h = 0; h < q.length; h++) { const c = q[h], x = c % gw, y = (c / gw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * gw + nx; if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && !seen[k] && free(nx, ny)) { seen[k] = 1; q.push(k); } } }
+      const near = (x, y, r) => { for (let yy = Math.floor((y - r) / C2); yy <= Math.floor((y + r) / C2); yy++) for (let xx = Math.floor((x - r) / C2); xx <= Math.floor((x + r) / C2); xx++) if (xx >= 0 && yy >= 0 && xx < gw && yy < gh && seen[yy * gw + xx] && Math.hypot(xx * C2 + 4 - x, yy * C2 + 4 - y) <= r) return true; return false; };
+      let moved = 0;
+      L.forEach(h => { if (h.st === 'done' || near(h.x, h.y + 6, 40)) return;
+        const sp = (W.def.spots || []).map(s => ({ x: s[0], y: s[1] })).filter(s => near(s.x, s.y + 6, 24) && !L.some(o => o !== h && Math.hypot(o.x - s.x, o.y - s.y) < 34)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
+        if (sp) { h.x = sp.x; h.y = sp.y; moved++; } });
+      if (moved) SH.save();
+    } catch (e) { }
   };
   W.refresh = function () { // 위험요인·이벤트 오브젝트 다시 만들기
     W.objs = W.objs.filter(o => !['hazard', 'emergency', 'golden'].includes(o.kind));
