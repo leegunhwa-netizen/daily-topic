@@ -17,8 +17,12 @@
     if (!o.noShadow) A.shadow(c, x, y, s * .32);
     // 뒤쪽 효과 (높은 레벨)
     if (G.legend || G.hero) { c.save(); const g = c.createRadialGradient(x, y - s * .55, s * .1, x, y - s * .55, s * .75); g.addColorStop(0, G.legend ? 'rgba(255,215,0,.35)' : 'rgba(249,115,22,.25)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y - s * .55, s * .75, 0, 7); c.fill(); c.restore(); }
-    const WK = mv && !o.noWalk && SH.WALKS && SH.WALKS[o.player ? 'player' : (role === 'foreman' ? 'foreman' : 'worker')];
-    if (WK) { // 걷기 애니메이션: 방향별 행 × 8프레임, 발 위치 기준 (정지 시에는 기존 정지 이미지)
+    const WK = !o.noWalk && SH.WALKS && SH.WALKS[o.player ? 'player' : (role === 'foreman' ? 'foreman' : 'worker')];
+    if (WK && !mv && WK.idle) { // 서 있을 때: 같은 캐릭터 이미지의 정지 자세(다리를 모은 프레임) + 가벼운 숨쉬기
+      const r = WK.rows[dir] ?? 0, f = WK.idle[dir] ?? 0, k = s * 1.22 / WK.h, br = 1 + Math.sin(t / 650) * .008;
+      c.drawImage(WK.im, f * WK.fw, r * WK.fh, WK.fw, WK.fh, x - WK.fw / 2 * k, y - WK.foot * k * br, WK.fw * k, WK.fh * k * br);
+      if (o.player) overlayGear(c, x, y, s, G, dir, t); return; }
+    if (WK && mv) { // 걷기 애니메이션: 방향별 행 × 8프레임, 발 위치 기준 (정지 시에는 기존 정지 이미지)
       const r = WK.rows[dir] ?? 0, f = Math.floor(o.wt || 0) % WK.cols, k = s * 1.22 / WK.h;
       c.drawImage(WK.im, f * WK.fw, r * WK.fh, WK.fw, WK.fh, x - WK.fw / 2 * k, y - WK.foot * k, WK.fw * k, WK.fh * k);
       if (o.player) overlayGear(c, x, y, s, G, dir, t); return; }
