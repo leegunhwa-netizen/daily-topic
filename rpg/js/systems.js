@@ -29,7 +29,9 @@
 
   /* ---------- 근무일·주간·월간 ---------- */
   SH.HQ = {};
-  S.init = function () { SH.HQ = Object.fromEntries(SH.HAZ.map(q => [q.id, q])); S.ensureDay(); };
+  S.init = function () { SH.HQ = Object.fromEntries(SH.HAZ.map(q => [q.id, q])); S.ensureDay();
+    const g = G(), mv = SH.CFG.mapVer || 1; if ((g.mapVer || 1) !== mv) { SH.CFG.order.forEach(m => genHazards(m)); if (g.golden) g.golden = null; g.mapVer = mv; g.pos = null; SH.save(); } // 새 현장 지도: 위험요인 위치 다시 배치
+    SH.CFG.order.forEach(m => { if (!g.hz[m]) genHazards(m); }); };
   S.ensureDay = function () {
     const g = G(), d = SH.today();
     if (g.week !== SH.weekKey()) { g.week = SH.weekKey(); for (const k in g.c) if (k.startsWith('w_')) delete g.c[k]; g.weekDone = {}; }

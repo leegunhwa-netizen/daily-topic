@@ -17,6 +17,7 @@
       d.npcs.forEach((n, i) => W.npcs.push({ kind: 'npc', i, ...n, hx: n.x, hy: n.y, x: n.x, y: n.y, r: 26, t: Math.random() * 9 }));
       W.spots = d.spots.map(s => ({ x: s[0], y: s[1] }));
       W.start = { x: d.start[0], y: d.start[1] };
+      const key = W.bgKey(id); if (d.img && SH.IMG[key] === undefined) { SH.IMG[key] = null; SH.loadImageW(key, d.img).then(() => { if (W.id === id) buildMini(); }); }
     } else {
       const T = W.tile = d.tile; W.grid = d.layout.map(r => [...r]); W.gw = W.grid[0].length; W.gh = W.grid.length; W.w = W.gw * T; W.h = W.gh * T;
       W.spots = []; let ni = 0;
@@ -33,7 +34,7 @@
     const p = pos && !W.blocked(pos.x, pos.y) ? pos : W.start;
     P.x = p.x; P.y = p.y; P.trail = [{ x: P.x, y: P.y }]; W.snap = true;
     if (SH.CT) { SH.CT.tradeNpcs(id).forEach(n => W.npcs.push(n)); SH.CT.nayReset(); }
-    buildMini(); W.refresh();
+    buildMini(); W.refresh(); if (ctx) W.resize();
   };
   W.refresh = function () { // 위험요인·이벤트 오브젝트 다시 만들기
     W.objs = W.objs.filter(o => !['hazard', 'emergency', 'golden'].includes(o.kind));
@@ -57,7 +58,9 @@
     for (const [bx, by, bw, bh] of W.blocks) if (x + FW > bx && x - FW < bx + bw && y + FH > by && y - FH < by + bh) return true;
     return false;
   };
+  W.bgKey = id => id === 'hub' ? 'hub' : 'map_' + id;
   W.onPath = function (x, y) {
+    if (W.def.paths) return W.def.paths.some(([px, py, pw, ph]) => x > px && x < px + pw && y > py && y < py + ph);
     if (W.tile) { const ch = W.grid[Math.floor(y / W.tile)]?.[Math.floor(x / W.tile)]; return ch === ':'; }
     return (x > 518 && x < 588) || (y > 312 && y < 352); // 본부의 녹색 십자 통로
   };
@@ -177,6 +180,7 @@
     const c = cv(), dpr = Math.min(2, devicePixelRatio || 1), r = c.getBoundingClientRect();
     c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); ctx = c.getContext('2d');
     zoom = SH.clamp(r.height / 340, .9, 2.2) * dpr * (W.zoomMul || 1); W.dpr = dpr;
+    if (W.w && W.def && W.def.type === 'image' && W.id !== 'hub') zoom = Math.max(zoom, c.width / W.w); // 세로로 긴 현장은 화면 가로를 꽉 채움
     W.charH = SH.clamp(r.height * .15, 48, 72) / (zoom / dpr) / 1.15;
     const m = mm(); if (m) { m.width = m.clientWidth * dpr; m.height = m.clientHeight * dpr; mctx = m.getContext('2d'); }
   };
@@ -193,7 +197,7 @@
     if (W.tile) {
       const T = W.tile, x0 = Math.max(0, Math.floor(cam.x / T)), y0 = Math.max(0, Math.floor(cam.y / T)), x1 = Math.min(W.gw - 1, Math.ceil((cam.x + vw) / T)), y1 = Math.min(W.gh - 1, Math.ceil((cam.y + vh) / T));
       for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) { const ch = W.grid[gy][gx]; SH.ART.tile(c, ch === 'O' || ch === 'B' ? '.' : ch, gx * T, gy * T, T + .5, W.def.pal, gx, gy, W.grid[gy + 1] && W.grid[gy + 1][gx]); }
-    } else if (SH.IMG.hub) c.drawImage(SH.IMG.hub, 0, 0, W.w, W.h);
+    } else if (SH.IMG[W.bgKey(W.id)]) c.drawImage(SH.IMG[W.bgKey(W.id)], 0, 0, W.w, W.h);
     else drawHubFallback(c);
     // 바닥 표시물
     W.objs.forEach(o => { if (o.kind === 'portal') { if (o.hatch) SH.ART.hatch(c, o.x, o.y, 18); SH.ART.portal(c, o.x, o.y, now, !SH.SYS.canEnter(o.to)); } });
@@ -222,22 +226,22 @@
       const done = SH.SYS.tbmDone(o); if (o.trade) SH.ART.label(c, o.x, o.y - W.charH * 1.38, (o.icon || '') + ' ' + o.n, 'rgba(9,23,49,.72)', '#fff', 9.5); SH.ART.bubble(c, o.x + 14, o.y - W.charH * 1.15, 7, done ? '…' : '!', done ? '#64748b' : '#ffc915', done ? '#fff' : '#13203a'); return; }
     if (o.kind === 'hazard') { const h = o.h; if (h.st === 'hidden') return; const q = SH.HQ[h.qid]; if (h.st === 'done') SH.ART.after(c, o.x, o.y, 52); else { c.save(); c.strokeStyle = 'rgba(229,72,77,.6)'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.ellipse(o.x, o.y, 30, 11, 0, 0, 7); c.stroke(); c.restore(); }
       SH.ART.hazard(c, q.sprite, o.x - 24, o.y - 40, 48, h.st === 'done', now); SH.ART.marker(c, o.x, o.y - 16, 26, h.st, now, h.st === 'fixing' ? SH.clamp(1 - (h.until - Date.now()) / (h.dur || 1), 0, 1) : 0); return; }
-    if (o.kind === 'office' && W.tile) { SH.ART.office(c, o.x, o.y, 48); return; }
+    if (o.kind === 'office' && (W.tile || W.id !== 'hub')) { SH.ART.office(c, o.x, o.y, 48); return; }
     if (o.kind === 'boss') { SH.ART.boss(c, o.x, o.y, 48, now, SH.G.cleared[W.id]); return; }
     if (o.kind === 'edu' || o.kind === 'office') { SH.ART.bubble(c, o.x, o.y - 30, 11, o.kind === 'edu' ? '교' : '상', '#2f7cf6', '#fff'); return; }
     if (o.kind === 'emergency') { SH.ART.alarm(c, o.x, o.y, now); return; }
     if (o.kind === 'golden') { if (Math.hypot(o.x - P.x, o.y - P.y) < SH.revealR() * .8) SH.ART.nayongi(c, o.x, o.y - 18 + Math.sin(now / 200) * 3, 12, true); }
   }
   function drawHubFallback(c) { // 지도 이미지가 없을 때 대체 그래픽
-    c.fillStyle = '#8a9099'; c.fillRect(0, 0, W.w, W.h); c.fillStyle = '#2fa84f'; c.fillRect(518, 80, 70, 620); c.fillRect(40, 312, 1030, 40);
+    c.fillStyle = '#8a9099'; c.fillRect(0, 0, W.w, W.h); c.fillStyle = '#2fa84f'; if (W.def.paths) W.def.paths.forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); else { c.fillRect(518, 80, 70, 620); c.fillRect(40, 312, 1030, 40); }
     W.blocks.forEach(([x, y, w, h], i) => { c.fillStyle = i < 6 ? '#1e293b' : '#475569'; c.fillRect(x, y, w, h); c.strokeStyle = '#f97316'; c.strokeRect(x + .5, y + .5, w - 1, h - 1); });
-    W.def.zones.forEach(z => SH.ART.label(c, z.rect[0] + z.rect[2] / 2, z.rect[1] + 24, z.name));
+    (W.def.zones || []).forEach(z => SH.ART.label(c, z.rect[0] + z.rect[2] / 2, z.rect[1] + 24, z.name));
   }
   /* ---------- 미니맵 ---------- */
   function buildMini() {
     const m = mm(); if (!m) return; const w = 220, h = Math.round(220 * W.h / W.w); const o = document.createElement('canvas'); o.width = w; o.height = h; const c = o.getContext('2d');
     if (W.tile) { const s = w / W.gw; W.grid.forEach((row, gy) => row.forEach((ch, gx) => { c.fillStyle = ch === '#' ? W.def.pal.wall : ch === ':' ? '#2fa84f' : W.def.pal.floor; c.fillRect(gx * s, gy * s, s + .5, s + .5); })); }
-    else if (SH.IMG.hub) c.drawImage(SH.IMG.hub, 0, 0, w, h); else { c.fillStyle = '#8a9099'; c.fillRect(0, 0, w, h); }
+    else if (SH.IMG[W.bgKey(W.id)]) c.drawImage(SH.IMG[W.bgKey(W.id)], 0, 0, w, h); else { c.fillStyle = '#8a9099'; c.fillRect(0, 0, w, h); }
     miniBase = o;
   }
   function drawMini(now) {

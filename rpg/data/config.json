@@ -5,7 +5,8 @@
   "fab",
   "finish",
   "mep",
-  "under"
+  "under",
+  "yard"
  ],
  "title": "SAFETY HERO : 안전관리자 키우기",
  "subtitle": "무재해 현장을 완성하라",
@@ -91,12 +92,14 @@
   "fab": 5,
   "finish": 5,
   "mep": 5,
-  "under": 4
+  "under": 4,
+  "yard": 5
  },
  "fixSeconds": 14,
  "emergencyEvery": [
   150,
   260
  ],
- "emergencyPerDay": 2
+ "emergencyPerDay": 2,
+ "mapVer": 2
 }
