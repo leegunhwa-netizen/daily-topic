@@ -40,7 +40,7 @@
     try {
       const g = SH.G, L = g && g.hz && g.hz[W.id]; if (!L || !L.length || !W.def || W.def.type !== 'image') return;
       const C2 = 8, gw = Math.ceil(W.w / C2), gh = Math.ceil(W.h / C2), seen = new Uint8Array(gw * gh);
-      const free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return false; const cx = x * C2 + C2 / 2, cy = y * C2 + C2 / 2; return !W.blocked(cx, cy, true) && !W.blocked(cx - 3, cy, true) && !W.blocked(cx + 3, cy, true) && !W.blocked(cx, cy - 2, true) && !W.blocked(cx, cy + 2, true); };
+      const free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return false; const cx = x * C2 + C2 / 2, cy = y * C2 + C2 / 2; return !W.blocked(cx, cy, true) && !W.blocked(cx - 6, cy, true) && !W.blocked(cx + 6, cy, true) && !W.blocked(cx, cy - 5, true) && !W.blocked(cx, cy + 5, true); }; // 여유 폭: 좁은 틈은 통로로 치지 않음
       let sx = Math.floor(W.start.x / C2), sy = Math.floor(W.start.y / C2);
       if (!free(sx, sy)) { let f = null; for (let r = 1; r < 12 && !f; r++) for (let dy = -r; dy <= r && !f; dy++) for (let dx = -r; dx <= r; dx++) if (free(sx + dx, sy + dy)) { f = [sx + dx, sy + dy]; break; } if (!f) return; [sx, sy] = f; }
       const q = [sy * gw + sx]; seen[q[0]] = 1;
