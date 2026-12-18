@@ -58,7 +58,7 @@
     const g = G(); g.dayNo++; g.hz = {};
     SH.CFG.order.forEach(m => genHazards(m));
     const open = SH.CFG.order.filter(S.canEnter), gm = pick(open), sp = randomSpot(gm);
-    g.golden = Math.random() < .7 && sp ? { map: gm, x: sp.x, y: sp.y, found: false } : null;
+    g.golden = sp ? { map: gm, x: sp.x, y: sp.y, found: false } : null; // 근무일마다 1마리
     if (!first) UI().toast('새 근무일! 위험요인이 새로 배치됐어요');
   }
   function spotsOf(m) {
@@ -259,8 +259,13 @@
   }
 
   /* ---------- 황금 나용이 ---------- */
+  S.ensureGolden = function () { // 오늘 황금 나용이가 없는 기록(예전 70% 규칙)이면 지금 하나 숨김
+    const g = G(); if (!g || (g.golden && (g.golden.found || SH.MAPS[g.golden.map]))) return;
+    const open = SH.CFG.order.filter(S.canEnter); if (!open.length) return; const gm = pick(open), sp = randomSpot(gm); if (!sp) return;
+    g.golden = { map: gm, x: sp.x, y: sp.y, found: false }; SH.save();
+  };
   S.goldenHint = function () { // 황금 나용이 힌트: 오늘 숨은 현장 이름 안내 (현장마다 하루 한 번)
-    const g = G(), gd = g && g.golden; if (!gd || gd.found || !SH.MAPS[gd.map]) return; gd.h = gd.h || {}; const id = SH.W.id; if (gd.h[id]) return; gd.h[id] = 1; SH.save();
+    S.ensureGolden(); const g = G(), gd = g && g.golden; if (!gd || gd.found || !SH.MAPS[gd.map]) return; gd.h = gd.h || {}; const id = SH.W.id; if (gd.h[id]) return; gd.h[id] = 1; SH.save();
     const nm = SH.MAPS[gd.map].name || gd.map;
     setTimeout(() => SH.UI.hint(id === gd.map ? '✨ 황금 나용이가 이 현장 어딘가에 숨어 있어요! 위험요인 자리 근처를 살펴봐요' : `✨ 오늘 황금 나용이는 「${nm}」에 숨어 있어요`), 1200);
   };
