@@ -41,6 +41,9 @@
     const box = $('tBox');
     if (g) box.innerHTML = `<p class="cont"><b>${esc(g.name)}</b> · Lv.${g.lv} ${esc(SH.title(g.lv))}${g.migrated ? '<br><small>이전 「안전관리자 키우기」 기록을 이어받았어요</small>' : ''}</p><button class="btn big" id="tGo">이어하기</button><button class="btn ghost sm" id="tNew">새로 시작</button>`;
     else { const L = SH.lockedName(); box.innerHTML = L ? `<p class="cont">닉네임 <b>${esc(L.name)}</b> (변경 불가)</p><input id="tName" maxlength="10" value="${esc(L.name)}" disabled><button class="btn big" id="tGo">게임 시작</button>` : `<input id="tName" maxlength="10" placeholder="닉네임 (실명 대신 별명 권장)"><p class="cont"><small>⚠ 닉네임은 한 번 정하면 바꿀 수 없고, 직원 랭킹에 자동으로 공유돼요.</small></p><button class="btn big" id="tGo">게임 시작</button>`; }
+    { const ua = navigator.userAgent, inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua); // 앱 안 브라우저는 기록이 따로 저장됨
+      if (inApp) { box.insertAdjacentHTML('afterbegin', `<p class="inapp">⚠️ 카카오톡 등 <b>앱 안에서 열면 기록이 따로 저장</b>돼요. 평소 쓰는 브라우저(삼성 인터넷·크롬)에서 이어하세요.<br><button class="btn sm" id="tExt">기본 브라우저로 열기</button></p>`);
+        $('tExt').onclick = () => { const u = location.href; if (/KAKAOTALK/i.test(ua)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u); else if (/Android/i.test(ua)) location.href = 'intent://' + u.replace(/^https?:\/\//, '') + '#Intent;scheme=https;end'; else flash('브라우저 메뉴의 「다른 브라우저로 열기」를 눌러 주세요'); }; } }
     $('tGo').onclick = () => {
       let G = g; if (!G) { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) { $('tName').focus(); $('tName').classList.add('shake'); setTimeout(() => $('tName').classList.remove('shake'), 400); return; } G = SH.newSave(n); }
       start(G);
