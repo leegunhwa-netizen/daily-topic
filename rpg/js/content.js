@@ -158,6 +158,7 @@
     };
     const end = () => { const pct = Math.round(score / stages.length * 100), pass = pct >= 80, first = pass && !g.ch[ch.id]; let got = '';
       if (pass) g.ch[ch.id] = Math.max(g.ch[ch.id] || 0, pct);
+      SH.LOOT && setTimeout(() => SH.LOOT.onBoss(pass), 1200);
       if (first) { got = SH.SYS.grant(ch.reward); S_add('chapters'); SH.UI.lvFx(); } else if (pass) got = SH.SYS.grant({ xp: Math.round(ch.reward.xp * .15) });
       SH.SYS.check(); SH.save(); SH.SYS.rankPush();
       SH.UI.show(`<div class="conq">${pass ? '<div class="stamp">CLEAR</div>' : ''}<h2>${esc(ch.title)}</h2><p class="sub">정답률 ${pct}% (${score}/${stages.length}) · 통과 기준 80%</p><div class="dots">${log.map(o => `<i class="${o ? 'ok' : ''}"></i>`).join('')}</div>${NAY(pass ? 'heart' : 'clipboard', pass ? (ch.final ? '반도체 현장 통합 비상대응 완수! 진정한 Safety Hero예요!' : '복합위험을 이겨냈어요!') : '아쉬워요. 해설을 복습하고 다시 도전해요!')}${got ? `<div class="rew">${esc(got)}</div>` : ''}<div class="btns"><button class="btn ghost" data-list>미션 목록</button><button class="btn" data-close>확인</button></div></div>`, el => { if (el.dataset.list !== undefined) CT.bossList(); }); };

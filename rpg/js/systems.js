@@ -12,7 +12,7 @@
   S.add = function (key, n = 1) { const c = G().c; c[key] = (c[key] || 0) + n; };
   function count(key) { if (key === 'smartOwned') return SH.smartCount(); if (key === 'mapsCleared') return Object.keys(G().cleared).filter(k => G().cleared[k]).length; return G().c[key] || 0; }
   S.gainXP = function (x) {
-    const g = G(); x = Math.round(x * (1 + (SH.eff('xpBonus') || 0))); if (x <= 0) return 0;
+    const g = G(); x = Math.round(x * (1 + (SH.eff('xpBonus') || 0)) * (SH.LOOT ? SH.LOOT.mulXP() : 1)); if (x <= 0) return 0;
     g.xp += x; g.total += x; const before = SH.title(g.lv); let up = 0;
     while (g.lv < SH.CFG.maxLevel && g.xp >= SH.need(g.lv)) { g.xp -= SH.need(g.lv); g.lv++; up++; g.sp += SH.CFG.statPointsPerLevel; }
     if (up) { g.focus = SH.maxFocus(); SH.sfx('level'); UI().lvFx(); SH.CT && SH.CT.mood('level'); SH.W.addFx('spark', SH.P.x, SH.P.y, { color: '#ffc915', dur: 1400 }); SH.W.addFx('text', SH.P.x, SH.P.y - 20, { text: 'LEVEL UP!', color: '#ffc915', dur: 1600 }); const after = SH.title(g.lv); UI().queue(before !== after ? { type: 'promo', title: after } : { type: 'toast', text: `레벨 업! Lv.${g.lv} · 능력치 포인트 +${up * SH.CFG.statPointsPerLevel}` }); S.rankPush(); }
@@ -21,11 +21,11 @@
   S.grant = function (r, why) {
     if (!r) return ''; const g = G(); const out = [];
     if (r.xp) out.push(`EXP +${S.gainXP(r.xp)}`);
-    if (r.gold) { const gd = Math.round(r.gold * (1 + g.stats.mgmt * .02)); g.gold += gd; out.push(`+${gd}P`); SH.sfx('coin'); }
+    if (r.gold) { const gd = Math.round(r.gold * (1 + SH.st('mgmt') * .02) * (SH.LOOT ? SH.LOOT.mulGold() : 1)); g.gold += gd; out.push(`+${gd}P`); SH.sfx('coin'); }
     if (r.item) { const it = SH.ITEMS[r.item]; if (it) { g.inv[r.item] = (g.inv[r.item] || 0) + 1; out.push(it.name); if (['Rare', 'Epic', 'Legendary', 'Mythic'].includes(it.grade)) UI().queue({ type: 'item', id: r.item }); if (it.slot === 'helmet' && it.grade !== 'Common') g.equip.helmet = r.item; if (it.slot === 'glasses') g.equip.glasses = r.item; } }
     SH.save(); UI().hud(); return out.join(' · ');
   };
-  function hurt() { const g = G(); g.focus = Math.max(0, g.focus - 1); SH.sfx('bad'); SH.CT && SH.CT.mood('wrong'); SH.save(); UI().hud(); }
+  function hurt() { const g = G(); SH.LOOT && SH.LOOT.onWrong(); if (SH.LOOT && SH.LOOT.steelSave()) { SH.sfx('bad'); UI().hint('🛡️ 강철 의지! 집중력이 줄지 않았어요'); return; } g.focus = Math.max(0, g.focus - 1); SH.sfx('bad'); SH.CT && SH.CT.mood('wrong'); SH.save(); UI().hud(); }
 
   /* ---------- 근무일·주간·월간 ---------- */
   SH.HQ = {};
@@ -91,7 +91,7 @@
   };
   /* ---------- 2. 위험요인 탐색 ---------- */
   S.onFound = function (h) {
-    if (h.st !== 'hidden') return; h.st = 'found'; S.add('found'); S.add('d_found'); S.gainXP(5); SH.sfx('find'); SH.W.addFx('ring', h.x, h.y - 10, { color: '#e5484d', dur: 1100 }); SH.W.addFx('text', h.x, h.y, { text: '위험요인 발견!', color: '#ff8a8d' });
+    if (h.st !== 'hidden') return; h.st = 'found'; SH.LOOT && SH.LOOT.onFound(h); S.add('found'); S.add('d_found'); S.gainXP(5); SH.sfx('find'); SH.W.addFx('ring', h.x, h.y - 10, { color: '#e5484d', dur: 1100 }); SH.W.addFx('text', h.x, h.y, { text: '위험요인 발견!', color: '#ff8a8d' });
     UI().toast(`위험요인 발견: ${SH.HQ[h.qid].hazard}`); SH.CT && SH.CT.mood('found'); S.check(); SH.save(); UI().hud();
   };
 
@@ -116,7 +116,7 @@
   }
   function hintBtns(h) { return SH.has('check') ? `<button class="mini-btn" data-hint>체크리스트 사용 (${G().inv.check})</button>` : ''; }
   function autoHint(opts, done) { // Safety AI 플랫폼 또는 안전지식 능력치로 틀린 보기 1개 자동 제거
-    const ai = SH.eff('autoHint'), lucky = Math.random() < Math.min(.4, G().stats.know * .04);
+    const ai = SH.eff('autoHint'), lucky = Math.random() < Math.min(SH.LOOT && SH.LOOT.has('sage') ? .7 : .4, SH.st('know') * .04);
     if (!ai && !lucky) return ''; const w = opts.map((o, i) => [o, i]).filter(([o]) => !o.ok); if (w.length < 2) return ''; done.add(pick(w)[1]);
     return ai ? 'Safety AI가 틀린 보기 하나를 지웠어요.' : '안전지식 발동! 틀린 보기 하나를 지웠어요.';
   }
@@ -168,7 +168,7 @@
       if (right) {
         if (first) h.ok[3] = 1; SH.sfx('ok');
         const base = SH.CFG.fixSeconds * 1000, fast = SH.eff('fastWalkFix') && (q.category === 'walk' || q.category === 'handling');
-        const dur = Math.max(4000, base - G().stats.mgmt * 1000) * (fast ? .5 : 1);
+        const dur = Math.max(4000, base - SH.st('mgmt') * 1000) * (fast ? .5 : 1);
         h.st = 'fixing'; h.dur = dur; h.until = Date.now() + dur; h.stage = 4; SH.save(); SH.W.refresh();
         UI().show(`<h2>개선조치 진행 중</h2>${NAY('harness', `조치 절차가 정확해요! 작업자들이 개선조치를 하고 있어요. 약 ${Math.round(dur / 1000)}초 뒤 다시 와서 <b>개선 완료 확인</b>을 해 주세요.`)}<div class="btns"><button class="btn" data-close>순찰 계속하기</button></div>`);
       } else { hurt(); seq = []; render(['clipboard', `순서가 달라요. 올바른 순서: ${acts.map((a, k) => `${k + 1}. ${esc(a)}`).join(' → ')}`]); }
@@ -185,7 +185,7 @@
     choiceStep(h, q, 4, opts, q.verify.question, (o, first) => {
       h.st = 'done'; SH.W.refresh(); SH.W.addFx('check', h.x, h.y, { dur: 1500 }); SH.CT && SH.CT.mood('done');
       const okN = [0, 1, 2, 3].filter(i => h.ok[i]).length, g = G();
-      S.add('verified'); S.add('d_verified'); S.add('w_verified'); S.add('m_verified'); S.add('v_' + q.category); S.add('w_v_' + q.category); S.add('vm_' + q.map);
+      SH.LOOT && setTimeout(() => SH.LOOT.onVerify(), 900); S.add('verified'); if (q.semi) { S.add('v_semi'); S.add('w_v_semi'); S.add('d_v_semi'); } S.add('d_verified'); S.add('w_verified'); S.add('m_verified'); S.add('v_' + q.category); S.add('w_v_' + q.category); S.add('vm_' + q.map);
       let got = '';
       if (h.speed) got = '공정 우선 선택이 있어서 보상이 없어요';
       else { const mult = (.4 + .15 * okN) * (1 + (SH.CT ? SH.CT.bonus('xp', q.category) : 0)); got = S.grant({ xp: q.reward.xp * mult, gold: Math.round(q.reward.gold * mult) + (SH.eff('gold') || 0), item: q.reward.item }); if (Math.random() < .25) got += ' · ' + S.grant({ item: pick(['check', 'drink']) }); }
@@ -201,7 +201,7 @@
   S.tbmDone = o => !!(G().tbm && G().tbm[SH.W.id + ':' + o.i]);
   function tbm(o) {
     const g = G(), key = SH.W.id + ':' + o.i, first = !g.tbm[key]; SH.NPCAI && SH.NPCAI.startTbm(o); // 근로자 집결
-    const done = () => { if (!first) return; g.tbm[key] = 1; S.add('tbm'); S.add('d_tbm'); S.add('tbm_' + SH.W.id); S.gainXP(20 * (1 + g.stats.comm * .05) * ((SH.EV.cur && SH.EV.cur.def.tbmMul) || 1)); S.check(); SH.save(); UI().hud(); UI().toast(`TBM 완료 · 오늘 ${count('d_tbm')}명`); };
+    const done = () => { if (!first) return; g.tbm[key] = 1; S.add('tbm'); S.add('d_tbm'); S.add('tbm_' + SH.W.id); S.gainXP(20 * (1 + SH.st('comm') * .05) * ((SH.EV.cur && SH.EV.cur.def.tbmMul) || 1)); S.check(); SH.save(); UI().hud(); UI().toast(`TBM 완료 · 오늘 ${count('d_tbm')}명`); };
     UI().show(`<div class="who"><div class="av"><canvas width="120" height="120" id="npcAv"></canvas></div><div class="bub"><b>${esc(o.n)}</b>${esc(o.l)}</div></div>${first ? NAY('megaphone', `${esc(o.n)}님과 오늘의 위험요인을 공유했어요. TBM 완료!`) : ''}<div class="btns"><button class="btn" data-close>확인</button></div>`);
     const c = document.getElementById('npcAv'); if (c) SH.ART.person(c.getContext('2d'), 60, 116, 84, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', noShadow: true });
     done();
@@ -219,7 +219,7 @@
         UI().show(`<h2>${ok ? '정답!' : '오답'}</h2>${NAY(ok ? 'heart' : 'clipboard', `정답: <b>${esc(q.o[0])}</b>`)}<div class="btns"><button class="btn" data-n>${i < c.quiz.length - 1 ? '다음 문제' : '결과 보기'}</button></div>`, () => { i++; if (i < c.quiz.length) quiz(); else finish(); });
       }); };
     const finish = () => { let got = '';
-      if (right >= 2 && !g.edu[c.id]) { g.edu[c.id] = 1; S.add('edu'); S.add('d_edu'); got = S.grant({ xp: 80 * (1 + g.stats.comm * .05) * ((SH.EV.cur && SH.EV.cur.def.tbmMul) || 1), item: 'check' }); S.check(); }
+      if (right >= 2 && !g.edu[c.id]) { g.edu[c.id] = 1; S.add('edu'); S.add('d_edu'); got = S.grant({ xp: 80 * (1 + SH.st('comm') * .05) * ((SH.EV.cur && SH.EV.cur.def.tbmMul) || 1), item: 'check' }); S.check(); }
       UI().show(`<h2>교육 결과 ${right}/${c.quiz.length}</h2>${NAY(right >= 2 ? 'heart' : 'clipboard', right >= 2 ? (got ? '이수 완료! 근로자들에게도 꼭 전해 주세요.' : '복습 완료! 오늘 보상은 이미 받았어요.') : '2문제 이상 맞혀야 이수돼요. 다시 도전해요!')}${got ? `<div class="rew">${esc(got)}</div>` : ''}<div class="btns"><button class="btn" data-close>확인</button></div>`); };
     lesson();
   }
@@ -238,7 +238,7 @@
   };
   function startEm(def) {
     const g = G(), p = SH.W.randomFloor();
-    const time = Math.round(def.time + g.stats.crisis * 5 + (def.id === 'power' ? (SH.eff('powerBonus') || 0) : 0) + (SH.CT ? SH.CT.bonus('emerTime') : 0));
+    const time = (SH.LOOT ? SH.LOOT.emerTime : x => x)(def.time + SH.st('crisis') * 5 + (def.id === 'power' ? (SH.eff('powerBonus') || 0) : 0) + (SH.CT ? SH.CT.bonus('emerTime') : 0));
     SH.EM = { def, map: SH.W.id, x: p.x, y: p.y, end: Date.now() + time * 1000 }; SH.save(); SH.W.refresh(); SH.sfx('alarm'); SH.CT && SH.CT.mood('emer');
     UI().show(`<span class="tag r">비상상황</span><h2>${esc(def.title)}</h2>${NAY('surprise', `구조 나용이 출동! ${esc(def.desc)} 미니맵의 깜빡이는 빨간 점으로 <b>${time}초 안에</b> 가서 대응해요!${def.id === 'gas' && SH.eff('gasDetect') ? ' (IoT 가스감지기가 위치를 찾았어요)' : ''}`)}<div class="btns"><button class="btn" data-close>출동!</button></div>`);
   }
@@ -251,6 +251,7 @@
       const ok = seq.every((j, k) => mix[j].i === k); tries++;
       if (ok || tries >= 2) {
         SH.EM = null; SH.W.refresh(); UI().banner(null); const g = G(); g.emer.next = SH.playT + rnd(); let got = '';
+        SH.LOOT && setTimeout(() => SH.LOOT.onEmer(ok), 900);
         if (ok) { S.add('emergencyOk'); S.add('d_emergencyOk'); const em = 1 + (SH.CT ? SH.CT.bonus('emerReward') : 0); got = S.grant({ xp: 250 * em, gold: Math.round(80 * em) }); S.check(); SH.sfx('level'); } else hurt();
         UI().show(`<h2>${ok ? '비상상황 대응 성공!' : '대응 미흡'}</h2>${NAY(ok ? 'heart' : 'clipboard', ok ? '골든타임을 지켰어요!' : `올바른 순서: ${st.map(esc).join(' → ')}`)}${got ? `<div class="rew">${esc(got)}</div>` : ''}<div class="btns"><button class="btn" data-close>확인</button></div>`); SH.save();
       } else { seq = []; render(`순서가 달라요! 한 번 더 기회가 있어요.`); }
@@ -269,7 +270,7 @@
     const nm = SH.MAPS[gd.map].name || gd.map;
     setTimeout(() => SH.UI.hint(id === gd.map ? '✨ 황금 나용이가 이 현장 어딘가에 숨어 있어요! 위험요인 자리 근처를 살펴봐요' : `✨ 오늘 황금 나용이는 「${nm}」에 숨어 있어요`), 1200);
   };
-  function golden() { const g = G(); if (!g.golden || g.golden.found) return; g.golden.found = true; S.add('golden'); SH.W.refresh(); SH.sfx('gold'); const got = S.grant({ gold: 50, xp: 50 }); S.check(); UI().show(`<h2>황금 나용이 발견!</h2>${NAY('heart', `반짝반짝! 숨어 있던 황금 나용이를 찾았어요. (누적 ${count('golden')}마리) 5마리를 모으면 특별한 장비를 받아요!`)}<div class="rew">${esc(got)}</div><div class="btns"><button class="btn" data-close>확인</button></div>`); }
+  function golden() { const g = G(); if (!g.golden || g.golden.found) return; g.golden.found = true; S.add('golden'); SH.LOOT && setTimeout(() => SH.LOOT.onGolden(), 900); SH.W.refresh(); SH.sfx('gold'); const got = S.grant({ gold: 50, xp: 50 }); S.check(); UI().show(`<h2>황금 나용이 발견!</h2>${NAY('heart', `반짝반짝! 숨어 있던 황금 나용이를 찾았어요. (누적 ${count('golden')}마리) 5마리를 모으면 특별한 장비를 받아요!`)}<div class="rew">${esc(got)}</div><div class="btns"><button class="btn" data-close>확인</button></div>`); }
 
   /* ---------- 작업반장 위험성평가 (현장 정복) ---------- */
   function boss() {

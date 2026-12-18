@@ -71,12 +71,13 @@
   };
 
   /* ---------- 메뉴 ---------- */
-  const TABS = [['quest', '퀘스트'], ['bag', '가방'], ['stats', '능력치'], ['rank', '랭킹'], ['set', '설정']];
+  const TABS = [['quest', '퀘스트'], ['bag', '가방'], ['loot', '장비'], ['chal', '도전'], ['stats', '능력치'], ['rank', '랭킹'], ['set', '설정']];
   U.menu = function (tab = 'quest') {
     if (tab === 'rank') return SH.SYS.ranking();
     const g = SH.G, head = `<div class="tabs">${TABS.map(([k, n]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${n}${k === 'stats' && g.sp ? ' ●' : ''}</button>`).join('')}<button class="tab x" data-close>✕</button></div>`;
-    U.show(head + `<div class="menu">${({ quest: questTab, bag: bagTab, stats: statTab, set: setTab })[tab]()}</div>`, el => {
+    U.show(head + `<div class="menu">${({ quest: questTab, bag: bagTab, stats: statTab, set: setTab, loot: () => SH.LOOT.tab(), chal: () => SH.LOOT.chalTab() })[tab]()}</div>`, el => {
       if (el.dataset.tab) return U.menu(el.dataset.tab);
+      if (SH.LOOT && SH.LOOT.click(el)) return;
       if (el.dataset.equip) { const it = SH.ITEMS[el.dataset.equip]; g.equip[it.slot] = g.equip[it.slot] === it.id && it.slot === 'glasses' ? null : it.id; g.focus = Math.min(g.focus, SH.maxFocus()); SH.save(); U.menu('bag'); }
       if (el.dataset.use === 'drink') { SH.SYS.drink(); U.menu('bag'); }
       if (el.dataset.st && g.sp > 0) { g.stats[el.dataset.st]++; g.sp--; if (el.dataset.st === 'stam') g.focus++; SH.save(); U.menu('stats'); }
@@ -100,7 +101,7 @@
   }
   function statTab() {
     const g = SH.G;
-    return `<div class="cols"><div class="col"><canvas id="stAv" width="180" height="180"></canvas><h3>${esc(g.name)}</h3><p class="sub">Lv.${g.lv} ${esc(SH.title(g.lv))}<br>${g.job ? `<b style="color:#7dd3fc">${SH.CT.job().icon} ${esc(SH.CT.jobTitle())}</b><br>` : g.lv >= SH.CON.jobs.selectLv ? '<button class="btn sm" data-jobpick>전문 분야 선택</button><br>' : `전문 분야: Lv.${SH.CON.jobs.selectLv}부터 선택<br>`}누적 EXP ${g.total} · 남은 포인트 <b>${g.sp}</b></p><p class="disc">Lv.1~100 게임 성장 단계예요. 실제 회사 직급과 무관해요.</p></div><div class="col">${SH.CFG.stats.map(s => `<div class="stat"><div><b>${s.name}</b><small>${esc(s.desc)}</small></div><span>${g.stats[s.id]}</span><button class="btn sm" data-st="${s.id}" ${g.sp ? '' : 'disabled'}>+</button></div>`).join('')}</div></div>`;
+    return `<div class="cols"><div class="col"><canvas id="stAv" width="180" height="180"></canvas><h3>${esc(g.name)}</h3><p class="sub">Lv.${g.lv} ${esc(SH.title(g.lv))}<br>${g.job ? `<b style="color:#7dd3fc">${SH.CT.job().icon} ${esc(SH.CT.jobTitle())}</b><br>` : g.lv >= SH.CON.jobs.selectLv ? '<button class="btn sm" data-jobpick>전문 분야 선택</button><br>' : `전문 분야: Lv.${SH.CON.jobs.selectLv}부터 선택<br>`}누적 EXP ${g.total} · 남은 포인트 <b>${g.sp}</b></p><p class="disc">Lv.1~100 게임 성장 단계예요. 실제 회사 직급과 무관해요.</p></div><div class="col">${SH.CFG.stats.map(s => `<div class="stat"><div><b>${s.name}</b><small>${esc(s.desc)}</small></div><span>${g.stats[s.id]}${SH.LOOT && SH.LOOT.sum(s.id) ? `<em class="lb"> +${SH.LOOT.sum(s.id)}</em>` : ''}</span><button class="btn sm" data-st="${s.id}" ${g.sp ? '' : 'disabled'}>+</button></div>`).join('')}</div></div>`;
   }
   function setTab() {
     const g = SH.G, s = g.settings;

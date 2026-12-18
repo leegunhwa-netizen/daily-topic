@@ -258,6 +258,19 @@
     "xp": 100,
     "gold": 40
    }
+  },
+  {
+   "id": "D_SEMI",
+   "title": "반도체 FAB 위험요인 1건 개선",
+   "cond": {
+    "type": "counter",
+    "key": "d_v_semi",
+    "target": 1
+   },
+   "reward": {
+    "xp": 100,
+    "gold": 40
+   }
   }
  ],
  "weekly": [
@@ -329,6 +342,20 @@
    "reward": {
     "xp": 600,
     "gold": 200
+   }
+  },
+  {
+   "id": "W_SEMI",
+   "title": "반도체 FAB 특화 주간",
+   "desc": "이번 주 반도체 FAB 특화 위험요인(Hook-up·간섭관리) 3건 개선",
+   "cond": {
+    "type": "counter",
+    "key": "w_v_semi",
+    "target": 3
+   },
+   "reward": {
+    "xp": 700,
+    "gold": 220
    }
   }
  ],
@@ -450,6 +477,19 @@
    },
    "reward": {
     "gold": 400
+   }
+  },
+  {
+   "id": "A_SEMI",
+   "title": "반도체 FAB 안전 전문",
+   "desc": "반도체 FAB 특화 위험요인 누적 6건 개선",
+   "cond": {
+    "type": "counter",
+    "key": "v_semi",
+    "target": 6
+   },
+   "reward": {
+    "gold": 300
    }
   }
  ]

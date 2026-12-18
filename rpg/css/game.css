@@ -204,3 +204,20 @@ table.rep{width:100%;border-collapse:collapse;font-size:13px}table.rep td{paddin
 #dlg.front{position:fixed;z-index:60}
 .tq.gold b{color:#ffd54a}
 .inapp{background:#7c2d12;color:#fff;border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.5}.inapp .btn{margin-top:6px}
+/* 루팅 장비 */
+#lootPop{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:min(440px,90vw)}
+#lootPop .lp{background:rgba(10,16,32,.94);border:2px solid var(--rc);border-radius:12px;padding:8px 14px;color:#fff;box-shadow:0 0 18px var(--rc);animation:lpIn .35s ease-out;transition:opacity .6s,transform .6s}
+#lootPop .lp.out{opacity:0;transform:translateY(-14px)}
+#lootPop .lp small{display:block;font-size:11px;opacity:.75}#lootPop .lp b{display:block;font-size:17px;color:var(--rc)}#lootPop .lp em{font-style:normal;font-size:12px;color:var(--rc);opacity:.9}
+#lootPop .lp i{display:block;font-style:normal;font-size:12px;color:#fde68a;margin-top:2px}#lootPop .lp span{display:block;font-size:12px;color:#93c5fd;margin-top:2px}
+#lootPop .lp.r-legend,#lootPop .lp.r-mythic{animation:lpIn .35s ease-out,lpGlow 1s ease-in-out infinite alternate}#lootPop .lp.r-legend b,#lootPop .lp.r-mythic b{font-size:20px}
+@keyframes lpIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}@keyframes lpGlow{from{box-shadow:0 0 10px var(--rc)}to{box-shadow:0 0 30px var(--rc),0 0 60px var(--rc)}}
+.lslots{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}.lslot{border:2px solid var(--rc);border-radius:10px;padding:5px;background:#0b1730;min-height:52px}.lslot small{display:block;font-size:10px;opacity:.7}.lslot b{font-size:11px;color:var(--rc);line-height:1.25;display:block}
+.ltot{font-size:12px;color:#93c5fd;margin:4px 0}.lhead{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:6px 0}
+.llist{display:flex;flex-direction:column;gap:6px}.litem{display:flex;justify-content:space-between;gap:8px;border-left:4px solid var(--rc);background:#13203a;border-radius:10px;padding:7px 10px}.litem.on{outline:2px solid var(--rc)}
+.litem b{color:var(--rc)}.litem em{font-style:normal;font-size:11px;opacity:.8;color:var(--rc)}.litem i{display:block;font-style:normal;font-size:12px;color:#fde68a}.litem span{display:block;font-size:12px;color:#cbd5e1}.litem small.up{color:#4ade80}.litem small.down{color:#f87171}
+.litem .lbtn{display:flex;flex-direction:column;gap:4px;justify-content:center}.litem.r-legend,.litem.r-mythic{box-shadow:0 0 10px var(--rc) inset}
+.hq{background:#13203a;border-radius:10px;padding:7px 10px;margin-bottom:6px}.hq.ok{border-left:4px solid #fb923c}.hq b{display:block}.hq small{font-size:12px;opacity:.8}
+.diff{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.lb{color:#4ade80;font-style:normal;font-size:.85em}
+.mggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mggrid.two{grid-template-columns:repeat(2,1fr)}.mgc{background:#1e2d4d;color:#fff;border:2px solid #334155;border-radius:10px;padding:10px 6px;font-weight:700;font-size:13px;min-height:52px}.mgc.ok{border-color:#22c55e;background:#14532d}.mgc.no{border-color:#ef4444;background:#7f1d1d}
+@media (max-width:700px){.lslots{grid-template-columns:repeat(4,1fr)}.mggrid{grid-template-columns:repeat(3,1fr)}}

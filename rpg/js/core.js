@@ -144,6 +144,7 @@ window.SH = window.SH || {};
   SH.need = lv => SH.CFG.xpBase + lv * SH.CFG.xpStep;
   SH.title = lv => SH.CFG.levels.filter(l => lv >= l[0]).pop()[1];
   SH.tier = lv => SH.CFG.levels.filter(l => lv >= l[0]).length - 1; // 0~7 외형 단계
+  SH.st = SH.st || (k => (SH.G && SH.G.stats[k]) || 0);
   SH.has = id => (SH.G.inv[id] || 0) > 0;
   SH.eff = function (key) { // 보유·착용 장비 효과 모으기
     let v = null; const G = SH.G;
@@ -158,7 +159,7 @@ window.SH = window.SH || {};
   };
   const SMART = ['helmet_smart', 'glasses_ai', 'cctv_ai', 'led_path', 'laser_path', 'ups', 'iot_gas', 'twin', 'safety_ai'];
   const jb = k => (SH.CT && SH.CT.bonus ? SH.CT.bonus(k) : 0);
-  SH.maxFocus = () => 3 + SH.G.stats.stam + (SH.eff('focus') || 0) + Math.round(jb('focus'));
-  SH.revealR = () => (58 + SH.G.stats.perc * 7) * (SH.eff('reveal') ? 1 + (SH.eff('reveal') - 1) * (1 + SH.G.stats.digi * 0.04 + jb('smart')) : 1) * (1 + jb('reveal')) * (SH.EV && SH.EV.cur && SH.EV.cur.def.fx && SH.EV.cur.def.fx.dark && !SH.has('ups') ? .8 : 1);
+  SH.maxFocus = () => 3 + SH.st('stam') + (SH.LOOT && SH.LOOT.has('guard') ? 3 : 0) + (SH.eff('focus') || 0) + Math.round(jb('focus'));
+  SH.revealR = () => (SH.LOOT && SH.LOOT.has('foresight') ? 1.4 : 1) * (58 + SH.st('perc') * 7) * (SH.eff('reveal') ? 1 + (SH.eff('reveal') - 1) * (1 + SH.st('digi') * 0.04 + jb('smart')) : 1) * (1 + jb('reveal')) * (SH.EV && SH.EV.cur && SH.EV.cur.def.fx && SH.EV.cur.def.fx.dark && !SH.has('ups') ? .8 : 1);
   SH.smartCount = () => ['helmet_smart', 'glasses_ai', 'cctv_ai', 'led_path', 'laser_path', 'ups', 'iot_gas', 'twin', 'safety_ai'].filter(SH.has).length;
 })(window.SH);

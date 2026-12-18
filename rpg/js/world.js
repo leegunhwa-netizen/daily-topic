@@ -122,7 +122,7 @@
   };
   W.tapAt = function (cx, cy) {
     const p = W.screenToWorld(cx, cy); let hit = null, bd = 1e9;
-    [...W.objs, ...W.npcs].forEach(o => { if (o.kind === 'hazard' && o.h.st === 'hidden') return; if (o.kind === 'golden' && Math.hypot(o.x - P.x, o.y - P.y) > SH.revealR() * .8) return; const d = Math.hypot(o.x - p.x, o.y - 20 - p.y); if (d < 36 && d < bd) { bd = d; hit = o; } });
+    [...W.objs, ...W.npcs].forEach(o => { if (o.kind === 'hazard' && o.h.st === 'hidden') return; if (o.kind === 'golden' && Math.hypot(o.x - P.x, o.y - P.y) > SH.revealR() * .8 * (SH.LOOT && SH.LOOT.has('feather') ? 2 : 1)) return; const d = Math.hypot(o.x - p.x, o.y - 20 - p.y); if (d < 36 && d < bd) { bd = d; hit = o; } });
     if (hit && Math.hypot(hit.x - P.x, hit.y - (P.y - 10)) < hit.r + 18) { SH.SYS.interact(hit); return; }
     W.goTo(hit ? hit.x : p.x, hit ? hit.y + 6 : p.y, hit);
   };
@@ -141,7 +141,7 @@
     const L = Math.hypot(vx, vy); if (L > 1) { vx /= L; vy /= L; }
     P.moving = L > .05 && !SH.UI.isOpen();
     if (P.moving) {
-      let sp = 128 * (SH.eff('speed') || 1) * ((SH.EV.cur && SH.EV.cur.def.speed) || 1); if (W.onPath(P.x, P.y)) sp *= SH.eff('pathSpeed') || 1;
+      let sp = 128 * (SH.eff('speed') || 1) * (SH.LOOT ? 1 + Math.min(60, SH.LOOT.sum('speed')) / 100 : 1) * ((SH.EV.cur && SH.EV.cur.def.speed) || 1); if (W.onPath(P.x, P.y)) sp *= SH.eff('pathSpeed') || 1;
       const nx = P.x + vx * sp * dt, ny = P.y + vy * sp * dt;
       const ox = P.x, oy = P.y; if (!W.blocked(nx, P.y)) P.x = nx; if (!W.blocked(P.x, ny)) P.y = ny;
       if (W.path && P.x === ox && P.y === oy) W.path = null;
@@ -163,14 +163,14 @@
         if (d < R || autoReveal(o.h)) SH.SYS.onFound(o.h);
         else if (d < R * 2 && !nearHint[o.h.id]) { nearHint[o.h.id] = 1; SH.UI.hint(SH.eff('alert') ? '스마트 안전모 알림: 근처에 위험요인이 있어요!' : '나용이: 근처에 위험요인이 있는 것 같아요…'); if (SH.eff('alert')) SH.sfx('find'); }
       }
-      if (o.kind === 'golden' && d < R * .8 && !o.seen) { o.seen = 1; SH.UI.hint('반짝! 저기 뭔가 빛나고 있어요…'); } else if (o.kind === 'golden' && d < R * 2.2 && !o.warm) { o.warm = 1; SH.UI.hint('✨ 가까워요! 근처에서 반짝임이 느껴져요'); }
+      if (o.kind === 'golden' && d < R * .8 * (SH.LOOT && SH.LOOT.has('feather') ? 2 : 1) && !o.seen) { o.seen = 1; SH.UI.hint('반짝! 저기 뭔가 빛나고 있어요…'); } else if (o.kind === 'golden' && d < R * 2.2 && !o.warm) { o.warm = 1; SH.UI.hint('✨ 가까워요! 근처에서 반짝임이 느껴져요'); }
     });
     // 순찰 구역
     if (W.def.zones) { const z = W.def.zones.find(z => P.x > z.rect[0] && P.x < z.rect[0] + z.rect[2] && P.y > z.rect[1] && P.y < z.rect[1] + z.rect[3]); if (z && W.zone !== z.id) { W.zone = z.id; SH.SYS.onZone(z.id, z.name); } else if (!z) W.zone = null; }
     // 상호작용 대상
     let best = null, bd = 1e9;
     [...W.objs, ...W.npcs].forEach(o => { if (o.kind === 'hazard' && o.h.st === 'hidden') return; if (o.kind === 'hazard' && o.h.st === 'fixing') return; const d = Math.hypot(o.x - P.x, o.y - (P.y - 10)); if (d < o.r + 18 && d < bd) { bd = d; best = o; } });
-    W.target = best;
+    W.target = best; SH.LOOT && SH.LOOT.tick(dt, now);
   };
   function autoReveal(h) { const q = SH.HQ[h.qid]; if (!q) return false; if (SH.eff('twin')) return true; if (SH.eff('autoWalk') && (q.category === 'walk' || q.category === 'handling')) return true; if (SH.eff('gasDetect') && q.category === 'confined') return true; return false; }
 
@@ -228,7 +228,7 @@
     const list = [...W.objs.filter(o => o.kind !== 'portal'), ...W.npcs, { kind: 'player', x: P.x, y: P.y }];
     list.push({ kind: 'nay', x: SH.NAYO.x, y: SH.NAYO.y });
     list.filter(o => o.kind === 'player' || vis(o)).sort((a, b) => a.y - b.y).forEach(o => drawObj(c, o, now));
-    drawFx(c, now);
+    drawFx(c, now); SH.LOOT && SH.LOOT.draw(c, now);
     if (SH.CT) { const d = W.dpr || 1; SH.CT.overlay(c, c.canvas.width, c.canvas.height, (P.x - cam.x) * zoom, (P.y - 24 - cam.y) * zoom, now, zoom); c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom); }
     // 라벨
     W.objs.forEach(o => { if ((o.kind === 'portal' || o.kind === 'office' || o.kind === 'edu') && Math.hypot(o.x - P.x, o.y - P.y) < 200 && o !== W.target) { const t = o.label + (o.kind === 'portal' && !SH.SYS.canEnter(o.to) ? ' 🔒' : ''), ly = o.y - (o.kind === 'portal' ? 22 : 56); if (!uiBlock(o.x, ly, t.length * 11 + 14)) SH.ART.label(c, o.x, ly, t, o.kind === 'portal' ? 'rgba(249,115,22,.92)' : 'rgba(9,23,49,.88)'); } });
@@ -242,7 +242,7 @@
   };
   function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '조사', npc: '대화', portal: '이동', office: W.id === 'hub' ? '상황실·상점' : '휴식·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
   function drawObj(c, o, now) {
-    if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, wt: P.wt, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
+    if (o.kind === 'player') { SH.LOOT && SH.LOOT.drawUnder(c, now); SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, wt: P.wt, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
     if (o.kind === 'nay') { SH.CT.nayDraw(c, now, 13); return; }
     if (o.kind === 'npc') { const wk = o.working && o.trade ? Math.sin(now / 160) * 1.5 : 0; SH.ART.person(c, o.x, o.y + wk * 0, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, wt: o.wt, t: now * .8 });
       if (o.badge) SH.ART.label(c, o.x, o.y - W.charH * 1.62, o.badge, o.badge[0] === '⛔' || o.badge[0] === '📣' ? 'rgba(229,72,77,.92)' : 'rgba(9,23,49,.82)', '#fff', 9);
@@ -254,7 +254,7 @@
     if (o.kind === 'boss') { SH.ART.boss(c, o.x, o.y, 48, now, SH.G.cleared[W.id]); return; }
     if (o.kind === 'edu' || o.kind === 'office') { SH.ART.bubble(c, o.x, o.y - 30, 11, o.kind === 'edu' ? '교' : '상', '#2f7cf6', '#fff'); return; }
     if (o.kind === 'emergency') { SH.ART.alarm(c, o.x, o.y, now); return; }
-    if (o.kind === 'golden') { if (Math.hypot(o.x - P.x, o.y - P.y) < SH.revealR() * .8) { const NS = SH.NAYS, yy = o.y - 18 + Math.sin(now / 200) * 3; if (NS) { const h = 34, sc = h / NS.h, f = Math.floor(now / 250) % NS.cols, g = c.createRadialGradient(o.x, yy, 2, o.x, yy, 26); g.addColorStop(0, 'rgba(255,215,0,.6)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(o.x, yy, 26, 0, 7); c.fill(); c.drawImage(NS.im, f * NS.fw, NS.rows.cheer * NS.fh, NS.fw, NS.fh, o.x - NS.fw / 2 * sc, yy + 16 - NS.foot * sc, NS.fw * sc, NS.fh * sc); } else SH.ART.nayongi(c, o.x, yy, 12, true); } }
+    if (o.kind === 'golden') { if (Math.hypot(o.x - P.x, o.y - P.y) < SH.revealR() * .8 * (SH.LOOT && SH.LOOT.has('feather') ? 2 : 1)) { const NS = SH.NAYS, yy = o.y - 18 + Math.sin(now / 200) * 3; if (NS) { const h = 34, sc = h / NS.h, f = Math.floor(now / 250) % NS.cols, g = c.createRadialGradient(o.x, yy, 2, o.x, yy, 26); g.addColorStop(0, 'rgba(255,215,0,.6)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(o.x, yy, 26, 0, 7); c.fill(); c.drawImage(NS.im, f * NS.fw, NS.rows.cheer * NS.fh, NS.fw, NS.fh, o.x - NS.fw / 2 * sc, yy + 16 - NS.foot * sc, NS.fw * sc, NS.fh * sc); } else SH.ART.nayongi(c, o.x, yy, 12, true); } }
   }
   function drawHubFallback(c) { // 지도 이미지가 없을 때 대체 그래픽
     c.fillStyle = '#8a9099'; c.fillRect(0, 0, W.w, W.h); c.fillStyle = '#2fa84f'; if (W.def.paths) W.def.paths.forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); else { c.fillRect(518, 80, 70, 620); c.fillRect(40, 312, 1030, 40); }
