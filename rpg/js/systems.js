@@ -75,7 +75,15 @@
   }
 
   /* ---------- 현장 이동 ---------- */
-  S.canEnter = function (m) { const d = SH.MAPS[m]; if (!d || m === 'hub') return true; const g = G(); if (d.prev && !g.cleared[d.prev]) return false; if (g.lv < (d.lv || 1)) return false; if (d.item && !SH.has(d.item)) return false; return true; };
+  S.resetQuests = function () { // 퀘스트·미션만 처음부터 (레벨·경험치·능력치·포인트·장비·아이템은 유지)
+    const g = G(), prev = g.cPrev || {}; for (const k in g.c) prev[k] = (prev[k] || 0) + g.c[k]; prev.mapsCleared = Math.max(prev.mapsCleared || 0, count('mapsCleared'));
+    g.cPrev = prev; g.access = Object.assign(g.access || {}, g.cleared); // 이미 열린 현장은 계속 들어갈 수 있음
+    Object.assign(g, { c: {}, dailyDone: {}, mainDone: {}, weekDone: {}, ach: {}, ch: {}, tbm: {}, edu: {}, cleared: {}, patrolToday: {}, daily: [], hz: {}, golden: null, day: null, week: null, month: null });
+    if (g.loot) { g.loot.hq = {}; g.loot.mg = {}; g.loot.day = {}; }
+    g.qreset = (g.qreset || 0) + 1; SH.save(); S.ensureDay(); SH.W.enter(g.map, g.pos); UI().hud(); S.rankPush();
+  };
+  S.rankCount = k => count(k) + ((G().cPrev && G().cPrev[k]) || 0);
+  S.canEnter = function (m) { const d = SH.MAPS[m]; if (!d || m === 'hub') return true; const g = G(); if (d.prev && !g.cleared[d.prev] && !(g.access && g.access[d.prev])) return false; if (g.lv < (d.lv || 1)) return false; if (d.item && !SH.has(d.item)) return false; return true; };
   S.needText = function (m) { const d = SH.MAPS[m], g = G(), w = []; if (d.prev && !g.cleared[d.prev]) w.push(`${SH.MAPS[d.prev].name} 위험성평가 통과`); if (g.lv < d.lv) w.push(`Lv.${d.lv}`); if (d.item && !SH.has(d.item)) w.push(SH.ITEMS[d.item].name); return w.join(', '); };
   S.travel = function (m, pos) {
     if (!S.canEnter(m)) { UI().show(`<h2>${esc(SH.MAPS[m].name)}</h2>${NAY('stop', `아직 들어갈 수 없어요. 필요: <b>${esc(S.needText(m))}</b>`)}<div class="btns"><button class="btn" data-close>확인</button></div>`); return; }
@@ -386,7 +394,7 @@
   /* 웹소켓이 막힌 PC(회사망)용 보조 경로: HTTPS 공개 알림 서버(ntfy.sh) — 최근 12시간 안에 접속한 기록을 합쳐 보여줌 */
   const NTFY = ''; let ntLast = 0, ntBody = ''; // 보조 경로(ntfy.sh)는 사용자 승인 전까지 꺼 둠
   const addRec = (id, d) => { id = String(id || '').replace(/[^a-z0-9]/gi, '').slice(0, 20); if (!id || !d) return; const n = String(d.n || '').slice(0, 12), sc = Math.floor(+d.s), lv = Math.floor(+d.lv); if (!n || !(sc >= 0) || sc > 1e8 || !(lv >= 1) || lv > 100) return; const prev = board[id]; if (prev && prev.s > sc) return; board[id] = { n, s: sc, lv, v: Math.max(0, Math.floor(+d.v) || 0), a: Math.max(0, Math.floor(+d.a) || 0), t: +d.t || 0 }; };
-  const ntPush = async (force) => { const g = G(); if (!g || !NTFY) return false; const body = JSON.stringify({ id: g.id, n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() });
+  const ntPush = async (force) => { const g = G(); if (!g || !NTFY) return false; const body = JSON.stringify({ id: g.id, n: g.name, s: g.total, lv: g.lv, v: S.rankCount('verified'), a: Math.max(count('mapsCleared'), (G().cPrev && G().cPrev.mapsCleared) || 0), t: Date.now() });
     if (!force && (body.slice(0, -16) === ntBody.slice(0, -16) || Date.now() - ntLast < 30000)) return true; ntLast = Date.now(); ntBody = body;
     try { const r = await fetch(NTFY, { method: 'POST', body, keepalive: true }); return r.ok; } catch (e) { return false; } };
   const ntPull = async () => { if (!NTFY) return false; const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
@@ -394,7 +402,7 @@
       t.split('\n').forEach(l => { try { const m = JSON.parse(l); if (m.event === 'message') { const d = JSON.parse(m.message); addRec(d.id, d); } } catch (e) { } }); return true; } catch (e) { return false; } finally { clearTimeout(to); } };
   S.rankOn = () => !!G(); // 랭킹은 항상 자동 공유 (닉네임·레벨·점수·개선 건수만 전송)
   S.rankLeave = async function () { try { await conn(); sendAll('', true); } catch (e) { } };
-  S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; ntPush(); try { await conn(); sendAll(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: count('verified'), a: count('mapsCleared'), t: Date.now() }), true); } catch (e) { } };
+  S.rankPush = async function () { const g = G(); if (!g || !S.rankOn()) return; ntPush(); try { await conn(); sendAll(JSON.stringify({ n: g.name, s: g.total, lv: g.lv, v: S.rankCount('verified'), a: Math.max(count('mapsCleared'), (G().cPrev && G().cPrev.mapsCleared) || 0), t: Date.now() }), true); } catch (e) { } };
   S.ranking = async function () {
     if (false) UI().show(`<h2>직원 랭킹 · 로컬 모드</h2>${NAY('clipboard', '지금은 <b>로컬 모드</b>예요. 기록은 이 휴대폰에만 저장되고 밖으로 보내지 않아요.')}
       <div class="box"><b>랭킹에 참여하면</b><br>· 공개 중계 서버(회사 서버 아님)에 <b>닉네임·레벨·게임 점수·개선 건수</b>만 보내요.<br>· 실명·사번·연락처·위치 등 개인정보는 보내지 않아요. <b>실명 대신 닉네임</b>을 권장해요.<br>· 게임 랭킹은 실제 인사평가와 무관해요.<br>· 언제든 설정에서 참여를 끄면 내 기록을 지워요.</div>
