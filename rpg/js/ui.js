@@ -50,7 +50,7 @@
     $('hGold').textContent = g.gold + 'P'; $('mapName').textContent = SH.MAPS[g.map] ? SH.MAPS[g.map].name : '';
     $('btnDrink').style.display = SH.has('drink') ? '' : 'none'; $('btnDrink').querySelector('b').textContent = g.inv.drink || 0;
     $('menuDot').style.display = g.sp > 0 ? '' : 'none';
-    const pc = $('hAv'); if (pc && (pc.dataset.t != SH.tier(g.lv) + (g.equip.helmet || '') + (g.equip.glasses || ''))) { pc.dataset.t = SH.tier(g.lv) + (g.equip.helmet || '') + (g.equip.glasses || ''); SH.W.drawPortrait(pc); }
+    const pc = $('hAv'); if (pc && (pc.dataset.t != Math.floor(g.lv / 10) + (g.equip.helmet || '') + (g.equip.glasses || ''))) { pc.dataset.t = Math.floor(g.lv / 10) + (g.equip.helmet || '') + (g.equip.glasses || ''); SH.W.drawPortrait(pc); }
     // 퀘스트 추적
     const main = SH.QUESTS.main.find(x => !g.mainDone[x.id]); const tr = [];
     if (main) tr.push(`<div class="tq main"><b>${esc(main.title)}</b><span>${esc(SH.SYS.progress(main.cond))}</span></div>`);
@@ -72,6 +72,7 @@
       if (el.dataset.st && g.sp > 0) { g.stats[el.dataset.st]++; g.sp--; if (el.dataset.st === 'stam') g.focus++; SH.save(); U.menu('stats'); }
       if (el.dataset.set) settings(el.dataset.set);
     });
+    const av = $('stAv'); if (av) SH.W.drawPortrait(av);
   };
   function questTab() {
     const g = SH.G, S = SH.SYS, Q = SH.QUESTS, row = (x, done, k) => `<div class="qrow${done ? ' ok' : ''}"><div><b>${esc(x.title)}</b><small>${esc(x.desc || '')}</small></div><span>${done ? '완료' : esc(S.progress(x.cond))}</span><em>${[x.reward.xp ? 'EXP ' + x.reward.xp : '', x.reward.gold ? x.reward.gold + 'P' : '', x.reward.item ? SH.ITEMS[x.reward.item].name : ''].filter(Boolean).join(' · ')}</em></div>`;

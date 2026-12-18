@@ -4,42 +4,80 @@
   const A = SH.ART = {};
   if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 
-  /* 사람(안전관리자·근로자): (x, y)=발 위치, s=키(px) */
+  /* 발 위치 그림자 (반투명 타원) */
+  A.shadow = function (c, x, y, w) { const g = c.createRadialGradient(x, y, 0, x, y, w); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(x, y); c.scale(1, .36); c.translate(-x, -y); c.fillStyle = g; c.beginPath(); c.arc(x, y, w, 0, 7); c.fill(); c.restore(); };
+  /* 레벨별 장비 (보호구 기본 기능은 처음부터, 레벨 변화는 디자인 위주) */
+  A.gear = lv => ({ radio: lv >= 10, tablet: lv >= 10, pro: lv >= 20, smartHelmet: lv >= 30, glasses: lv >= 40, leader: lv >= 50, integ: lv >= 70, hero: lv >= 90, legend: lv >= 100 });
+
+  /* 사람: (x, y)=발 위치, s=키(px). role: player | worker | foreman */
   A.person = function (c, x, y, s, o = {}) {
-    const k = s / 44, dir = o.dir || 'down', ph = o.moving ? Math.sin(o.t / 90) : 0, tier = o.tier || 0;
-    const img = o.player ? SH.IMG.player : o.worker ? SH.IMG.worker : null;
-    if (img) { const h = s * 1.15, w = h * img.width / img.height; c.save(); if (dir === 'left') { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); } c.drawImage(img, x - w / 2, y - h + Math.abs(ph) * 2, w, h); c.restore(); return; }
-    c.save(); c.translate(x, y); c.scale(k, k);
-    c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, 12, 4, 0, 0, 7); c.fill();
-    if (tier >= 6) { c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(-10, -30); c.lineTo(10, -30); c.lineTo(13 + ph * 2, -6); c.lineTo(-13 + ph * 2, -6); c.fill(); }
-    if (tier >= 7) { c.strokeStyle = 'rgba(255,215,0,.55)'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -22, 18, 26, 0, 0, 7); c.stroke(); }
+    const role = o.role || (o.player ? 'player' : 'worker'), dir = o.dir || 'down', t = o.t || 0, mv = !!o.moving;
+    const lv = o.lv || 1, G = o.player ? A.gear(lv) : {};
+    const wph = t / 95, step = mv ? Math.sin(wph * 2) : 0, bob = mv ? Math.abs(Math.sin(wph * 2)) * s * .05 : Math.sin(t / 650) * s * .012;
+    if (!o.noShadow) A.shadow(c, x, y, s * .32);
+    // 뒤쪽 효과 (높은 레벨)
+    if (G.legend || G.hero) { c.save(); const g = c.createRadialGradient(x, y - s * .55, s * .1, x, y - s * .55, s * .75); g.addColorStop(0, G.legend ? 'rgba(255,215,0,.35)' : 'rgba(249,115,22,.25)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y - s * .55, s * .75, 0, 7); c.fill(); c.restore(); }
+    const spr = SH.SPR && SH.SPR[role];
+    if (spr) { // 3D 스프라이트: 방향 전환 + 보행 흔들림(임시) — 정지 이미지를 걷기 프레임으로 쓰지 않음
+      const im = spr[dir] || spr.down, h = s * 1.22 * (im.height / spr.h), w = h * im.width / im.height;
+      c.save(); c.translate(x, y - bob); c.rotate(mv ? Math.sin(wph * 2) * .045 : 0); c.scale(mv ? 1 + Math.abs(step) * .02 : 1, mv ? 1 - Math.abs(step) * .025 : 1);
+      c.drawImage(im, -w / 2, -h, w, h); c.restore();
+      if (o.player) overlayGear(c, x, y - bob, s, G, dir, t);
+      return;
+    }
+    // ---------- 대체 그래픽 (3D 느낌 치비 캐릭터) ----------
+    c.save(); c.translate(x, y - bob); const k = s / 48; c.scale(k, k);
+    const side = dir === 'left' ? -1 : dir === 'right' ? 1 : 0, back = dir === 'up';
+    const vest = o.vest || (role === 'foreman' ? '#ef4444' : '#a3e635');
+    const suit = G.pro ? '#1e3a8a' : role === 'foreman' ? '#334155' : '#3b4a63';
+    const sh = (col, a) => { const n = parseInt(col.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * a))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    if (G.hero) { c.fillStyle = G.legend ? '#facc15' : '#f97316'; c.beginPath(); c.moveTo(-9, -30); c.quadraticCurveTo(-15 + step * 2, -10, -12 + step * 3, -4); c.lineTo(12 + step * 3, -4); c.quadraticCurveTo(15 + step * 2, -10, 9, -30); c.fill(); }
     // 다리·안전화
-    const lg = ph * 4;
-    c.fillStyle = '#334155'; c.fillRect(-6, -15 + Math.max(0, lg) * .3, 5, 13); c.fillRect(1, -15 + Math.max(0, -lg) * .3, 5, 13);
-    c.fillStyle = '#5b3a1e'; c.fillRect(-7, -3 - Math.max(0, lg) * .5, 7, 4); c.fillRect(0, -3 - Math.max(0, -lg) * .5, 7, 4);
-    // 몸·조끼
-    const vest = o.vest || '#a3e635';
-    c.fillStyle = '#1e3a5f'; c.beginPath(); c.roundRect(-10, -31, 20, 18, 4); c.fill();
-    c.fillStyle = vest; c.beginPath(); c.roundRect(-9, -31, 18, 17, 4); c.fill();
-    if (tier >= 1 || o.stripes) { c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(-9, -24, 18, 2.4); c.fillRect(-9, -19, 18, 2.4); }
-    if (tier >= 2 && o.player) { c.fillStyle = '#e5484d'; c.fillRect(-13, -29, 4, 6); }
-    if (tier >= 3 && o.player) { c.fillStyle = '#111'; c.fillRect(6, -33, 3, 6); c.fillRect(7, -37, 1, 4); }
-    if (tier >= 4 && o.player) { c.fillStyle = '#facc15'; c.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566, r = i % 1 ? 1 : 2.6; c.lineTo(-4 + Math.cos(a) * 2.6, -27 + Math.sin(a) * 2.6); c.lineTo(-4 + Math.cos(a + .628) * 1.1, -27 + Math.sin(a + .628) * 1.1); } c.fill(); }
+    const L = step * 4.5;
+    const leg = (ox, d) => { const g = c.createLinearGradient(ox - 3, 0, ox + 3, 0); g.addColorStop(0, sh(suit, 1.15)); g.addColorStop(1, sh(suit, .7)); c.fillStyle = g; c.beginPath(); c.roundRect(ox - 3, -16 - Math.max(0, d) * .4, 6, 13, 2); c.fill(); c.fillStyle = '#4a2f17'; c.beginPath(); c.roundRect(ox - 3.6 + side * 1.2, -4 - Math.max(0, d) * .6, 7.2, 4.6, 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(ox - 3, -4 - Math.max(0, d) * .6, 6, 1); };
+    if (side) { leg(-1 + L * .4, L); leg(1 - L * .4, -L); } else { leg(-3.5, L); leg(3.5, -L); }
+    // 몸통 (작업복 + 조끼)
+    let g = c.createLinearGradient(-11, 0, 11, 0); g.addColorStop(0, sh(suit, 1.2)); g.addColorStop(1, sh(suit, .65));
+    c.fillStyle = g; c.beginPath(); c.roundRect(-10.5, -33, 21, 19, 6); c.fill();
+    g = c.createLinearGradient(-10, -32, 10, -14); g.addColorStop(0, sh(vest, 1.15)); g.addColorStop(1, sh(vest, .75));
+    c.fillStyle = g; if (back) { c.beginPath(); c.roundRect(-9.5, -32, 19, 17, 5); c.fill(); } else { c.beginPath(); c.roundRect(-9.5, -32, 8, 17, 4); c.roundRect(1.5, -32, 8, 17, 4); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(-9.5, -24.5, 19, 2.2); c.fillRect(-9.5, -19.5, 19, 2.2);
+    if (back && o.player) { c.fillStyle = '#13203a'; c.font = '900 4px system-ui'; c.textAlign = 'center'; c.fillText('SAFETY', 0, -27.5); }
+    if (G.leader && !back) { c.fillStyle = '#f97316'; c.fillRect(side >= 0 ? -11.5 : 7.5, -30, 4, 6); }
+    if (role === 'foreman' && !back) { c.fillStyle = '#fff'; c.fillRect(-1, -31, 2, 15); }
     // 팔
-    c.fillStyle = '#f2c9a0'; c.fillRect(-13, -29 + ph * 2, 3.5, 11); c.fillRect(9.5, -29 - ph * 2, 3.5, 11);
-    // 머리
-    c.beginPath(); c.arc(0, -36, 6.5, 0, 7); c.fill();
-    if (dir !== 'up') { c.fillStyle = '#1f2937'; const ex = dir === 'left' ? -2 : dir === 'right' ? 2 : 0; c.fillRect(-3.2 + ex, -37, 1.8, 2); c.fillRect(1.4 + ex, -37, 1.8, 2); }
-    if (o.glasses) { c.fillStyle = 'rgba(34,211,238,.85)'; c.fillRect(-5, -38, 10, 3); }
-    // 안전모 (단계별 색)
-    const hc = o.helmet || (tier >= 5 ? '#ffd54a' : '#ffffff');
-    c.fillStyle = hc; c.beginPath(); c.arc(0, -39, 8, Math.PI, 0); c.fill(); c.fillRect(-9.5, -40, 19, 2.6);
-    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .8; c.beginPath(); c.arc(0, -39, 8, Math.PI, 0); c.stroke();
-    const st = o.stripe || (o.player ? [null, null, null, '#2f7cf6', '#e5484d', '#e5484d', '#e5484d', '#e5484d'][tier] : null);
-    if (st) { c.fillStyle = st; c.fillRect(-1, -47, 2, 7); }
-    if (o.smart) { c.fillStyle = '#38bdf8'; c.beginPath(); c.arc(0, -46.5, 1.8, 0, 7); c.fill(); }
+    const arm = (ox, d) => { c.fillStyle = sh(suit, .95); c.beginPath(); c.roundRect(ox - 2.2, -31 + d, 4.4, 12, 2.2); c.fill(); c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(ox, -18.5 + d, 2.3, 0, 7); c.fill(); };
+    if (side) arm(side * 2, step * 2.5); else { arm(-12, step * 2.2); arm(12, -step * 2.2); }
+    if (G.tablet && !back && !side) { c.fillStyle = '#0f172a'; c.beginPath(); c.roundRect(8.5, -24 - step * 2.2, 7, 9, 1.5); c.fill(); c.fillStyle = '#38bdf8'; c.fillRect(9.5, -23 - step * 2.2, 5, 6); }
+    if (role === 'foreman' && !back) { c.fillStyle = '#111827'; c.fillRect(-14, -26 + step * 2, 3, 7); }
+    // 머리 (큰 머리 치비)
+    g = c.createRadialGradient(-2, -43, 1, 0, -40, 9.5); g.addColorStop(0, '#ffe0c2'); g.addColorStop(1, '#e0a77c');
+    c.fillStyle = g; c.beginPath(); c.arc(0, -40, 8.6, 0, 7); c.fill();
+    if (!back) {
+      const ex = side * 3.2;
+      c.fillStyle = '#1f2937';
+      if (side) { c.beginPath(); c.ellipse(ex + side * 1.2, -40, 1.2, 1.7, 0, 0, 7); c.fill(); }
+      else { c.beginPath(); c.ellipse(-3, -40, 1.2, 1.7, 0, 0, 7); c.ellipse(3, -40, 1.2, 1.7, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(244,114,182,.35)'; c.beginPath(); c.arc(-5, -37, 1.6, 0, 7); c.arc(5, -37, 1.6, 0, 7); c.fill(); c.strokeStyle = '#7c2d12'; c.lineWidth = .8; c.beginPath(); c.arc(0, -36.6, 1.6, .2, Math.PI - .2); c.stroke(); }
+      if (G.glasses || o.glasses) { c.fillStyle = 'rgba(34,211,238,.8)'; c.beginPath(); c.roundRect(side ? ex - 1 : -6.5, -41.8, side ? 6 : 13, 3.4, 1.5); c.fill(); }
+    } else { c.fillStyle = '#3b2a1e'; c.beginPath(); c.arc(0, -38.5, 7.8, .15, Math.PI - .15); c.fill(); }
+    // 안전모
+    const hc = o.helmet || (role === 'foreman' ? '#ffffff' : G.legend ? '#ffd54a' : '#ffffff');
+    g = c.createLinearGradient(0, -53, 0, -41); g.addColorStop(0, '#fff'); g.addColorStop(.25, hc); g.addColorStop(1, sh(hc.length === 7 ? hc : '#ffffff', .78));
+    c.fillStyle = g; c.beginPath(); c.ellipse(0, -44.5, 10, 8.5, 0, Math.PI, 0); c.fill();
+    c.fillStyle = sh(hc.length === 7 ? hc : '#ffffff', .82); c.beginPath(); c.ellipse(side * 2, -44.3, side ? 11.5 : 11.2, 2.2, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-3.5, -49.5, 3, 1.4, -.4, 0, 7); c.fill();
+    const st = o.stripe || (o.player ? (lv >= 41 ? '#e5484d' : lv >= 21 ? '#2f7cf6' : null) : role === 'foreman' ? '#ef4444' : null);
+    if (st) { c.fillStyle = st; c.fillRect(-1.2, -53, 2.4, 8.5); }
+    if (o.player && !back && !side) { c.fillStyle = '#ea002c'; c.font = '900 4.2px system-ui'; c.textAlign = 'center'; c.fillText('SK', 0, -46.5); }
+    if (G.smartHelmet || o.smart) { c.fillStyle = '#38bdf8'; c.shadowColor = '#38bdf8'; c.shadowBlur = 4; c.beginPath(); c.arc(side ? side * -6 : 6.5, -48, 1.5, 0, 7); c.fill(); c.shadowBlur = 0; }
+    if (G.radio) { c.strokeStyle = '#111827'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(side ? -side * 7 : -8, -30); c.lineTo(side ? -side * 7 : -8, -36); c.stroke(); c.fillStyle = '#111827'; c.fillRect(side ? -side * 7 - 2 : -10, -30, 4, 6); }
+    if (G.integ && !back) { c.fillStyle = '#22d3ee'; c.shadowColor = '#22d3ee'; c.shadowBlur = 5; c.beginPath(); c.arc(side ? 0 : -5, -27, 1.6, 0, 7); c.fill(); c.shadowBlur = 0; }
     c.restore();
   };
+  function overlayGear(c, x, y, s, G, dir, t) { // 스프라이트 위 레벨 장비 표시 (작은 아이콘·빛)
+    if (G.integ) { c.save(); c.fillStyle = '#22d3ee'; c.shadowColor = '#22d3ee'; c.shadowBlur = 6; c.beginPath(); c.arc(x + s * .22, y - s * .62, s * .035, 0, 7); c.fill(); c.restore(); }
+    if (G.leader) { c.save(); c.strokeStyle = 'rgba(249,115,22,.5)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, s * .36, s * .12, 0, 0, 7); c.stroke(); c.restore(); }
+  }
 
   /* 나용이 동료 (원형 얼굴 이미지, 없으면 대체 그림) */
   A.nayongi = function (c, x, y, r, gold) {
@@ -113,7 +151,7 @@
     if (ch === ':') { c.fillStyle = pal.path; c.fillRect(x, y, s, s); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(x + 2, y, 3, s); c.fillRect(x + s - 5, y, 3, s); }
   };
   A.office = function (c, x, y, s) { c.fillStyle = '#2f7cf6'; c.fillRect(x - s * .45, y - s * .7, s * .9, s * .7); c.fillStyle = '#1e40af'; c.fillRect(x - s * .45, y - s * .7, s * .9, s * .12); c.fillStyle = '#bfdbfe'; c.fillRect(x - s * .35, y - s * .48, s * .25, s * .2); c.fillStyle = '#fff'; c.fillRect(x + .05 * s, y - s * .45, s * .25, s * .45); };
-  A.boss = function (c, x, y, s, t, cleared) { c.fillStyle = '#8b5e34'; c.fillRect(x - s * .45, y - s * .3, s * .9, s * .14); A.person(c, x, y - s * .05, s * .9, { vest: '#ef4444', helmet: '#fff', stripe: '#ef4444' }); A.bubble(c, x + s * .35, y - s * .95, s * .16, cleared ? '✓' : '★', cleared ? '#18a596' : '#ffc915', cleared ? '#fff' : '#13203a'); };
+  A.boss = function (c, x, y, s, t, cleared) { c.fillStyle = '#8b5e34'; c.fillRect(x - s * .45, y - s * .3, s * .9, s * .14); A.person(c, x, y - s * .05, s * .95, { role: 'foreman', t, dir: 'down' }); A.bubble(c, x + s * .35, y - s * .95, s * .16, cleared ? '✓' : '★', cleared ? '#18a596' : '#ffc915', cleared ? '#fff' : '#13203a'); };
   A.hatch = function (c, x, y, r) { c.fillStyle = '#374151'; c.beginPath(); c.ellipse(x, y, r, r * .7, 0, 0, 7); c.fill(); c.strokeStyle = '#ffc915'; c.lineWidth = 3; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(x, y, r + 5, r * .7 + 5, 0, 0, 7); c.stroke(); c.setLineDash([]); c.strokeStyle = '#6b7280'; c.lineWidth = 2; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(x - r * .7, y + i * r * .22); c.lineTo(x + r * .7, y + i * r * .22); c.stroke(); } };
   A.portal = function (c, x, y, t, locked) { const p = 1 + Math.sin(t / 300) * .1; c.save(); c.strokeStyle = locked ? 'rgba(148,163,184,.8)' : 'rgba(255,201,21,.95)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 20 * p, 9 * p, 0, 0, 7); c.stroke(); c.fillStyle = locked ? 'rgba(148,163,184,.25)' : 'rgba(255,201,21,.25)'; c.fill(); c.restore(); };
   A.alarm = function (c, x, y, t) { const p = (t / 600) % 1; c.save(); c.strokeStyle = `rgba(229,72,77,${1 - p})`; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 14 + p * 40, 0, 7); c.stroke(); A.bubble(c, x, y - 30, 12, '!', '#e5484d', '#fff'); c.restore(); };

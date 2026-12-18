@@ -30,7 +30,7 @@
   async function boot() {
     try { await SH.loadData(); } catch (e) { $('title').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
     await Promise.all([SH.loadImage('hub', 'img/map_fab.png'), SH.loadImage('token', 'img/nayongi-token.jpg'), SH.loadImage('logo', 'img/logo.png'),
-      SH.loadImage('player', 'img/player.png'), SH.loadImage('nayong', 'img/nayong.png'), SH.loadImage('worker', 'img/worker.png')]);
+      SH.loadImage('nayong', 'img/nayong.png'), SH.loadSprites()]);
     document.title = SH.CFG.title;
     SH.UI.init(); SH.W.bindJoystick($('joy'));
     titleScreen();

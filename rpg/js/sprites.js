@@ -1,0 +1,61 @@
+/* SAFETY HERO — sprites: 3D 캐릭터 스프라이트 불러오기·방향별 분리·배경 투명화
+   - img/characters.png (3줄×4칸: 1줄 안전관리자, 2줄 근로자, 3줄 작업반장 / 칸: 정면·왼쪽·오른쪽·후면) 또는
+   - img/player.png, img/worker.png, img/foreman.png (각 1줄×4칸) 를 넣으면 자동 적용
+   - 이미지가 없거나 실패하면 null → art.js 의 대체 그래픽 사용 */
+(function (SH) {
+  'use strict';
+  const DIRS = ['down', 'left', 'right', 'up'], ROLES = ['player', 'worker', 'foreman'];
+  SH.SPR = {};
+
+  /* 한 칸을 잘라 배경을 투명하게 하고, 캐릭터 영역만 남김 (발 = 아래쪽 끝) */
+  function cut(img, sx, sy, sw, sh) {
+    sx = Math.round(sx); sy = Math.round(sy); sw = Math.round(sw); sh = Math.round(sh);
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh; const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const d = x.getImageData(0, 0, sw, sh), p = d.data, N = sw * sh;
+    // 테두리가 이미 투명하면 배경 제거를 건너뜀
+    let opaqueEdge = 0, edges = 0; const edge = [];
+    for (let i = 0; i < sw; i++) edge.push(i, (sh - 1) * sw + i); for (let j = 0; j < sh; j++) edge.push(j * sw, j * sw + sw - 1);
+    edge.forEach(k => { edges++; if (p[k * 4 + 3] > 200) opaqueEdge++; });
+    if (opaqueEdge / edges > .5) {
+      // 배경색 = 테두리 픽셀 평균
+      let r = 0, g = 0, b = 0; edge.forEach(k => { r += p[k * 4]; g += p[k * 4 + 1]; b += p[k * 4 + 2]; }); r /= edges; g /= edges; b /= edges;
+      const dist = k => Math.hypot(p[k * 4] - r, p[k * 4 + 1] - g, p[k * 4 + 2] - b);
+      // 테두리에서 시작해 배경과 비슷한 색만 지움 (캐릭터 안쪽의 흰 안전모는 남음)
+      const seen = new Uint8Array(N), q = []; const TOL = 34;
+      edge.forEach(k => { if (!seen[k] && dist(k) < TOL) { seen[k] = 1; q.push(k); } });
+      for (let h = 0; h < q.length; h++) { const k = q[h], i = k % sw, j = (k / sw) | 0;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= sw || nj >= sh) continue; const nk = nj * sw + ni; if (seen[nk]) continue; if (dist(nk) < TOL) { seen[nk] = 1; q.push(nk); } } }
+      for (let k = 0; k < N; k++) if (seen[k]) p[k * 4 + 3] = 0;
+      // 가장자리 부드럽게 (배경과 맞닿은 픽셀은 반투명)
+      for (let k = 0; k < N; k++) { if (seen[k]) continue; const i = k % sw, j = (k / sw) | 0;
+        if ((i > 0 && seen[k - 1]) || (i < sw - 1 && seen[k + 1]) || (j > 0 && seen[k - sw]) || (j < sh - 1 && seen[k + sw])) { const t = Math.min(1, dist(k) / 90); p[k * 4 + 3] = Math.round(p[k * 4 + 3] * (.35 + .65 * t)); } }
+      // 바닥 그림자(배경보다 약간 어두운 회색)는 남지 않도록 아주 옅은 픽셀 제거
+      x.putImageData(d, 0, 0);
+    }
+    // 캐릭터 영역 찾기
+    const D = x.getImageData(0, 0, sw, sh).data; let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+    for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) if (D[(j * sw + i) * 4 + 3] > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    if (x1 < 0 || (x1 - x0) < 8 || (y1 - y0) < 8) return null;
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
+  }
+  function row(img, y, h) { const w = img.width / 4, set = {}; for (let i = 0; i < 4; i++) { const s = cut(img, i * w, y, w, h); if (!s) return null; set[DIRS[i]] = s; } return set; }
+
+  SH.loadSprites = async function () {
+    // 1순위: 분리된 투명 PNG (img/player.png 등, tools/slice-sprites.py 로 생성)
+    await Promise.all(ROLES.map(async r => {
+      const im = await SH.loadImage('spr_' + r, 'assets/characters/' + r + '.png'); if (!im) return;
+      try { if (im.width / im.height > 2.2) { const s = row(im, 0, im.height); if (s) SH.SPR[r] = s; } else { const s = cut(im, 0, 0, im.width, im.height); if (s) SH.SPR[r] = { down: s, left: s, right: s, up: s }; } } catch (e) { }
+    }));
+    // 2순위: 원본 시트 img/characters.png (3줄×4칸) 를 실행 중에 분리
+    if (ROLES.some(r => !SH.SPR[r])) {
+      const sheet = await SH.loadImage('charsheet', 'assets/characters/character_sprites.png');
+      if (sheet && sheet.width > 64) { const h = sheet.height / 3; ROLES.forEach((r, i) => { if (SH.SPR[r]) return; try { const s = row(sheet, i * h, h); if (s) SH.SPR[r] = s; } catch (e) { } }); }
+    }
+    // 높이를 맞추기 위한 기준 (정면 이미지 높이)
+    ROLES.forEach(r => { const s = SH.SPR[r]; if (s) s.h = s.down.height; });
+    return Object.keys(SH.SPR);
+  };
+  SH.SPR_cut = cut; // 테스트용
+})(window.SH);

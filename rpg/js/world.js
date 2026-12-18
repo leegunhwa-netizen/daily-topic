@@ -1,7 +1,7 @@
 /* SAFETY HERO — world: 맵·충돌·이동·입력(WASD/방향키/조이스틱)·카메라·그리기·미니맵 */
 (function (SH) {
   'use strict';
-  const W = SH.W = { id: null, def: null, objs: [], npcs: [], target: null, zone: null };
+  const W = SH.W = { id: null, def: null, objs: [], npcs: [], target: null, zone: null, charH: 48 };
   const P = SH.P = { x: 0, y: 0, dir: 'down', moving: false, t: 0, trail: [] };
   const cv = () => SH.$('cv'), mm = () => SH.$('mini');
   let ctx, mctx, zoom = 1, cam = { x: 0, y: 0 }, last = 0, stepAcc = 0, miniBase = null, nearHint = {};
@@ -31,7 +31,7 @@
       }));
     }
     const p = pos && !W.blocked(pos.x, pos.y) ? pos : W.start;
-    P.x = p.x; P.y = p.y; P.trail = [{ x: P.x, y: P.y }];
+    P.x = p.x; P.y = p.y; P.trail = [{ x: P.x, y: P.y }]; W.snap = true;
     buildMini(); W.refresh();
   };
   W.refresh = function () { // 위험요인·이벤트 오브젝트 다시 만들기
@@ -88,7 +88,7 @@
   W.goTo = function (tx, ty, obj) {
     const gw = Math.ceil(W.w / C), gh = Math.ceil(W.h / C), id = (x, y) => y * gw + x, free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return false; const cx = x * C + C / 2, cy = y * C + C / 2; return !W.blocked(cx, cy) && !W.blocked(cx - 2, cy) && !W.blocked(cx + 2, cy) && !W.blocked(cx, cy - 2) && !W.blocked(cx, cy + 2); };
     const sx = Math.floor(P.x / C), sy = Math.floor(P.y / C); let ex = Math.floor(tx / C), ey = Math.floor(ty / C);
-    if (!free(ex, ey)) { let best = null, bd = 1e9; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (free(ex + dx, ey + dy)) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [ex + dx, ey + dy]; } } if (!best) return false; [ex, ey] = best; }
+    if (!free(ex, ey)) { let best = null, bd = 1e9; for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) if (free(ex + dx, ey + dy)) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [ex + dx, ey + dy]; } } if (!best) return false; [ex, ey] = best; }
     const prev = new Int32Array(gw * gh).fill(-1), q = [id(sx, sy)]; prev[q[0]] = q[0]; let found = false;
     for (let h = 0; h < q.length && q.length < 60000; h++) { const c = q[h], x = c % gw, y = (c / gw) | 0; if (x === ex && y === ey) { found = true; break; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!free(nx, ny)) continue; const k = id(nx, ny); if (prev[k] < 0) { prev[k] = c; q.push(k); } } }
@@ -150,16 +150,19 @@
   W.resize = function () {
     const c = cv(), dpr = Math.min(2, devicePixelRatio || 1), r = c.getBoundingClientRect();
     c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); ctx = c.getContext('2d');
-    zoom = SH.clamp(r.height / 340, .9, 2.2) * dpr; W.dpr = dpr;
+    zoom = SH.clamp(r.height / 340, .9, 2.2) * dpr * (W.zoomMul || 1); W.dpr = dpr;
+    W.charH = SH.clamp(r.height * .15, 48, 72) / (zoom / dpr) / 1.15;
     const m = mm(); if (m) { m.width = m.clientWidth * dpr; m.height = m.clientHeight * dpr; mctx = m.getContext('2d'); }
   };
   W.render = function (now) {
     if (!ctx || !W.def) return; const c = ctx, Wc = c.canvas.width, Hc = c.canvas.height;
     const vw = Wc / zoom, vh = Hc / zoom;
-    cam.x = W.w <= vw ? (W.w - vw) / 2 : SH.clamp(P.x - vw / 2, 0, W.w - vw);
-    cam.y = W.h <= vh ? (W.h - vh) / 2 : SH.clamp(P.y - 20 - vh / 2, 0, W.h - vh);
+    const tx = W.w <= vw ? (W.w - vw) / 2 : SH.clamp(P.x - vw / 2, 0, W.w - vw), ty = W.h <= vh ? (W.h - vh) / 2 : SH.clamp(P.y - 20 - vh / 2, 0, W.h - vh);
+    const cdt = Math.min(.1, (now - (W.lastR || now)) / 1000); W.lastR = now; // 부드러운 카메라 추적
+    if (W.snap || Math.hypot(tx - cam.x, ty - cam.y) > 400) { cam.x = tx; cam.y = ty; W.snap = false; } else { const k = 1 - Math.exp(-cdt * 7); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
+    W.cam = cam; W.vw = vw; W.vh = vh;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b1220'; c.fillRect(0, 0, Wc, Hc);
-    c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom); c.imageSmoothingEnabled = true;
+    c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     // 바닥
     if (W.tile) {
       const T = W.tile, x0 = Math.max(0, Math.floor(cam.x / T)), y0 = Math.max(0, Math.floor(cam.y / T)), x1 = Math.min(W.gw - 1, Math.ceil((cam.x + vw) / T)), y1 = Math.min(W.gh - 1, Math.ceil((cam.y + vh) / T));
@@ -184,9 +187,9 @@
   };
   function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '위험요인 점검', npc: '대화·TBM', portal: '이동', office: '상황실·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
   function drawObj(c, o, now) {
-    if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, 44, { player: true, dir: P.dir, moving: P.moving, t: now, tier: SH.tier(SH.G.lv), smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
+    if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
     if (o.kind === 'nay') { SH.ART.nayongi(c, o.x, o.y - 26 + Math.sin(now / 260) * 2, 13); return; }
-    if (o.kind === 'npc') { SH.ART.person(c, o.x, o.y, 42, { worker: true, vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, t: now * .7, stripes: true }); const done = SH.SYS.tbmDone(o); SH.ART.bubble(c, o.x + 12, o.y - 50, 7, done ? '…' : '!', done ? '#64748b' : '#ffc915', done ? '#fff' : '#13203a'); return; }
+    if (o.kind === 'npc') { SH.ART.person(c, o.x, o.y, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, t: now * .7, stripes: true }); const done = SH.SYS.tbmDone(o); SH.ART.bubble(c, o.x + 12, o.y - 50, 7, done ? '…' : '!', done ? '#64748b' : '#ffc915', done ? '#fff' : '#13203a'); return; }
     if (o.kind === 'hazard') { const h = o.h; if (h.st === 'hidden') return; const q = SH.HQ[h.qid]; SH.ART.hazard(c, q.sprite, o.x - 24, o.y - 40, 48, h.st === 'done', now); SH.ART.marker(c, o.x, o.y - 16, 26, h.st, now, h.st === 'fixing' ? SH.clamp(1 - (h.until - Date.now()) / (h.dur || 1), 0, 1) : 0); return; }
     if (o.kind === 'office' && W.tile) { SH.ART.office(c, o.x, o.y, 48); return; }
     if (o.kind === 'boss') { SH.ART.boss(c, o.x, o.y, 48, now, SH.G.cleared[W.id]); return; }
@@ -219,5 +222,8 @@
     });
     dot(P.x, P.y, 4 * d, '#fff'); c.strokeStyle = '#ffc915'; c.lineWidth = 1.5 * d; c.beginPath(); c.arc(ox + P.x * sc, oy + P.y * sc, 4 * d, 0, 7); c.stroke();
   }
-  W.drawPortrait = function (canvas) { const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); SH.ART.person(c, s / 2, s * .96, s * .9, { player: true, tier: SH.G ? SH.tier(SH.G.lv) : 0, smart: SH.G && SH.G.equip.helmet === 'helmet_smart', glasses: SH.G && !!SH.G.equip.glasses }); };
+  W.drawPortrait = function (canvas) {
+    const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); const sp = SH.SPR.player;
+    if (sp) { const im = sp.down, cw = im.width * .92, ch = cw; c.imageSmoothingQuality = 'high'; c.drawImage(im, (im.width - cw) / 2, 0, cw, ch, 0, s * .06, s, s); const G = SH.ART.gear(SH.G ? SH.G.lv : 1); if (G.legend || G.hero) { c.strokeStyle = G.legend ? '#ffd54a' : '#f97316'; c.lineWidth = s * .05; c.strokeRect(0, 0, s, s); } return; }
+    SH.ART.person(c, s / 2, s * .95, s * .72, { player: true, noShadow: true, lv: SH.G ? SH.G.lv : 1, smart: SH.G && SH.G.equip.helmet === 'helmet_smart', glasses: SH.G && !!SH.G.equip.glasses }); };
 })(window.SH);

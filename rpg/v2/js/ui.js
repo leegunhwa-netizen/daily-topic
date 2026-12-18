@@ -1,0 +1,121 @@
+/* SAFETY HERO — ui: HUD·대화창·메뉴(퀘스트/가방/능력치/설정)·알림 */
+(function (SH) {
+  'use strict';
+  const U = SH.UI = {};
+  const { $, esc } = SH;
+  let handler = null, q = [], toastT = 0, hintT = 0;
+
+  /* ---------- 대화창 ---------- */
+  U.isOpen = () => $('dlg').classList.contains('on');
+  U.show = function (html, onClick) {
+    const d = $('dlg'), b = $('dlgBody'); b.innerHTML = html; b.scrollTop = 0; handler = onClick || null; d.classList.add('on');
+    SH.W && (SH.W.path = null);
+  };
+  U.close = function () { $('dlg').classList.remove('on'); handler = null; U.hud(); setTimeout(U.flush, 120); };
+  U.init = function () {
+    $('dlgBody').addEventListener('click', e => {
+      const el = e.target.closest('button'); if (!el || el.disabled) return; SH.sfx('open');
+      if (el.dataset.close !== undefined) return U.close();
+      const h = handler; if (h) h(el);
+    });
+    $('dlg').addEventListener('click', e => { if (e.target.id === 'dlg' && !$('dlgBody').querySelector('[data-lock]')) U.close(); });
+  };
+
+  /* ---------- 알림 ---------- */
+  U.toast = function (t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); };
+  U.hint = function (t) { const el = $('hint'); el.querySelector('span').textContent = t; el.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => el.classList.remove('on'), 3200); };
+  U.queue = function (m) { q.push(m); if (!U.isOpen()) U.flush(); };
+  U.flush = function () {
+    while (q.length && !U.isOpen()) {
+      const m = q.shift();
+      if (m.type === 'promo') { SH.sfx('level'); U.show(`<div class="promo"><div class="burst"></div><canvas id="promoAv" width="200" height="200"></canvas><h2>승급!</h2><p><b>${esc(m.title)}</b>(이)가 되었어요!</p>${SH.SYS.NAY('heart', `Lv.${SH.G.lv} 달성! 복장도 한 단계 업그레이드됐어요. 능력치 포인트를 배분해 보세요.`)}<p class="disc">게임 속 직급은 실제 회사 직급과 무관해요.</p><div class="btns"><button class="btn" data-stats>능력치 배분</button><button class="btn ghost" data-close>계속</button></div></div>`, el => { if (el.dataset.stats !== undefined) U.menu('stats'); }); const c = $('promoAv'); if (c) SH.W.drawPortrait(c); }
+      else if (m.type === 'quest') questPop(m);
+      else U.toast(m.text);
+    }
+  };
+  function questPop(m) { const el = document.createElement('div'); el.className = 'qpop'; el.style.top = `calc(34% + ${document.querySelectorAll('.qpop').length * 74}px)`; el.innerHTML = `<small>${esc(m.kind)} 완료</small><b>${esc(m.title)}</b><span>${esc(m.got)}</span>`; $('game').appendChild(el); SH.sfx('level'); setTimeout(() => el.classList.add('on'), 20); setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, 3200); }
+  U.banner = function (E) {
+    const el = $('emBan'); if (!E) { el.classList.remove('on'); return; }
+    const s = Math.max(0, Math.ceil((E.end - Date.now()) / 1000)); el.classList.add('on');
+    el.innerHTML = `<b>🚨 ${esc(E.def.title)}</b> ${E.map === SH.W.id ? '빨간 경보 위치로!' : `${esc(SH.MAPS[E.map].name)}에서 발생`} <i>${s}초</i>`;
+  };
+
+  /* ---------- HUD ---------- */
+  U.hud = function () {
+    const g = SH.G; if (!g || !$('hud')) return;
+    $('hName').textContent = g.name; $('hTitle').textContent = `Lv.${g.lv} ${SH.title(g.lv)}`;
+    const need = SH.need(g.lv); $('hXp').style.width = (g.lv >= SH.CFG.maxLevel ? 100 : Math.min(100, g.xp / need * 100)) + '%';
+    $('hXpT').textContent = g.lv >= SH.CFG.maxLevel ? 'MAX' : `${g.xp}/${need}`;
+    const mf = SH.maxFocus(); $('hFocus').innerHTML = Array.from({ length: mf }, (_, i) => `<i class="${i < g.focus ? 'on' : ''}"></i>`).join('');
+    $('hGold').textContent = g.gold + 'P'; $('mapName').textContent = SH.MAPS[g.map] ? SH.MAPS[g.map].name : '';
+    $('btnDrink').style.display = SH.has('drink') ? '' : 'none'; $('btnDrink').querySelector('b').textContent = g.inv.drink || 0;
+    $('menuDot').style.display = g.sp > 0 ? '' : 'none';
+    const pc = $('hAv'); if (pc && (pc.dataset.t != SH.tier(g.lv) + (g.equip.helmet || '') + (g.equip.glasses || ''))) { pc.dataset.t = SH.tier(g.lv) + (g.equip.helmet || '') + (g.equip.glasses || ''); SH.W.drawPortrait(pc); }
+    // 퀘스트 추적
+    const main = SH.QUESTS.main.find(x => !g.mainDone[x.id]); const tr = [];
+    if (main) tr.push(`<div class="tq main"><b>${esc(main.title)}</b><span>${esc(SH.SYS.progress(main.cond))}</span></div>`);
+    g.daily.map(id => SH.QUESTS.dailyPool.find(x => x.id === id)).filter(Boolean).slice(0, 2).forEach(d => tr.push(`<div class="tq${g.dailyDone[d.id] ? ' ok' : ''}"><b>${esc(d.title)}</b><span>${g.dailyDone[d.id] ? '완료' : esc(SH.SYS.progress(d.cond))}</span></div>`));
+    const tk = $('tracker'); tk.innerHTML = tr.join(''); const hd = $('hud'); tk.style.top = (hd.offsetTop + hd.offsetHeight + 6) + 'px';
+    const act = $('btnAct'), t = SH.W.target; act.classList.toggle('ready', !!t);
+    act.querySelector('span').textContent = t ? ({ hazard: t.h && t.h.st === 'verify' ? '확인' : '점검', npc: 'TBM', portal: '이동', office: '휴식', edu: '교육', boss: '평가', emergency: '대응', golden: '확인' }[t.kind] || '조사') : '조사';
+  };
+
+  /* ---------- 메뉴 ---------- */
+  const TABS = [['quest', '퀘스트'], ['bag', '가방'], ['stats', '능력치'], ['rank', '랭킹'], ['set', '설정']];
+  U.menu = function (tab = 'quest') {
+    if (tab === 'rank') return SH.SYS.ranking();
+    const g = SH.G, head = `<div class="tabs">${TABS.map(([k, n]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${n}${k === 'stats' && g.sp ? ' ●' : ''}</button>`).join('')}<button class="tab x" data-close>✕</button></div>`;
+    U.show(head + `<div class="menu">${({ quest: questTab, bag: bagTab, stats: statTab, set: setTab })[tab]()}</div>`, el => {
+      if (el.dataset.tab) return U.menu(el.dataset.tab);
+      if (el.dataset.equip) { const it = SH.ITEMS[el.dataset.equip]; g.equip[it.slot] = g.equip[it.slot] === it.id && it.slot === 'glasses' ? null : it.id; g.focus = Math.min(g.focus, SH.maxFocus()); SH.save(); U.menu('bag'); }
+      if (el.dataset.use === 'drink') { SH.SYS.drink(); U.menu('bag'); }
+      if (el.dataset.st && g.sp > 0) { g.stats[el.dataset.st]++; g.sp--; if (el.dataset.st === 'stam') g.focus++; SH.save(); U.menu('stats'); }
+      if (el.dataset.set) settings(el.dataset.set);
+    });
+  };
+  function questTab() {
+    const g = SH.G, S = SH.SYS, Q = SH.QUESTS, row = (x, done, k) => `<div class="qrow${done ? ' ok' : ''}"><div><b>${esc(x.title)}</b><small>${esc(x.desc || '')}</small></div><span>${done ? '완료' : esc(S.progress(x.cond))}</span><em>${[x.reward.xp ? 'EXP ' + x.reward.xp : '', x.reward.gold ? x.reward.gold + 'P' : '', x.reward.item ? SH.ITEMS[x.reward.item].name : ''].filter(Boolean).join(' · ')}</em></div>`;
+    const w = S.weekly();
+    return `<div class="cols"><div class="col"><h3>메인 퀘스트</h3>${Q.main.map(x => row(x, g.mainDone[x.id])).join('')}</div><div class="col"><h3>오늘의 퀘스트 <small>${SH.today()}</small></h3>${g.daily.map(id => Q.dailyPool.find(x => x.id === id)).filter(Boolean).map(x => row(x, g.dailyDone[x.id])).join('')}<h3>주간 특별 미션</h3>${w ? row(w, g.weekDone[w.id]) : ''}<h3>월간·누적 업적</h3>${Q.achievements.map(x => row(x, g.ach[x.id])).join('')}</div></div>`;
+  }
+  function bagTab() {
+    const g = SH.G, ids = Object.keys(g.inv).filter(id => g.inv[id] > 0 && SH.ITEMS[id]);
+    const order = { Mythic: 0, Legendary: 1, Epic: 2, Rare: 3, Common: 4 };
+    ids.sort((a, b) => (order[SH.ITEMS[a].grade] ?? 5) - (order[SH.ITEMS[b].grade] ?? 5));
+    const eq = id => g.equip.helmet === id || g.equip.glasses === id;
+    return `<p class="sub">보유 ${g.gold}P · 스마트 안전장비 ${SH.smartCount()}/9 · 황금 나용이 ${g.c.golden || 0}마리</p><div class="grid">${ids.map(id => { const it = SH.ITEMS[id];
+      return `<div class="card g-${it.grade}"><em>${it.grade}</em><b>${esc(it.name)}</b><small>${esc(it.desc)}</small>${it.slot === 'consumable' ? `<span>×${g.inv[id]}</span>${id === 'drink' ? '<button class="btn sm" data-use="drink">마시기</button>' : ''}` : ''}${it.slot === 'helmet' || it.slot === 'glasses' ? (eq(id) ? `<span class="own">착용 중</span>${it.slot === 'glasses' ? `<button class="btn sm ghost" data-equip="${id}">벗기</button>` : ''}` : `<button class="btn sm" data-equip="${id}">착용</button>`) : ''}</div>`; }).join('')}</div>`;
+  }
+  function statTab() {
+    const g = SH.G;
+    return `<div class="cols"><div class="col"><canvas id="stAv" width="180" height="180"></canvas><h3>${esc(g.name)}</h3><p class="sub">Lv.${g.lv} ${esc(SH.title(g.lv))}<br>누적 EXP ${g.total} · 남은 포인트 <b>${g.sp}</b></p><p class="disc">Lv.1~100 게임 성장 단계예요. 실제 회사 직급과 무관해요.</p></div><div class="col">${SH.CFG.stats.map(s => `<div class="stat"><div><b>${s.name}</b><small>${esc(s.desc)}</small></div><span>${g.stats[s.id]}</span><button class="btn sm" data-st="${s.id}" ${g.sp ? '' : 'disabled'}>+</button></div>`).join('')}</div></div>`;
+  }
+  function setTab() {
+    const g = SH.G, s = g.settings;
+    return `<div class="cols"><div class="col"><h3>소리</h3><button class="row" data-set="sfx"><b>효과음</b><small>${s.sfx ? 'ON' : 'OFF'}</small></button><button class="row" data-set="bgm"><b>배경음악</b><small>${s.bgm ? 'ON' : 'OFF'}</small></button><h3>화면</h3><button class="row" data-set="full"><b>전체화면·가로 고정</b><small>휴대폰에서 추천</small></button><h3>도움말</h3><button class="row" data-set="help"><b>게임 방법</b></button><button class="row" data-set="intro"><b>나용이 소개 다시 보기</b></button></div>
+    <div class="col"><h3>기록</h3><button class="row" data-set="name"><b>이름 바꾸기</b><small>${esc(g.name)}</small></button><button class="row" data-set="export"><b>저장 파일 내보내기</b><small>다른 기기로 옮길 때</small></button><button class="row" data-set="import"><b>저장 파일 불러오기</b></button><button class="row warn" data-set="reset"><b>기록 초기화</b></button><p class="disc">${esc(SH.CFG.disclaimer)}<br>기록은 이 기기의 브라우저에 저장돼요.</p></div></div>`;
+  }
+  function settings(k) {
+    const g = SH.G;
+    if (k === 'sfx' || k === 'bgm') { g.settings[k] = !g.settings[k]; SH.save(); if (k === 'bgm') SH.bgm(g.settings.bgm); return U.menu('set'); }
+    if (k === 'full') { SH.fullscreen(); return U.close(); }
+    if (k === 'help') return U.help();
+    if (k === 'intro') return U.intro();
+    if (k === 'export') { SH.exportSave(); return U.toast('저장 파일을 내려받았어요'); }
+    if (k === 'import') { const f = $('impFile'); f.value = ''; f.onchange = async () => { try { SH.importSave(await f.files[0].text()); SH.SYS.ensureDay(); SH.W.enter(SH.G.map, SH.G.pos); U.close(); U.toast('기록을 불러왔어요'); } catch (e) { U.toast(e.message || '불러오기 실패'); } }; return f.click(); }
+    if (k === 'name') return U.show(`<h2>이름 바꾸기</h2><input id="nmIn" maxlength="10" value="${esc(g.name)}"><div class="btns"><button class="btn" data-ok>저장</button><button class="btn ghost" data-close>취소</button></div>`, el => { if (el.dataset.ok === undefined) return; const v = $('nmIn').value.trim().slice(0, 10); if (!v) return; g.name = v; SH.save(); SH.SYS.rankPush(); U.menu('set'); });
+    if (k === 'reset') return U.show(`<h2>기록 초기화</h2>${SH.SYS.NAY('surprise', '레벨·장비·퀘스트 기록이 모두 지워져요. 먼저 저장 파일을 내보내 두는 걸 추천해요. 정말 초기화할까요?')}<div class="btns"><button class="btn danger" data-ok>초기화</button><button class="btn ghost" data-close>취소</button></div>`, el => { if (el.dataset.ok === undefined) return; SH.resetSave(); location.reload(); });
+  }
+  U.help = function () {
+    U.show(`<h2>게임 방법</h2><div class="cols"><div class="col"><ul class="lesson"><li><b>이동</b>: 왼쪽 화면을 누르고 끌면 조이스틱 · PC는 WASD/방향키 · 화면을 톡 누르면 그곳까지 걸어가요</li><li><b>조사</b>: 오른쪽 아래 버튼 · PC는 E/스페이스</li><li><b>현장 순찰</b>: 구역에 들어가면 순찰 기록. 가까이 가면 숨은 위험요인이 드러나요 (매 근무일 위치가 바뀌어요)</li><li><b>위험요인</b>: 위험성평가 → 작업중지 판단 → 개선조치 → 조치 절차 → (잠시 후) 개선 완료 확인</li></ul></div><div class="col"><ul class="lesson"><li><b>공정 우선 선택</b>은 보상이 없어요. 안전이 먼저!</li><li><b>근로자 TBM</b>·<b>안전교육장</b>·<b>비상상황</b>으로도 성장해요</li><li><b>작업반장 위험성평가</b>(5문제 중 4개)를 통과하면 현장 정복, 다음 현장이 열려요</li><li><b>안전보건 상황실</b>에서 휴식·상점·일일 보고 · 보고하면 새 근무일이 시작돼요</li><li>숨은 <b>황금 나용이</b>를 찾아보세요!</li></ul></div></div><p class="disc">${esc(SH.CFG.disclaimer)}</p><div class="btns"><button class="btn" data-close>확인</button></div>`);
+  };
+  U.intro = function () {
+    const pages = [
+      ['wave', `안녕하세요 ${esc(SH.G.name)}님! 저는 나용이예요. 오늘부터 용인 현장의 <b>안전관리자</b>로 함께 일해요.`],
+      ['clipboard', '현장을 <b>순찰</b>하며 숨은 <b>위험요인</b>을 찾고, 위험성평가와 작업중지 판단, 개선조치까지 직접 해 보세요.'],
+      ['stop', '급할수록 돌아가요. <b>공정속도를 우선하는 선택에는 보상이 없어요.</b> 위험하면 멈출 수 있는 용기!'],
+      ['megaphone', '근로자 TBM, 안전교육, 비상상황 대응으로 성장해서 <b>Safety Legend</b>에 도전해요. 먼저 녹색 안전통로를 따라 본부를 순찰해 볼까요?']];
+    let i = 0; const r = () => U.show(`<h2>나용이의 안내 ${i + 1}/${pages.length}</h2>${SH.SYS.NAY(pages[i][0], pages[i][1])}<div class="btns"><button class="btn" data-n>${i < pages.length - 1 ? '다음' : '시작!'}</button></div>`, () => { i++; if (i < pages.length) r(); else { SH.G.intro = true; SH.save(); U.close(); } });
+    r();
+  };
+})(window.SH);
