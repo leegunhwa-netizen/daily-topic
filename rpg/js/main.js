@@ -56,8 +56,9 @@
   /* 다른 기기(브라우저)의 연결 코드를 넣어 같은 기록으로 통일 */
   function linkScreen(g) {
     const box = $('tBox');
-    box.innerHTML = `<p class="cont">레벨을 맞출 <b>다른 기기</b>에서 게임 ☰ 메뉴 → 설정 → <b>기기 연결 코드</b>(8자리)를 확인해 입력하세요.</p><input id="tCode" maxlength="9" placeholder="예: AB3D-7KQ2" autocomplete="off" autocapitalize="characters"><button class="btn big" id="tFind">기록 찾기</button><button class="btn ghost sm" id="tBack">취소</button>`;
+    box.innerHTML = `<p class="cont">레벨을 맞출 <b>다른 기기</b>에서 게임 ☰ 메뉴 → 설정 → <b>기기 연결 코드</b>(8자리)를 확인해 입력하세요.</p><input id="tCode" maxlength="9" placeholder="예: AB3D-7KQ2" autocomplete="off" autocapitalize="characters"><button class="btn big" id="tFind">기록 찾기</button><button class="btn ghost sm" id="tTxt">📋 기록 문자 붙여넣기 (서버 연결이 안 될 때)</button><button class="btn ghost sm" id="tBack">취소</button>`;
     $('tBack').onclick = titleScreen;
+    $('tTxt').onclick = () => { const D = $('dlg'); document.body.appendChild(D); D.classList.add('front'); SH.UI.txin(() => { $('game').appendChild(D); D.classList.remove('front'); const lv = SH.G.lv; SH.G = null; titleSynced = true; titleScreen(); flash(`Lv.${lv} 기록으로 맞췄어요`); }); };
     $('tFind').onclick = async () => {
       const code = SH.normSyncCode($('tCode').value); if (code.length !== 8) { $('tCode').classList.add('shake'); setTimeout(() => $('tCode').classList.remove('shake'), 400); return; }
       if (g && code === g.sync) { flash('이 기기의 코드예요. 다른 기기의 코드를 넣어 주세요'); return; }
@@ -70,6 +71,7 @@
     };
   }
   function start(G) {
+    { const D = $('dlg'); if (D.parentNode !== $('game')) { $('game').appendChild(D); D.classList.remove('front'); } }
     SH.lockName(G); SH.G = G; SH.unlockAudio(); if (SH.touch) SH.fullscreen();
     $('title').classList.remove('on'); $('game').classList.add('on');
     SH.SYS.init(); G.focus = Math.min(Math.max(G.focus, 0), SH.maxFocus());

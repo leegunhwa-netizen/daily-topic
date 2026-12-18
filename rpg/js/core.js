@@ -110,6 +110,23 @@ window.SH = window.SH || {};
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `safety-hero-${SH.G.name}-${SH.today()}.json`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };
+  /* 기록 문자: 서버 없이 메신저·메일로 붙여넣어 다른 기기로 옮기는 압축 문자열 */
+  const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const ub64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const pipe = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+  SH.saveText = async function () {
+    const raw = new TextEncoder().encode(JSON.stringify(SH.G));
+    if (window.CompressionStream) { try { return 'SH2:' + b64(await pipe(raw, new CompressionStream('deflate-raw'))); } catch (e) { } }
+    return 'SH1:' + b64(raw);
+  };
+  SH.parseSaveText = async function (t) {
+    t = String(t || '').replace(/\s+/g, ''); const m = /^(SH[12]):([A-Za-z0-9+/=]+)$/.exec(t); if (!m) throw new Error('기록 문자가 아니에요. 「SH2:」로 시작하는 문자를 통째로 붙여넣어 주세요.');
+    let u; try { u = ub64(m[2]); } catch (e) { throw new Error('기록 문자가 잘렸거나 손상됐어요. 처음부터 끝까지 다시 복사해 주세요.'); }
+    if (m[1] === 'SH2') { if (!window.DecompressionStream) throw new Error('이 브라우저는 압축된 기록 문자를 읽을 수 없어요. 저장 파일을 이용해 주세요.'); try { u = await pipe(u, new DecompressionStream('deflate-raw')); } catch (e) { throw new Error('기록 문자가 잘렸거나 손상됐어요. 처음부터 끝까지 다시 복사해 주세요.'); } }
+    let g; try { g = JSON.parse(new TextDecoder().decode(u)); } catch (e) { throw new Error('기록 문자가 손상됐어요.'); }
+    if (!g || g.v !== 1 || typeof g.name !== 'string' || !(g.lv >= 1) || typeof g.inv !== 'object') throw new Error('기록 형식이 맞지 않아요.');
+    g.name = g.name.slice(0, 10); return g;
+  };
   SH.importSave = function (text) {
     if (typeof text !== 'string' || text.length > 2e6) throw new Error('저장 파일이 너무 크거나 형식이 맞지 않아요.');
     let g; try { g = JSON.parse(text); } catch (e) { throw new Error('저장 파일이 손상됐어요.'); }
