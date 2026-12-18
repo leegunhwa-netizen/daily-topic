@@ -200,7 +200,7 @@
   /* ---------- 7. 근로자 TBM·안전교육 ---------- */
   S.tbmDone = o => !!(G().tbm && G().tbm[SH.W.id + ':' + o.i]);
   function tbm(o) {
-    const g = G(), key = SH.W.id + ':' + o.i, first = !g.tbm[key];
+    const g = G(), key = SH.W.id + ':' + o.i, first = !g.tbm[key]; SH.NPCAI && SH.NPCAI.startTbm(o); // 근로자 집결
     const done = () => { if (!first) return; g.tbm[key] = 1; S.add('tbm'); S.add('d_tbm'); S.add('tbm_' + SH.W.id); S.gainXP(20 * (1 + g.stats.comm * .05) * ((SH.EV.cur && SH.EV.cur.def.tbmMul) || 1)); S.check(); SH.save(); UI().hud(); UI().toast(`TBM 완료 · 오늘 ${count('d_tbm')}명`); };
     UI().show(`<div class="who"><div class="av"><canvas width="120" height="120" id="npcAv"></canvas></div><div class="bub"><b>${esc(o.n)}</b>${esc(o.l)}</div></div>${first ? NAY('megaphone', `${esc(o.n)}님과 오늘의 위험요인을 공유했어요. TBM 완료!`) : ''}<div class="btns"><button class="btn" data-close>확인</button></div>`);
     const c = document.getElementById('npcAv'); if (c) SH.ART.person(c.getContext('2d'), 60, 116, 84, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', noShadow: true });

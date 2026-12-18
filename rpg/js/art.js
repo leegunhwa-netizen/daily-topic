@@ -17,6 +17,11 @@
     if (!o.noShadow) A.shadow(c, x, y, s * .32);
     // 뒤쪽 효과 (높은 레벨)
     if (G.legend || G.hero) { c.save(); const g = c.createRadialGradient(x, y - s * .55, s * .1, x, y - s * .55, s * .75); g.addColorStop(0, G.legend ? 'rgba(255,215,0,.35)' : 'rgba(249,115,22,.25)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y - s * .55, s * .75, 0, 7); c.fill(); c.restore(); }
+    const WK = mv && !o.noWalk && SH.WALKS && SH.WALKS[o.player ? 'player' : (role === 'foreman' ? 'foreman' : 'worker')];
+    if (WK) { // 걷기 애니메이션: 방향별 행 × 8프레임, 발 위치 기준 (정지 시에는 기존 정지 이미지)
+      const r = WK.rows[dir] ?? 0, f = Math.floor(o.wt || 0) % WK.cols, k = s * 1.22 / WK.h;
+      c.drawImage(WK.im, f * WK.fw, r * WK.fh, WK.fw, WK.fh, x - WK.fw / 2 * k, y - WK.foot * k, WK.fw * k, WK.fh * k);
+      if (o.player) overlayGear(c, x, y, s, G, dir, t); return; }
     const spr = SH.SPR && SH.SPR[role];
     if (spr) { // 3D 스프라이트: 방향 전환 + 보행 흔들림(임시) — 정지 이미지를 걷기 프레임으로 쓰지 않음
       const im = spr[dir] || spr.down, ih = im.height - (im.padB || 0) - (im.padT || 0), h = s * 1.22 * (ih / spr.h) * (im.height / ih), w = h * im.width / im.height, pb = (im.padB || 0) / im.height * h;

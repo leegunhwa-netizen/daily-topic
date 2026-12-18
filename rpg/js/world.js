@@ -106,14 +106,18 @@
   /* ---------- 화면 터치로 이동 (BFS 길찾기) ---------- */
   const C = 8;
   W.screenToWorld = function (cx, cy) { const r = cv().getBoundingClientRect(), d = W.dpr || 1; return { x: cam.x + (cx - r.left) * d / zoom, y: cam.y + (cy - r.top) * d / zoom }; };
-  W.goTo = function (tx, ty, obj) {
-    const gw = Math.ceil(W.w / C), gh = Math.ceil(W.h / C), id = (x, y) => y * gw + x, free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return false; const cx = x * C + C / 2, cy = y * C + C / 2; return !W.blocked(cx, cy) && !W.blocked(cx - 2, cy) && !W.blocked(cx + 2, cy) && !W.blocked(cx, cy - 2) && !W.blocked(cx, cy + 2); };
-    const sx = Math.floor(P.x / C), sy = Math.floor(P.y / C); let ex = Math.floor(tx / C), ey = Math.floor(ty / C);
-    if (!free(ex, ey)) { let best = null, bd = 1e9; for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) if (free(ex + dx, ey + dy)) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [ex + dx, ey + dy]; } } if (!best) return false; [ex, ey] = best; }
+  W.findPath = function (fx, fy, tx, ty, lim) { // 공통 BFS 길찾기 (주인공 터치 이동·NPC 이동)
+    const gw = Math.ceil(W.w / C), gh = Math.ceil(W.h / C), id = (x, y) => y * gw + x, free = (x, y) => { if (x < 0 || y < 0 || x >= gw || y >= gh) return null; const cx = x * C + C / 2, cy = y * C + C / 2; return !W.blocked(cx, cy) && !W.blocked(cx - 2, cy) && !W.blocked(cx + 2, cy) && !W.blocked(cx, cy - 2) && !W.blocked(cx, cy + 2); };
+    const sx = Math.floor(fx / C), sy = Math.floor(fy / C); let ex = Math.floor(tx / C), ey = Math.floor(ty / C);
+    if (!free(ex, ey)) { let best = null, bd = 1e9; for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) if (free(ex + dx, ey + dy)) { const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [ex + dx, ey + dy]; } } if (!best) return null; [ex, ey] = best; }
     const prev = new Int32Array(gw * gh).fill(-1), q = [id(sx, sy)]; prev[q[0]] = q[0]; let found = false;
-    for (let h = 0; h < q.length && q.length < 60000; h++) { const c = q[h], x = c % gw, y = (c / gw) | 0; if (x === ex && y === ey) { found = true; break; }
+    for (let h = 0; h < q.length && q.length < (lim || 60000); h++) { const c = q[h], x = c % gw, y = (c / gw) | 0; if (x === ex && y === ey) { found = true; break; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!free(nx, ny)) continue; const k = id(nx, ny); if (prev[k] < 0) { prev[k] = c; q.push(k); } } }
-    if (!found) return false; const path = []; let c = id(ex, ey); while (c !== prev[c]) { path.unshift({ x: (c % gw) * C + C / 2, y: ((c / gw) | 0) * C + C / 2 }); c = prev[c]; }
+    if (!found) return null; const path = []; let c = id(ex, ey); while (c !== prev[c]) { path.unshift({ x: (c % gw) * C + C / 2, y: ((c / gw) | 0) * C + C / 2 }); c = prev[c]; }
+    return path;
+  };
+  W.goTo = function (tx, ty, obj) {
+    const path = W.findPath(P.x, P.y, tx, ty); if (!path) return false;
     W.path = path; W.pathObj = obj || null; return true;
   };
   W.tapAt = function (cx, cy) {
@@ -141,14 +145,16 @@
       const nx = P.x + vx * sp * dt, ny = P.y + vy * sp * dt;
       const ox = P.x, oy = P.y; if (!W.blocked(nx, P.y)) P.x = nx; if (!W.blocked(P.x, ny)) P.y = ny;
       if (W.path && P.x === ox && P.y === oy) W.path = null;
-      P.dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down');
+      { const ax = Math.abs(vx), ay = Math.abs(vy), hz = P.dir === 'left' || P.dir === 'right'; // 대각선: 주 이동 방향, 경계에서 깜빡임 방지
+        const useX = hz ? ax * 1.15 >= ay : ax > ay * 1.15; P.dir = useX ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down'); }
+      SH.walkStep(P, Math.hypot(P.x - ox, P.y - oy), 'player');
       const lt = P.trail[0]; if (!lt || Math.hypot(lt.x - P.x, lt.y - P.y) > 10) { P.trail.unshift({ x: P.x, y: P.y }); P.trail.length = Math.min(P.trail.length, 8); }
       stepAcc += dt; if (stepAcc > .32) { stepAcc = 0; SH.sfx('step'); }
     }
     P.t = now;
     // NPC 산책
     if (SH.CT) SH.CT.nayUpdate(dt, now);
-    W.npcs.forEach(n => { if (n.trade) return SH.CT.npcMove(n, dt); n.t += dt; const tx = n.hx + Math.sin(n.t * .5) * 18, ty = n.hy + Math.cos(n.t * .37) * 8; n.moving = Math.hypot(tx - n.x, ty - n.y) > .3; n.dir = tx < n.x ? 'left' : 'right'; n.x = tx; n.y = ty; });
+    W.npcs.forEach(n => { if (SH.NPCAI) return SH.NPCAI.update(n, dt, now); if (n.trade) return SH.CT.npcMove(n, dt); n.t += dt; const tx = n.hx + Math.sin(n.t * .5) * 18, ty = n.hy + Math.cos(n.t * .37) * 8; n.moving = Math.hypot(tx - n.x, ty - n.y) > .3; n.dir = tx < n.x ? 'left' : 'right'; n.x = tx; n.y = ty; });
     // 숨은 위험요인 발견·근처 알림
     const R = SH.revealR();
     W.objs.forEach(o => {
@@ -236,9 +242,10 @@
   };
   function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '조사', npc: '대화', portal: '이동', office: W.id === 'hub' ? '상황실·상점' : '휴식·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
   function drawObj(c, o, now) {
-    if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
+    if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, wt: P.wt, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
     if (o.kind === 'nay') { SH.CT.nayDraw(c, now, 13); return; }
-    if (o.kind === 'npc') { const wk = o.working && o.trade ? Math.sin(now / 160) * 1.5 : 0; SH.ART.person(c, o.x, o.y + wk * 0, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, t: now * .8 });
+    if (o.kind === 'npc') { const wk = o.working && o.trade ? Math.sin(now / 160) * 1.5 : 0; SH.ART.person(c, o.x, o.y + wk * 0, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, wt: o.wt, t: now * .8 });
+      if (o.badge) SH.ART.label(c, o.x, o.y - W.charH * 1.62, o.badge, o.badge[0] === '⛔' || o.badge[0] === '📣' ? 'rgba(229,72,77,.92)' : 'rgba(9,23,49,.82)', '#fff', 9);
       if (o.working && o.trade && /🔥|⚡|🔧/.test(o.icon || '')) SH.ART.sparks(c, o.x + 12, o.y - W.charH * .45, now, o.icon === '⚡' ? '#7dd3fc' : '#ffb35c');
       const done = SH.SYS.tbmDone(o); if (o.trade) SH.ART.label(c, o.x, o.y - W.charH * 1.38, (o.icon || '') + ' ' + o.n, 'rgba(9,23,49,.72)', '#fff', 9.5); SH.ART.bubble(c, o.x + 14, o.y - W.charH * 1.15, 7, done ? '…' : '!', done ? '#64748b' : '#ffc915', done ? '#fff' : '#13203a'); return; }
     if (o.kind === 'hazard') { const h = o.h; if (h.st === 'hidden') return; const q = SH.HQ[h.qid]; if (h.st === 'done') SH.ART.after(c, o.x, o.y, 52); else { c.save(); c.strokeStyle = 'rgba(229,72,77,.6)'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.ellipse(o.x, o.y, 30, 11, 0, 0, 7); c.stroke(); c.restore(); }
@@ -247,7 +254,7 @@
     if (o.kind === 'boss') { SH.ART.boss(c, o.x, o.y, 48, now, SH.G.cleared[W.id]); return; }
     if (o.kind === 'edu' || o.kind === 'office') { SH.ART.bubble(c, o.x, o.y - 30, 11, o.kind === 'edu' ? '교' : '상', '#2f7cf6', '#fff'); return; }
     if (o.kind === 'emergency') { SH.ART.alarm(c, o.x, o.y, now); return; }
-    if (o.kind === 'golden') { if (Math.hypot(o.x - P.x, o.y - P.y) < SH.revealR() * .8) SH.ART.nayongi(c, o.x, o.y - 18 + Math.sin(now / 200) * 3, 12, true); }
+    if (o.kind === 'golden') { if (Math.hypot(o.x - P.x, o.y - P.y) < SH.revealR() * .8) { const NS = SH.NAYS, yy = o.y - 18 + Math.sin(now / 200) * 3; if (NS) { const h = 34, sc = h / NS.h, f = Math.floor(now / 250) % NS.cols, g = c.createRadialGradient(o.x, yy, 2, o.x, yy, 26); g.addColorStop(0, 'rgba(255,215,0,.6)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(o.x, yy, 26, 0, 7); c.fill(); c.drawImage(NS.im, f * NS.fw, NS.rows.cheer * NS.fh, NS.fw, NS.fh, o.x - NS.fw / 2 * sc, yy + 16 - NS.foot * sc, NS.fw * sc, NS.fh * sc); } else SH.ART.nayongi(c, o.x, yy, 12, true); } }
   }
   function drawHubFallback(c) { // 지도 이미지가 없을 때 대체 그래픽
     c.fillStyle = '#8a9099'; c.fillRect(0, 0, W.w, W.h); c.fillStyle = '#2fa84f'; if (W.def.paths) W.def.paths.forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); else { c.fillRect(518, 80, 70, 620); c.fillRect(40, 312, 1030, 40); }

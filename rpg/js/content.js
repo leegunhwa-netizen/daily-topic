@@ -96,7 +96,7 @@
 
   /* ---------- 나용이: 독립 이동 + 감정 표현 ---------- */
   const N = SH.NAYO = { x: 0, y: 0, tx: 0, ty: 0, mood: null, moodT: 0, next: 0, dir: 1 };
-  CT.mood = function (k) { const M = SH.CON.nayongMood; let v = M[k]; if (Array.isArray(v)) v = pick(v); N.mood = v; N.moodT = performance.now(); };
+  CT.mood = function (k) { const M = SH.CON.nayongMood; let v = M[k]; if (Array.isArray(v)) v = pick(v); N.mood = v; N.moodK = k; N.moodT = performance.now(); };
   CT.nayReset = function () { N.x = SH.P.x - 30; N.y = SH.P.y; N.tx = N.x; N.ty = N.y; };
   CT.nayUpdate = function (dt, now) {
     const P = SH.P, d = Math.hypot(P.x - N.x, P.y - N.y);
@@ -106,11 +106,21 @@
       if (d < 60 && Math.random() < .25) CT.mood('idle');
     }
     const dx = N.tx - N.x, dy = N.ty - N.y, L = Math.hypot(dx, dy), sp = (d > 80 ? 170 : 55) * dt;
-    if (L > 1) { N.x += dx / L * Math.min(sp, L); N.y += dy / L * Math.min(sp, L); if (Math.abs(dx) > 2) N.dir = dx < 0 ? -1 : 1; }
+    N.moving = L > 1.5; if (L > 1) { N.x += dx / L * Math.min(sp, L); N.y += dy / L * Math.min(sp, L); if (Math.abs(dx) > 2) N.dir = dx < 0 ? -1 : 1; }
   };
   CT.nayDraw = function (c, now, r) {
     const fly = Math.sin(now / 260) * 3, y = N.y - 30 + fly, x = N.x, im = SH.IMG.nayFull;
     SH.ART.shadow(c, x, N.y, r * .8);
+    const NS = SH.NAYS;
+    if (NS) { // SET 12 나용이 애니메이션(SK 로고): 대기·걷기·경고·축하 — 좌우 반전하지 않아 로고가 뒤집히지 않음
+      const rec = now - N.moodT < 2600, k = N.moodK, row = rec && (k === 'found' || k === 'wrong' || k === 'emer') || SH.EM ? NS.rows.warn : rec && (k === 'done' || k === 'level') ? NS.rows.cheer : N.moving ? NS.rows.walk : NS.rows.idle;
+      const fps = row === NS.rows.idle ? 4 : NS.fps, f = Math.floor(now / 1000 * fps) % NS.cols, h = r * 3.3, sc = h / NS.h, kind = CT.nayKind ? CT.nayKind() : ((SH.G && (SH.G.c.golden || 0) >= 5) ? 'golden' : 'normal');
+      if (kind === 'golden' || kind === 'master') { const g = c.createRadialGradient(x, y + r * .4, r * .2, x, y + r * .4, r * 2.1); g.addColorStop(0, 'rgba(255,215,0,.45)'); g.addColorStop(1, 'rgba(255,215,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y + r * .4, r * 2.1, 0, 7); c.fill(); }
+      c.drawImage(NS.im, f * NS.fw, row * NS.fh, NS.fw, NS.fh, x - NS.fw / 2 * sc, y + r * 1.6 - NS.foot * sc, NS.fw * sc, NS.fh * sc);
+      if (kind === 'golden' || kind === 'master') { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,200,40,.9)'; for (let i = 0; i < 4; i++) { const a = now / 500 + i * 1.57, px = x + Math.cos(a) * r * 1.3, py = y + Math.sin(a) * r * .9; c.globalAlpha = .5 + .5 * Math.sin(now / 200 + i); c.beginPath(); c.arc(px, py, 1.8, 0, 7); c.fill(); } c.restore(); }
+      if (kind !== 'smart' && kind !== 'golden' && CT.nayDeco) CT.nayDeco(c, x, y - r * .4, r, kind, now); else if (kind === 'smart') { c.save(); c.strokeStyle = 'rgba(34,211,238,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y + r * .2, r * 1.5 + Math.sin(now / 300) * 2, 0, 7); c.stroke(); c.fillStyle = 'rgba(34,211,238,.9)'; c.beginPath(); c.arc(x + r * .9, y - r * 1.1, 3 + Math.sin(now / 200), 0, 7); c.fill(); c.restore(); }
+      if (N.mood && now - N.moodT < 2600) { const p = (now - N.moodT) / 2600; c.save(); c.globalAlpha = p > .8 ? (1 - p) * 5 : 1; SH.ART.bubble(c, x + r * 1.1, y - r * 1.4 - p * 6, r * .55, N.mood, '#fff', '#13203a'); c.restore(); }
+      return; }
     if (im) { const h = r * 3.2, w = h * im.width / im.height; c.save(); c.translate(x, y + r); if (N.dir < 0) c.scale(-1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
     else { // 날개 (주황) + 원형 얼굴
       const fl = Math.sin(now / 90) * .5; c.save(); c.fillStyle = '#f59e0b';
