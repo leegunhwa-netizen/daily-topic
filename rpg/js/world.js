@@ -32,6 +32,7 @@
     }
     const p = pos && !W.blocked(pos.x, pos.y) ? pos : W.start;
     P.x = p.x; P.y = p.y; P.trail = [{ x: P.x, y: P.y }]; W.snap = true;
+    if (SH.CT) { SH.CT.tradeNpcs(id).forEach(n => W.npcs.push(n)); SH.CT.nayReset(); }
     buildMini(); W.refresh();
   };
   W.refresh = function () { // 위험요인·이벤트 오브젝트 다시 만들기
@@ -116,7 +117,7 @@
     const L = Math.hypot(vx, vy); if (L > 1) { vx /= L; vy /= L; }
     P.moving = L > .05 && !SH.UI.isOpen();
     if (P.moving) {
-      let sp = 128 * (SH.eff('speed') || 1); if (W.onPath(P.x, P.y)) sp *= SH.eff('pathSpeed') || 1;
+      let sp = 128 * (SH.eff('speed') || 1) * ((SH.EV.cur && SH.EV.cur.def.speed) || 1); if (W.onPath(P.x, P.y)) sp *= SH.eff('pathSpeed') || 1;
       const nx = P.x + vx * sp * dt, ny = P.y + vy * sp * dt;
       const ox = P.x, oy = P.y; if (!W.blocked(nx, P.y)) P.x = nx; if (!W.blocked(P.x, ny)) P.y = ny;
       if (W.path && P.x === ox && P.y === oy) W.path = null;
@@ -126,7 +127,8 @@
     }
     P.t = now;
     // NPC 산책
-    W.npcs.forEach(n => { n.t += dt; const tx = n.hx + Math.sin(n.t * .5) * 18, ty = n.hy + Math.cos(n.t * .37) * 8; n.moving = Math.hypot(tx - n.x, ty - n.y) > .3; n.dir = tx < n.x ? 'left' : 'right'; n.x = tx; n.y = ty; });
+    if (SH.CT) SH.CT.nayUpdate(dt, now);
+    W.npcs.forEach(n => { if (n.trade) return SH.CT.npcMove(n, dt); n.t += dt; const tx = n.hx + Math.sin(n.t * .5) * 18, ty = n.hy + Math.cos(n.t * .37) * 8; n.moving = Math.hypot(tx - n.x, ty - n.y) > .3; n.dir = tx < n.x ? 'left' : 'right'; n.x = tx; n.y = ty; });
     // 숨은 위험요인 발견·근처 알림
     const R = SH.revealR();
     W.objs.forEach(o => {
@@ -145,6 +147,30 @@
     W.target = best;
   };
   function autoReveal(h) { const q = SH.HQ[h.qid]; if (!q) return false; if (SH.eff('twin')) return true; if (SH.eff('autoWalk') && (q.category === 'walk' || q.category === 'handling')) return true; if (SH.eff('gasDetect') && q.category === 'confined') return true; return false; }
+
+  /* ---------- 연출 효과 (흔들림·점멸 없이 부드럽게) ---------- */
+  W.fx = [];
+  W.addFx = function (type, x, y, o = {}) { W.fx.push({ type, x, y, t0: performance.now(), dur: o.dur || 1200, text: o.text, color: o.color || '#22c55e' }); if (W.fx.length > 40) W.fx.shift(); };
+  function drawFx(c, now) {
+    W.fx = W.fx.filter(f => now - f.t0 < f.dur);
+    W.fx.forEach(f => {
+      const p = (now - f.t0) / f.dur, e = 1 - Math.pow(1 - p, 3); c.save(); c.globalAlpha = 1 - p * p;
+      if (f.type === 'ring') { c.strokeStyle = f.color; c.lineWidth = 4 * (1 - p) + 1; c.beginPath(); c.ellipse(f.x, f.y, 14 + e * 46, (14 + e * 46) * .5, 0, 0, 7); c.stroke(); }
+      else if (f.type === 'check') { const r = 16 + e * 6; c.fillStyle = '#16a34a'; c.beginPath(); c.arc(f.x, f.y - 50 - e * 12, r, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(f.x - r * .45, f.y - 50 - e * 12); c.lineTo(f.x - r * .1, f.y - 50 - e * 12 + r * .35); c.lineTo(f.x + r * .5, f.y - 50 - e * 12 - r * .35); c.stroke();
+        for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, d = 20 + e * 40; c.fillStyle = i % 2 ? '#22c55e' : '#ffc915'; c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y - 50 + Math.sin(a) * d * .7, 3 * (1 - p), 0, 7); c.fill(); } }
+      else if (f.type === 'text') { c.font = '900 15px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(9,23,49,.9)'; c.strokeText(f.text, f.x, f.y - 60 - e * 34); c.fillStyle = f.color; c.fillText(f.text, f.x, f.y - 60 - e * 34); }
+      else if (f.type === 'spark') { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + p, d = 10 + e * 30; c.fillStyle = f.color; c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y - 30 + Math.sin(a) * d, 2.5, 0, 7); c.fill(); } }
+      c.restore();
+    });
+  }
+  /* 화면 UI(HUD·퀘스트·미니맵)와 겹치는 라벨은 그리지 않음 */
+  let uiRects = [], uiT = 0;
+  function uiBlock(wx, wy, wpx) {
+    const now = performance.now(); if (now - uiT > 400) { uiT = now; uiRects = ['hud', 'tracker', 'mmWrap', 'topBtns', 'topInfo', 'actBtns'].map(id => SH.$(id)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect()); }
+    const d = W.dpr || 1, z = zoom / d, sx = (wx - cam.x) * z, sy = (wy - cam.y) * z, hw = wpx * z / 2;
+    return uiRects.some(r => sx + hw > r.left && sx - hw < r.right && sy + 12 > r.top && sy - 12 < r.bottom);
+  }
+  const vis = (o, m = 80) => o.x > cam.x - m && o.x < cam.x + W.vw + m && o.y > cam.y - m && o.y < cam.y + W.vh + m * 1.6;
 
   /* ---------- 그리기 ---------- */
   W.resize = function () {
@@ -173,24 +199,29 @@
     W.objs.forEach(o => { if (o.kind === 'portal') { if (o.hatch) SH.ART.hatch(c, o.x, o.y, 18); SH.ART.portal(c, o.x, o.y, now, !SH.SYS.canEnter(o.to)); } });
     // 세로 정렬해서 그리기
     const list = [...W.objs.filter(o => o.kind !== 'portal'), ...W.npcs, { kind: 'player', x: P.x, y: P.y }];
-    const tr = P.trail[Math.min(3, P.trail.length - 1)]; if (tr) list.push({ kind: 'nay', x: tr.x - 14, y: tr.y });
-    list.sort((a, b) => a.y - b.y).forEach(o => drawObj(c, o, now));
+    list.push({ kind: 'nay', x: SH.NAYO.x, y: SH.NAYO.y });
+    list.filter(o => o.kind === 'player' || vis(o)).sort((a, b) => a.y - b.y).forEach(o => drawObj(c, o, now));
+    drawFx(c, now);
+    if (SH.CT) { const d = W.dpr || 1; SH.CT.overlay(c, c.canvas.width, c.canvas.height, (P.x - cam.x) * zoom, (P.y - 24 - cam.y) * zoom, now, zoom); c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom); }
     // 라벨
-    W.objs.forEach(o => { if ((o.kind === 'portal' || o.kind === 'office' || o.kind === 'edu') && Math.hypot(o.x - P.x, o.y - P.y) < 220) SH.ART.label(c, o.x, o.y - (o.kind === 'portal' ? 22 : 56), o.label + (o.kind === 'portal' && !SH.SYS.canEnter(o.to) ? ' 🔒' : ''), o.kind === 'portal' ? 'rgba(249,115,22,.92)' : 'rgba(9,23,49,.88)'); });
+    W.objs.forEach(o => { if ((o.kind === 'portal' || o.kind === 'office' || o.kind === 'edu') && Math.hypot(o.x - P.x, o.y - P.y) < 200) { const t = o.label + (o.kind === 'portal' && !SH.SYS.canEnter(o.to) ? ' 🔒' : ''), ly = o.y - (o.kind === 'portal' ? 22 : 56); if (!uiBlock(o.x, ly, t.length * 11 + 14)) SH.ART.label(c, o.x, ly, t, o.kind === 'portal' ? 'rgba(249,115,22,.92)' : 'rgba(9,23,49,.88)'); } });
     if (W.def.dark) { // 지하: 손전등 효과
       c.setTransform(1, 0, 0, 1, 0, 0); const sx = (P.x - cam.x) * zoom, sy = (P.y - 20 - cam.y) * zoom, g = c.createRadialGradient(sx, sy, 40 * zoom, sx, sy, SH.revealR() * 2.2 * zoom);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.82)'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc); c.setTransform(zoom, 0, 0, zoom, -cam.x * zoom, -cam.y * zoom);
     }
     // 상호작용 안내
-    const t = W.target; if (t) SH.ART.label(c, t.x, t.y - (t.kind === 'npc' ? 58 : 44), (SH.touch ? '' : 'E ') + targetText(t), 'rgba(255,201,21,.95)', '#13203a', 12);
+    const t = W.target; if (t && !uiBlock(t.x, t.y - 50, 90)) SH.ART.label(c, t.x, t.y - (t.kind === 'npc' ? 58 : 44), (SH.touch ? '' : 'E ') + targetText(t), 'rgba(255,201,21,.95)', '#13203a', 12);
     if (now - (W.lastMini || 0) > 150) { W.lastMini = now; drawMini(now); }
   };
-  function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '위험요인 점검', npc: '대화·TBM', portal: '이동', office: '상황실·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
+  function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '조사', npc: '대화', portal: '이동', office: '상황실·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
   function drawObj(c, o, now) {
     if (o.kind === 'player') { SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
-    if (o.kind === 'nay') { SH.ART.nayongi(c, o.x, o.y - 26 + Math.sin(now / 260) * 2, 13); return; }
-    if (o.kind === 'npc') { SH.ART.person(c, o.x, o.y, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, t: now * .7, stripes: true }); const done = SH.SYS.tbmDone(o); SH.ART.bubble(c, o.x + 12, o.y - 50, 7, done ? '…' : '!', done ? '#64748b' : '#ffc915', done ? '#fff' : '#13203a'); return; }
-    if (o.kind === 'hazard') { const h = o.h; if (h.st === 'hidden') return; const q = SH.HQ[h.qid]; SH.ART.hazard(c, q.sprite, o.x - 24, o.y - 40, 48, h.st === 'done', now); SH.ART.marker(c, o.x, o.y - 16, 26, h.st, now, h.st === 'fixing' ? SH.clamp(1 - (h.until - Date.now()) / (h.dur || 1), 0, 1) : 0); return; }
+    if (o.kind === 'nay') { SH.CT.nayDraw(c, now, 13); return; }
+    if (o.kind === 'npc') { const wk = o.working && o.trade ? Math.sin(now / 160) * 1.5 : 0; SH.ART.person(c, o.x, o.y + wk * 0, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, t: now * .8 });
+      if (o.working && o.trade && /🔥|⚡|🔧/.test(o.icon || '')) SH.ART.sparks(c, o.x + 12, o.y - W.charH * .45, now, o.icon === '⚡' ? '#7dd3fc' : '#ffb35c');
+      const done = SH.SYS.tbmDone(o); if (o.trade) SH.ART.label(c, o.x, o.y - W.charH * 1.38, (o.icon || '') + ' ' + o.n, 'rgba(9,23,49,.72)', '#fff', 9.5); SH.ART.bubble(c, o.x + 14, o.y - W.charH * 1.15, 7, done ? '…' : '!', done ? '#64748b' : '#ffc915', done ? '#fff' : '#13203a'); return; }
+    if (o.kind === 'hazard') { const h = o.h; if (h.st === 'hidden') return; const q = SH.HQ[h.qid]; if (h.st === 'done') SH.ART.after(c, o.x, o.y, 52); else { c.save(); c.strokeStyle = 'rgba(229,72,77,.6)'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.ellipse(o.x, o.y, 30, 11, 0, 0, 7); c.stroke(); c.restore(); }
+      SH.ART.hazard(c, q.sprite, o.x - 24, o.y - 40, 48, h.st === 'done', now); SH.ART.marker(c, o.x, o.y - 16, 26, h.st, now, h.st === 'fixing' ? SH.clamp(1 - (h.until - Date.now()) / (h.dur || 1), 0, 1) : 0); return; }
     if (o.kind === 'office' && W.tile) { SH.ART.office(c, o.x, o.y, 48); return; }
     if (o.kind === 'boss') { SH.ART.boss(c, o.x, o.y, 48, now, SH.G.cleared[W.id]); return; }
     if (o.kind === 'edu' || o.kind === 'office') { SH.ART.bubble(c, o.x, o.y - 30, 11, o.kind === 'edu' ? '교' : '상', '#2f7cf6', '#fff'); return; }
@@ -224,6 +255,6 @@
   }
   W.drawPortrait = function (canvas) {
     const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); const sp = SH.SPR.player;
-    if (sp) { const im = sp.down, cw = im.width * .92, ch = cw; c.imageSmoothingQuality = 'high'; c.drawImage(im, (im.width - cw) / 2, 0, cw, ch, 0, s * .06, s, s); const G = SH.ART.gear(SH.G ? SH.G.lv : 1); if (G.legend || G.hero) { c.strokeStyle = G.legend ? '#ffd54a' : '#f97316'; c.lineWidth = s * .05; c.strokeRect(0, 0, s, s); } return; }
+    if (sp) { const im = sp.down, cw = im.width * (im.padB ? .5 : .92), ch = cw; c.imageSmoothingQuality = 'high'; c.drawImage(im, (im.width - cw) / 2, 0, cw, ch, 0, s * .06, s, s); const G = SH.ART.gear(SH.G ? SH.G.lv : 1); if (G.legend || G.hero) { c.strokeStyle = G.legend ? '#ffd54a' : '#f97316'; c.lineWidth = s * .05; c.strokeRect(0, 0, s, s); } return; }
     SH.ART.person(c, s / 2, s * .95, s * .72, { player: true, noShadow: true, lv: SH.G ? SH.G.lv : 1, smart: SH.G && SH.G.equip.helmet === 'helmet_smart', glasses: SH.G && !!SH.G.equip.glasses }); };
 })(window.SH);

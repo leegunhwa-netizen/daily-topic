@@ -29,18 +29,18 @@
   /* ---------- 시작 ---------- */
   async function boot() {
     try { await SH.loadData(); } catch (e) { $('title').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-    await Promise.all([SH.loadImage('hub', 'img/map_fab.png'), SH.loadImage('token', 'img/nayongi-token.jpg'), SH.loadImage('logo', 'img/logo.png'),
-      SH.loadImage('nayong', 'img/nayong.png'), SH.loadSprites()]);
+    await Promise.all([SH.loadImageW('hub', 'img/map_fab'), SH.loadImage('token', 'img/nayongi-token.jpg'), SH.loadImage('logo', 'img/logo.png'),
+      SH.loadImage('nayFull', 'assets/nayong/normal.png'), SH.loadSprites()]);
     document.title = SH.CFG.title;
     SH.UI.init(); SH.W.bindJoystick($('joy'));
     titleScreen();
   }
   function titleScreen() {
     const g = SH.load(); $('title').classList.add('on'); $('game').classList.remove('on');
-    $('tDisc').textContent = SH.CFG.disclaimer;
+    $('tDisc').textContent = SH.CFG.disclaimer + (SH.damaged ? ' ※ 이 기기의 저장 데이터가 손상돼 따로 백업해 두었어요.' : '');
     const box = $('tBox');
     if (g) box.innerHTML = `<p class="cont"><b>${esc(g.name)}</b> · Lv.${g.lv} ${esc(SH.title(g.lv))}${g.migrated ? '<br><small>이전 「안전관리자 키우기」 기록을 이어받았어요</small>' : ''}</p><button class="btn big" id="tGo">이어하기</button><button class="btn ghost sm" id="tNew">새로 시작</button>`;
-    else box.innerHTML = `<input id="tName" maxlength="10" placeholder="이름(닉네임)을 입력하세요"><button class="btn big" id="tGo">게임 시작</button>`;
+    else box.innerHTML = `<input id="tName" maxlength="10" placeholder="닉네임 (실명 대신 별명 권장)"><button class="btn big" id="tGo">게임 시작</button>`;
     $('tGo').onclick = () => {
       let G = g; if (!G) { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) { $('tName').focus(); $('tName').classList.add('shake'); setTimeout(() => $('tName').classList.remove('shake'), 400); return; } G = SH.newSave(n); }
       start(G);
@@ -52,8 +52,9 @@
     $('title').classList.remove('on'); $('game').classList.add('on');
     SH.SYS.init(); G.focus = Math.min(Math.max(G.focus, 0), SH.maxFocus());
     if (!SH.MAPS[G.map] || !SH.SYS.canEnter(G.map)) { G.map = 'hub'; G.pos = null; }
-    SH.W.resize(); SH.W.enter(G.map, G.pos); SH.save(); running = true; SH.UI.hud(); SH.bgm(G.settings.bgm); SH.SYS.rankPush();
+    SH.W.zoomMul = G.settings.zoom || 1; SH.W.resize(); SH.W.enter(G.map, G.pos); SH.save(); running = true; SH.UI.hud(); SH.bgm(G.settings.bgm); SH.SYS.rankPush();
     if (G.migrated) { delete G.migrated; SH.save(); }
+    SH.EV.next = 90; SH.CT.checkJob();
     if (!G.intro) SH.UI.intro();
     last = performance.now(); requestAnimationFrame(loop);
     if (SH.TEST) window.__sh = SH;
@@ -62,12 +63,15 @@
     if (!running) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     SH.W.update(dt, now); SH.W.render(now);
-    tickAcc += dt; if (tickAcc > .5) { tickAcc = 0; SH.SYS.tick(); SH.SYS.emergencyTick(.5); if (SH.G.day !== SH.today()) { SH.SYS.ensureDay(); SH.W.refresh(); } }
+    tickAcc += dt; if (tickAcc > .5) { tickAcc = 0; SH.SYS.tick(); SH.SYS.emergencyTick(.5); SH.CT.eventTick(.5); if (SH.G.day !== SH.today()) { SH.SYS.ensureDay(); SH.W.refresh(); } }
     hudAcc += dt; if (hudAcc > .25) { hudAcc = 0; SH.UI.hud(); }
     saveAcc += dt; if (saveAcc > 3) { saveAcc = 0; SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); }
     requestAnimationFrame(loop);
   }
-  document.addEventListener('visibilitychange', () => { if (!SH.G) return; if (document.hidden) { SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); SH.bgm(false); } else if (running) { SH.bgm(SH.G.settings.bgm); last = performance.now(); } });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => { if (!SH.G) return;
+    if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt) { const d = Date.now() - hiddenAt; hiddenAt = 0; if (SH.EM) SH.EM.end += d; for (const m in SH.G.hz) SH.G.hz[m].forEach(h => { if (h.st === 'fixing') h.until += d; }); } // 탭 비활성 = 일시정지
+    if (document.hidden) { SH.G.pos = { x: SH.P.x, y: SH.P.y }; SH.save(); SH.bgm(false); } else if (running) { SH.bgm(SH.G.settings.bgm); last = performance.now(); } });
 
   /* ---------- 버튼 ---------- */
   addEventListener('DOMContentLoaded', () => {
@@ -77,6 +81,11 @@
     $('btnFull').addEventListener('click', SH.fullscreen);
     $('btnHelp').addEventListener('click', () => SH.UI.help());
     $('rotGo').addEventListener('click', SH.fullscreen);
+    $('tracker').addEventListener('click', e => { if (e.target.id === 'tqFold') { SH.G.settings.qFold = !SH.G.settings.qFold; SH.save(); SH.UI.hud(); } });
+    $('mmHead').addEventListener('click', () => { const s = SH.G.settings; s.mm = { n: 'l', l: 's', s: 'n' }[s.mm || 'n']; SH.save(); SH.UI.hud(); setTimeout(() => SH.W.resize(), 50); });
+    $('qTog').addEventListener('click', () => $('quick').classList.toggle('open'));
+    $('qBar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset.q; $('quick').classList.remove('open');
+      if (q === 'drink') SH.SYS.drink(); else if (q === 'zoom') { const s = SH.G.settings; s.zoom = { 1: 1.2, 1.2: .85, .85: 1 }[s.zoom || 1] || 1; SH.W.zoomMul = s.zoom; SH.W.resize(); SH.save(); SH.UI.toast('화면 배율 ' + Math.round(s.zoom * 100) + '%'); } else SH.UI.menu(q); });
     $('cv').addEventListener('click', e => { if (running && !SH.UI.isOpen()) SH.W.tapAt(e.clientX, e.clientY); });
     boot();
   });

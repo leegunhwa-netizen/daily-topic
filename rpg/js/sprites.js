@@ -40,12 +40,14 @@
     const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
     return o;
   }
-  function row(img, y, h) { const w = img.width / 4, set = {}; for (let i = 0; i < 4; i++) { const s = cut(img, i * w, y, w, h); if (!s) return null; set[DIRS[i]] = s; } return set; }
+  function plain(img, sx, sy, sw, sh) { // 파일(file://)로 열어 픽셀을 읽을 수 없을 때: 분리된 투명 칸을 그대로 사용 (발 위치 = 칸 아래 8/256)
+    const c = document.createElement('canvas'); c.width = Math.round(sw); c.height = Math.round(sh); c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height); c.padB = sh * 8 / 256; c.padT = sh * 10 / 256; return c; }
+  function row(img, y, h) { const w = img.width / 4, set = {}; for (let i = 0; i < 4; i++) { let s; try { s = cut(img, i * w, y, w, h); } catch (e) { if (img.width / img.height > 3.5) s = plain(img, i * w, y, w, h); else throw e; } if (!s) return null; set[DIRS[i]] = s; } return set; }
 
   SH.loadSprites = async function () {
     // 1순위: 분리된 투명 PNG (img/player.png 등, tools/slice-sprites.py 로 생성)
     await Promise.all(ROLES.map(async r => {
-      const im = await SH.loadImage('spr_' + r, 'assets/characters/' + r + '.png'); if (!im) return;
+      const im = await SH.loadImageW('spr_' + r, 'assets/characters/' + r); if (!im) return;
       try { if (im.width / im.height > 2.2) { const s = row(im, 0, im.height); if (s) SH.SPR[r] = s; } else { const s = cut(im, 0, 0, im.width, im.height); if (s) SH.SPR[r] = { down: s, left: s, right: s, up: s }; } } catch (e) { }
     }));
     // 2순위: 원본 시트 img/characters.png (3줄×4칸) 를 실행 중에 분리
@@ -54,7 +56,7 @@
       if (sheet && sheet.width > 64) { const h = sheet.height / 3; ROLES.forEach((r, i) => { if (SH.SPR[r]) return; try { const s = row(sheet, i * h, h); if (s) SH.SPR[r] = s; } catch (e) { } }); }
     }
     // 높이를 맞추기 위한 기준 (정면 이미지 높이)
-    ROLES.forEach(r => { const s = SH.SPR[r]; if (s) s.h = s.down.height; });
+    ROLES.forEach(r => { const s = SH.SPR[r]; if (s) s.h = s.down.height - (s.down.padB || 0) - (s.down.padT || 0); });
     return Object.keys(SH.SPR);
   };
   SH.SPR_cut = cut; // 테스트용

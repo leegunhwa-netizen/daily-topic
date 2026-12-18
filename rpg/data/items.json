@@ -192,6 +192,20 @@
    "grade": "Legendary",
    "slot": "badge",
    "desc": "숨겨진 황금 나용이를 찾은 증표"
+  },
+  {
+   "id": "badge_final",
+   "name": "통합 안전관리 마스터 배지",
+   "grade": "Legendary",
+   "slot": "badge",
+   "desc": "반도체 현장 통합 비상대응 최종 미션 완수"
+  },
+  {
+   "id": "badge_chapter",
+   "name": "챕터 클리어 배지",
+   "grade": "Rare",
+   "slot": "badge",
+   "desc": "복합위험 보스 미션 첫 클리어 기록"
   }
  ]
 }

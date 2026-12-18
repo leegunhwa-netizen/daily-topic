@@ -47,19 +47,22 @@
   </div>
   <div id="tracker"></div>
 
-  <div id="mmWrap"><div class="mmHead"><span id="mapName"></span></div><canvas id="mini"></canvas></div>
+  <div id="topInfo"></div>
+  <div id="mmWrap"><div class="mmHead" id="mmHead"><span id="mapName"></span><i id="mmTog">▾</i></div><canvas id="mini"></canvas></div>
   <div id="topBtns">
     <button id="btnHelp" class="ib" aria-label="게임 방법">?</button>
     <button id="btnFull" class="ib" aria-label="전체화면">⛶</button>
     <button id="btnMenu" class="ib menu" aria-label="메뉴">☰<i id="menuDot"></i></button>
   </div>
 
+  <div id="quick"><button id="qTog" class="qt">▲ 퀵슬롯</button><div id="qBar"><button data-q="drink">🧃<span>음료</span></button><button data-q="bag">🎒<span>가방</span></button><button data-q="quest">📋<span>퀘스트</span></button><button data-q="stats">📈<span>능력치</span></button><button data-q="zoom">🔍<span>확대</span></button></div></div>
   <div id="actBtns">
     <button id="btnDrink" class="sb" aria-label="이온음료"><span>음료</span><b>0</b></button>
     <button id="btnAct" class="ab"><span>조사</span></button>
   </div>
 
   <div id="emBan"></div>
+  <div id="lvFx"><i></i></div>
   <div id="toast"></div>
   <div id="hint"><img src="img/nayongi-token.jpg" alt="" onerror="this.style.display='none'"><span></span></div>
 
@@ -71,13 +74,13 @@
 <input type="file" id="impFile" accept=".json,application/json" hidden>
 
 <script src="lib/paho-mqtt.min.js"></script>
-<script src="data/bundle.js"></script>
 <script src="js/core.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/art.js"></script>
 <script src="js/world.js"></script>
 <script src="js/systems.js"></script>
+<script src="js/content.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

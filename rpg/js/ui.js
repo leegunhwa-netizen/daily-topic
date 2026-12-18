@@ -28,12 +28,16 @@
   U.flush = function () {
     while (q.length && !U.isOpen()) {
       const m = q.shift();
-      if (m.type === 'promo') { SH.sfx('level'); U.show(`<div class="promo"><div class="burst"></div><canvas id="promoAv" width="200" height="200"></canvas><h2>승급!</h2><p><b>${esc(m.title)}</b>(이)가 되었어요!</p>${SH.SYS.NAY('heart', `Lv.${SH.G.lv} 달성! 복장도 한 단계 업그레이드됐어요. 능력치 포인트를 배분해 보세요.`)}<p class="disc">게임 속 직급은 실제 회사 직급과 무관해요.</p><div class="btns"><button class="btn" data-stats>능력치 배분</button><button class="btn ghost" data-close>계속</button></div></div>`, el => { if (el.dataset.stats !== undefined) U.menu('stats'); }); const c = $('promoAv'); if (c) SH.W.drawPortrait(c); }
+      if (m.type === 'promo') { SH.sfx('level'); U.lvFx(); U.show(`<div class="promo"><div class="burst"></div><canvas id="promoAv" width="200" height="200"></canvas><h2>승급!</h2><p><b>${esc(m.title)}</b>(이)가 되었어요!</p>${SH.SYS.NAY('heart', `Lv.${SH.G.lv} 달성! 복장도 한 단계 업그레이드됐어요. 능력치 포인트를 배분해 보세요.`)}<p class="disc">게임 속 직급은 실제 회사 직급과 무관해요.</p><div class="btns"><button class="btn" data-stats>능력치 배분</button><button class="btn ghost" data-close>계속</button></div></div>`, el => { if (el.dataset.stats !== undefined) U.menu('stats'); }); const c = $('promoAv'); if (c) SH.W.drawPortrait(c); }
       else if (m.type === 'quest') questPop(m);
+      else if (m.type === 'job') SH.CT.jobPicker();
+      else if (m.type === 'advance') { SH.sfx('level'); U.lvFx(); U.show(`<h2>전직! ${esc(SH.CT.jobTitle())}</h2>${SH.SYS.NAY('heart', `Lv.${SH.G.lv} 달성으로 상위 전직했어요. 전문 분야 보너스가 커졌어요!`)}<p class="disc">${esc(SH.CON.jobs.note)}</p><div class="btns"><button class="btn" data-close>확인</button></div>`); }
+      else if (m.type === 'item') { const it = SH.ITEMS[m.id]; if (!it) continue; SH.sfx(it.grade === 'Rare' ? 'coin' : 'gold'); U.show(`<div class="getItem g-${it.grade}"><div class="shine"></div><em>${it.grade}</em><div class="ico">${({ helmet: '⛑️', glasses: '🥽', tool: '📡', gear: '🦺', badge: '🏅' })[it.slot] || '🎁'}</div><h2>${esc(it.name)} 획득!</h2><p>${esc(it.desc)}</p><div class="btns"><button class="btn" data-close>확인</button></div></div>`); }
       else U.toast(m.text);
     }
   };
   function questPop(m) { const el = document.createElement('div'); el.className = 'qpop'; el.style.top = `calc(34% + ${document.querySelectorAll('.qpop').length * 74}px)`; el.innerHTML = `<small>${esc(m.kind)} 완료</small><b>${esc(m.title)}</b><span>${esc(m.got)}</span>`; $('game').appendChild(el); SH.sfx('level'); setTimeout(() => el.classList.add('on'), 20); setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, 3200); }
+  U.lvFx = function () { const el = $('lvFx'); if (!el) return; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
   U.banner = function (E) {
     const el = $('emBan'); if (!E) { el.classList.remove('on'); return; }
     const s = Math.max(0, Math.ceil((E.end - Date.now()) / 1000)); el.classList.add('on');
@@ -55,9 +59,12 @@
     const main = SH.QUESTS.main.find(x => !g.mainDone[x.id]); const tr = [];
     if (main) tr.push(`<div class="tq main"><b>${esc(main.title)}</b><span>${esc(SH.SYS.progress(main.cond))}</span></div>`);
     g.daily.map(id => SH.QUESTS.dailyPool.find(x => x.id === id)).filter(Boolean).slice(0, 2).forEach(d => tr.push(`<div class="tq${g.dailyDone[d.id] ? ' ok' : ''}"><b>${esc(d.title)}</b><span>${g.dailyDone[d.id] ? '완료' : esc(SH.SYS.progress(d.cond))}</span></div>`));
-    const tk = $('tracker'); tk.innerHTML = tr.join(''); const hd = $('hud'); tk.style.top = (hd.offsetTop + hd.offsetHeight + 6) + 'px';
+    const tk = $('tracker'), ui = g.settings; tk.classList.toggle('fold', !!ui.qFold); tk.classList.toggle('moving', !!SH.P.moving);
+    tk.innerHTML = `<button class="tqh" id="tqFold">${ui.qFold ? '퀘스트 ▸' : '퀘스트 ▾'}</button>` + (ui.qFold ? '' : tr.join(''));
+    const ti = $('topInfo'); if (ti) { const d = new Date(); ti.innerHTML = `<b>${esc(SH.MAPS[g.map] ? SH.MAPS[g.map].name : '')}</b><span>근무 ${g.dayNo}일차</span><span>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span>${SH.EV && SH.EV.cur ? `<span class="ev">${esc(SH.EV.cur.def.icon + ' ' + SH.EV.cur.def.name)}</span>` : ''}`; }
+    $('mmWrap').className = 'mm-' + (ui.mm || 'n'); document.body.style.setProperty('--uiA', ui.uiA || 1); const hd = $('hud'); tk.style.top = (hd.offsetTop + hd.offsetHeight + 6) + 'px';
     const act = $('btnAct'), t = SH.W.target; act.classList.toggle('ready', !!t);
-    act.querySelector('span').textContent = t ? ({ hazard: t.h && t.h.st === 'verify' ? '확인' : '점검', npc: 'TBM', portal: '이동', office: '휴식', edu: '교육', boss: '평가', emergency: '대응', golden: '확인' }[t.kind] || '조사') : '조사';
+    act.querySelector('span').textContent = t ? ({ hazard: t.h && t.h.st === 'verify' ? '확인' : '조사', npc: '대화', portal: '이동', office: '휴식', edu: '교육', boss: '평가', emergency: '대응', golden: '확인' }[t.kind] || '조사') : '조사';
   };
 
   /* ---------- 메뉴 ---------- */
@@ -71,13 +78,14 @@
       if (el.dataset.use === 'drink') { SH.SYS.drink(); U.menu('bag'); }
       if (el.dataset.st && g.sp > 0) { g.stats[el.dataset.st]++; g.sp--; if (el.dataset.st === 'stam') g.focus++; SH.save(); U.menu('stats'); }
       if (el.dataset.set) settings(el.dataset.set);
+      if (el.dataset.jobpick !== undefined) SH.CT.jobPicker();
     });
     const av = $('stAv'); if (av) SH.W.drawPortrait(av);
   };
   function questTab() {
     const g = SH.G, S = SH.SYS, Q = SH.QUESTS, row = (x, done, k) => `<div class="qrow${done ? ' ok' : ''}"><div><b>${esc(x.title)}</b><small>${esc(x.desc || '')}</small></div><span>${done ? '완료' : esc(S.progress(x.cond))}</span><em>${[x.reward.xp ? 'EXP ' + x.reward.xp : '', x.reward.gold ? x.reward.gold + 'P' : '', x.reward.item ? SH.ITEMS[x.reward.item].name : ''].filter(Boolean).join(' · ')}</em></div>`;
     const w = S.weekly();
-    return `<div class="cols"><div class="col"><h3>메인 퀘스트</h3>${Q.main.map(x => row(x, g.mainDone[x.id])).join('')}</div><div class="col"><h3>오늘의 퀘스트 <small>${SH.today()}</small></h3>${g.daily.map(id => Q.dailyPool.find(x => x.id === id)).filter(Boolean).map(x => row(x, g.dailyDone[x.id])).join('')}<h3>주간 특별 미션</h3>${w ? row(w, g.weekDone[w.id]) : ''}<h3>월간·누적 업적</h3>${Q.achievements.map(x => row(x, g.ach[x.id])).join('')}</div></div>`;
+    return `<div class="cols"><div class="col"><h3>메인 퀘스트</h3>${Q.main.map(x => row(x, g.mainDone[x.id])).join('')}</div><div class="col"><h3>오늘의 퀘스트 <small>${SH.today()}</small></h3>${g.daily.map(id => Q.dailyPool.find(x => x.id === id)).filter(Boolean).map(x => row(x, g.dailyDone[x.id])).join('')}<h3>주간 특별 미션</h3>${w ? row(w, g.weekDone[w.id]) : ''}${SH.CON.weeklyComplex ? row(SH.CON.weeklyComplex, g.weekDone[SH.CON.weeklyComplex.id]) : ''}<h3>보스 미션</h3>${SH.CON.chapters.map(ch => `<div class="qrow${(g.ch || {})[ch.id] ? ' ok' : ''}"><div><b>${esc(ch.title)}</b><small>${SH.CT.chOk(ch) ? '상황실에서 도전 가능' : '필요: ' + esc(SH.CT.chNeed(ch))}</small></div><span>${(g.ch || {})[ch.id] ? (g.ch[ch.id] + '%') : ''}</span></div>`).join('')}<h3>월간·누적 업적</h3>${Q.achievements.map(x => row(x, g.ach[x.id])).join('')}</div></div>`;
   }
   function bagTab() {
     const g = SH.G, ids = Object.keys(g.inv).filter(id => g.inv[id] > 0 && SH.ITEMS[id]);
@@ -89,17 +97,22 @@
   }
   function statTab() {
     const g = SH.G;
-    return `<div class="cols"><div class="col"><canvas id="stAv" width="180" height="180"></canvas><h3>${esc(g.name)}</h3><p class="sub">Lv.${g.lv} ${esc(SH.title(g.lv))}<br>누적 EXP ${g.total} · 남은 포인트 <b>${g.sp}</b></p><p class="disc">Lv.1~100 게임 성장 단계예요. 실제 회사 직급과 무관해요.</p></div><div class="col">${SH.CFG.stats.map(s => `<div class="stat"><div><b>${s.name}</b><small>${esc(s.desc)}</small></div><span>${g.stats[s.id]}</span><button class="btn sm" data-st="${s.id}" ${g.sp ? '' : 'disabled'}>+</button></div>`).join('')}</div></div>`;
+    return `<div class="cols"><div class="col"><canvas id="stAv" width="180" height="180"></canvas><h3>${esc(g.name)}</h3><p class="sub">Lv.${g.lv} ${esc(SH.title(g.lv))}<br>${g.job ? `<b style="color:#7dd3fc">${SH.CT.job().icon} ${esc(SH.CT.jobTitle())}</b><br>` : g.lv >= SH.CON.jobs.selectLv ? '<button class="btn sm" data-jobpick>전문 분야 선택</button><br>' : `전문 분야: Lv.${SH.CON.jobs.selectLv}부터 선택<br>`}누적 EXP ${g.total} · 남은 포인트 <b>${g.sp}</b></p><p class="disc">Lv.1~100 게임 성장 단계예요. 실제 회사 직급과 무관해요.</p></div><div class="col">${SH.CFG.stats.map(s => `<div class="stat"><div><b>${s.name}</b><small>${esc(s.desc)}</small></div><span>${g.stats[s.id]}</span><button class="btn sm" data-st="${s.id}" ${g.sp ? '' : 'disabled'}>+</button></div>`).join('')}</div></div>`;
   }
   function setTab() {
     const g = SH.G, s = g.settings;
-    return `<div class="cols"><div class="col"><h3>소리</h3><button class="row" data-set="sfx"><b>효과음</b><small>${s.sfx ? 'ON' : 'OFF'}</small></button><button class="row" data-set="bgm"><b>배경음악</b><small>${s.bgm ? 'ON' : 'OFF'}</small></button><h3>화면</h3><button class="row" data-set="full"><b>전체화면·가로 고정</b><small>휴대폰에서 추천</small></button><h3>도움말</h3><button class="row" data-set="help"><b>게임 방법</b></button><button class="row" data-set="intro"><b>나용이 소개 다시 보기</b></button></div>
-    <div class="col"><h3>기록</h3><button class="row" data-set="name"><b>이름 바꾸기</b><small>${esc(g.name)}</small></button><button class="row" data-set="export"><b>저장 파일 내보내기</b><small>다른 기기로 옮길 때</small></button><button class="row" data-set="import"><b>저장 파일 불러오기</b></button><button class="row warn" data-set="reset"><b>기록 초기화</b></button><p class="disc">${esc(SH.CFG.disclaimer)}<br>기록은 이 기기의 브라우저에 저장돼요.</p></div></div>`;
+    return `<div class="cols"><div class="col"><h3>소리</h3><button class="row" data-set="sfx"><b>효과음</b><small>${s.sfx ? 'ON' : 'OFF'}</small></button><button class="row" data-set="bgm"><b>배경음악</b><small>${s.bgm ? 'ON' : 'OFF'}</small></button><h3>화면</h3><button class="row" data-set="full"><b>전체화면·가로 고정</b><small>휴대폰에서 추천</small></button><button class="row" data-set="zoom"><b>화면 확대·축소</b><small>${Math.round((s.zoom || 1) * 100)}%</small></button><button class="row" data-set="uiA"><b>UI 투명도</b><small>${Math.round((s.uiA || 1) * 100)}%</small></button><button class="row" data-set="time"><b>주간·야간</b><small>${{ auto: '자동(실제 시간)', day: '항상 주간', night: '항상 야간' }[s.time || 'auto']}</small></button><button class="row" data-set="mm"><b>미니맵</b><small>${{ n: '보통', l: '크게', s: '접기' }[s.mm || 'n']}</small></button><h3>도움말</h3><button class="row" data-set="help"><b>게임 방법</b></button><button class="row" data-set="intro"><b>나용이 소개 다시 보기</b></button></div>
+    <div class="col"><h3>기록</h3><button class="row" data-set="rank"><b>랭킹 참여(공개 서버)</b><small>${g.settings.rank ? '참여 중 · 끄면 내 기록 삭제' : '꺼짐 · 로컬 모드'}</small></button><button class="row" data-set="name"><b>닉네임 바꾸기</b><small>${esc(g.name)}</small></button><button class="row" data-set="export"><b>저장 파일 내보내기</b><small>다른 기기로 옮길 때</small></button><button class="row" data-set="import"><b>저장 파일 불러오기</b></button><button class="row warn" data-set="reset"><b>기록 초기화</b></button><p class="disc">${esc(SH.CFG.disclaimer)}<br>기록은 이 기기의 브라우저에 저장돼요.</p></div></div>`;
   }
   function settings(k) {
     const g = SH.G;
     if (k === 'sfx' || k === 'bgm') { g.settings[k] = !g.settings[k]; SH.save(); if (k === 'bgm') SH.bgm(g.settings.bgm); return U.menu('set'); }
     if (k === 'full') { SH.fullscreen(); return U.close(); }
+    if (k === 'rank') { if (g.settings.rank) { SH.SYS.rankLeave(); g.settings.rank = false; U.toast('로컬 모드로 바꿨어요. 공개 랭킹의 내 기록을 지웠어요'); SH.save(); return U.menu('set'); } return SH.SYS.ranking(); }
+    if (k === 'time') { g.settings.time = { auto: 'day', day: 'night', night: 'auto' }[g.settings.time || 'auto']; SH.save(); return U.menu('set'); }
+    if (k === 'zoom') { g.settings.zoom = { 1: 1.2, 1.2: .85, .85: 1 }[g.settings.zoom || 1] || 1; SH.W.zoomMul = g.settings.zoom; SH.W.resize(); SH.save(); return U.menu('set'); }
+    if (k === 'uiA') { g.settings.uiA = { 1: .8, .8: .6, .6: 1 }[g.settings.uiA || 1] || 1; SH.save(); U.hud(); return U.menu('set'); }
+    if (k === 'mm') { g.settings.mm = { n: 'l', l: 's', s: 'n' }[g.settings.mm || 'n']; SH.save(); U.hud(); setTimeout(() => SH.W.resize(), 50); return U.menu('set'); }
     if (k === 'help') return U.help();
     if (k === 'intro') return U.intro();
     if (k === 'export') { SH.exportSave(); return U.toast('저장 파일을 내려받았어요'); }

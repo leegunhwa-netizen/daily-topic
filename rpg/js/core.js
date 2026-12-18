@@ -13,22 +13,26 @@ window.SH = window.SH || {};
   Object.assign(SH, { $, esc, pick, shuf, clamp, today, weekKey, monthKey });
 
   /* ---------- 데이터: http(s)면 JSON 파일을, 아니면 bundle.js 를 사용 ---------- */
-  const NAMES = ['config', 'maps', 'hazards', 'quests', 'items', 'education', 'emergencies'];
+  const NAMES = ['config', 'maps', 'hazards', 'quests', 'items', 'education', 'emergencies', 'content'];
   SH.loadData = async function () {
-    const B = window.SH_BUNDLE || {};
     const D = {};
     const http = /^https?:/.test(location.protocol);
+    if (!http && !window.SH_BUNDLE) await new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/bundle.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }); // 파일로 열 때만 묶음 데이터 사용
+    const B = window.SH_BUNDLE || {};
     await Promise.all(NAMES.map(async n => {
       if (http) { try { const r = await fetch('data/' + n + '.json', { cache: 'no-cache' }); if (r.ok) { D[n] = await r.json(); return; } } catch (e) { } }
       D[n] = B[n];
     }));
+    if (NAMES.some(n => !D[n]) && !window.SH_BUNDLE) { await new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/bundle.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }); NAMES.forEach(n => { if (!D[n] && window.SH_BUNDLE) D[n] = window.SH_BUNDLE[n]; }); }
     if (NAMES.some(n => !D[n])) throw new Error('게임 데이터를 불러오지 못했어요.');
     SH.CFG = D.config; SH.MAPS = D.maps.maps; SH.HAZ = D.hazards.hazards; SH.QUESTS = D.quests;
-    SH.ITEMS = Object.fromEntries(D.items.items.map(i => [i.id, i])); SH.EDU = D.education.courses; SH.EMER = D.emergencies.emergencies;
+    SH.ITEMS = Object.fromEntries(D.items.items.map(i => [i.id, i])); SH.EDU = D.education.courses; SH.EMER = D.emergencies.emergencies; SH.CON = D.content;
   };
 
   /* ---------- 이미지: 실패하면 null (대체 그래픽 사용) ---------- */
   SH.IMG = {};
+  // WebP 우선, 실패하면 PNG (모바일 용량 절약)
+  SH.loadImageW = async (key, base) => (await SH.loadImage(key, base + '.webp')) || SH.loadImage(key, base + '.png');
   SH.loadImage = (key, src) => new Promise(res => { const im = new Image(); im.onload = () => { SH.IMG[key] = im; res(im); }; im.onerror = () => { SH.IMG[key] = null; res(null); }; im.src = src; });
 
   /* ---------- 저장 ---------- */
@@ -44,7 +48,8 @@ window.SH = window.SH || {};
   };
   SH.save = () => { try { localStorage.setItem(KEY, JSON.stringify(SH.G)); } catch (e) { } };
   SH.load = function () {
-    try { const g = JSON.parse(localStorage.getItem(KEY) || 'null'); if (g && g.v === 1 && g.name) return fixSave(g); } catch (e) { }
+    let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { }
+    if (raw) { try { const g = JSON.parse(raw); if (g && g.v === 1 && g.name) return fixSave(g); throw 0; } catch (e) { try { localStorage.setItem(KEY + '-damaged', raw); } catch (e2) { } SH.damaged = true; } }
     try { // 이전 버전(안전관리자 키우기) 기록을 이어받기
       const o = JSON.parse(localStorage.getItem(OLD) || 'null');
       if (o && o.name) {
@@ -58,14 +63,38 @@ window.SH = window.SH || {};
     } catch (e) { }
     return null;
   };
-  function fixSave(g) { const n = SH.newSave(g.name); for (const k in n) if (g[k] === undefined) g[k] = n[k]; for (const k in n.stats) if (g.stats[k] === undefined) g.stats[k] = 1; return g; }
+  /* 저장 데이터 검증: 손상·비정상 값은 안전한 기본값으로 바로잡음 (신뢰할 수 없는 입력으로 처리) */
+  const num = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const clean = t => String(t ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 10);
+  function fixSave(g) {
+    if (!g || typeof g !== 'object') throw new Error('저장 데이터가 손상됐어요.');
+    const n = SH.newSave(clean(g.name) || '안전관리자'); for (const k in n) if (g[k] === undefined || g[k] === null) g[k] = n[k];
+    g.name = clean(g.name) || '안전관리자'; g.id = /^[a-z0-9]{4,24}$/i.test(g.id) ? g.id : n.id;
+    g.lv = Math.round(num(g.lv, 1, 100, 1)); g.xp = Math.round(num(g.xp, 0, 1e7, 0)); g.total = Math.round(num(g.total, 0, 1e9, 0)); g.gold = Math.round(num(g.gold, 0, 1e9, 60));
+    g.stats = obj(g.stats); for (const k in n.stats) g.stats[k] = Math.round(num(g.stats[k], 1, 999, 1)); for (const k in g.stats) if (!(k in n.stats)) delete g.stats[k];
+    g.sp = Math.round(num(g.sp, 0, 999, 0)); g.focus = Math.round(num(g.focus, 0, 99, 5));
+    const inv = obj(g.inv); g.inv = {}; for (const k in inv) if (SH.ITEMS && SH.ITEMS[k]) { const c = Math.round(num(inv[k], 0, 999, 0)); if (c) g.inv[k] = c; }
+    g.equip = obj(g.equip); ['helmet', 'glasses'].forEach(s => { if (g.equip[s] && !(g.inv[g.equip[s]] > 0)) g.equip[s] = s === 'helmet' && g.inv.helmet_basic ? 'helmet_basic' : null; });
+    const cl = obj(g.cleared); g.cleared = {}; for (const k in cl) if (SH.MAPS && SH.MAPS[k] && cl[k] === true) g.cleared[k] = true;
+    if (SH.MAPS && !SH.MAPS[g.map]) { g.map = 'hub'; g.pos = null; }
+    if (g.pos && !(Number.isFinite(g.pos.x) && Number.isFinite(g.pos.y))) g.pos = null;
+    ['c', 'dailyDone', 'mainDone', 'weekDone', 'ach', 'tbm', 'edu', 'hz', 'settings', 'patrolToday', 'ch'].forEach(k => { g[k] = obj(g[k]); });
+    for (const k in g.c) g.c[k] = Math.round(num(g.c[k], 0, 1e7, 0));
+    for (const m in g.hz) if (!Array.isArray(g.hz[m]) || (SH.MAPS && !SH.MAPS[m])) delete g.hz[m]; else g.hz[m] = g.hz[m].filter(h => h && SH.HAZ && SH.HAZ.some(q => q.id === h.qid) && Number.isFinite(h.x) && Number.isFinite(h.y));
+    if (!Array.isArray(g.daily)) g.daily = []; g.emer = obj(g.emer); g.emer.count = num(g.emer.count, 0, 99, 0); g.emer.next = num(g.emer.next, 0, 1e9, 0);
+    if (g.job && !(SH.CON && SH.CON.jobs.list.some(j => j.id === g.job.id))) g.job = null; if (g.job) g.job.rank = Math.round(num(g.job.rank, 0, 2, 0));
+    for (const k in n.settings) if (g.settings[k] === undefined) g.settings[k] = n.settings[k];
+    return g;
+  }
   SH.exportSave = function () {
     const blob = new Blob([JSON.stringify(SH.G, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `safety-hero-${SH.G.name}-${SH.today()}.json`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };
   SH.importSave = function (text) {
-    const g = JSON.parse(text);
+    if (typeof text !== 'string' || text.length > 2e6) throw new Error('저장 파일이 너무 크거나 형식이 맞지 않아요.');
+    let g; try { g = JSON.parse(text); } catch (e) { throw new Error('저장 파일이 손상됐어요.'); }
     if (!g || g.v !== 1 || typeof g.name !== 'string' || !(g.lv >= 1) || typeof g.inv !== 'object') throw new Error('저장 파일 형식이 맞지 않아요.');
     g.name = g.name.slice(0, 10); SH.G = fixSave(g); SH.save();
   };
@@ -80,13 +109,16 @@ window.SH = window.SH || {};
     let v = null; const G = SH.G;
     for (const id in G.inv) {
       const it = SH.ITEMS[id]; if (!it || !it.effect || !(G.inv[id] > 0) || it.slot === 'consumable') continue;
+      if (SH.EV && SH.EV.cur && SH.EV.cur.def.noSmart && SMART.includes(id)) continue; // 통신 장애 이벤트
       if ((it.slot === 'helmet' || it.slot === 'glasses') && G.equip[it.slot] !== id) continue;
       const e = it.effect[key]; if (e === undefined) continue;
       if (typeof e === 'number') v = (v || (key === 'reveal' || key === 'speed' || key === 'pathSpeed' ? 1 : 0)) + (key === 'reveal' || key === 'speed' || key === 'pathSpeed' ? e - 1 : e); else v = v || e;
     }
     return v;
   };
-  SH.maxFocus = () => 3 + SH.G.stats.stam + (SH.eff('focus') || 0);
-  SH.revealR = () => (58 + SH.G.stats.perc * 7) * (SH.eff('reveal') ? 1 + (SH.eff('reveal') - 1) * (1 + SH.G.stats.digi * 0.04) : 1);
+  const SMART = ['helmet_smart', 'glasses_ai', 'cctv_ai', 'led_path', 'laser_path', 'ups', 'iot_gas', 'twin', 'safety_ai'];
+  const jb = k => (SH.CT && SH.CT.bonus ? SH.CT.bonus(k) : 0);
+  SH.maxFocus = () => 3 + SH.G.stats.stam + (SH.eff('focus') || 0) + Math.round(jb('focus'));
+  SH.revealR = () => (58 + SH.G.stats.perc * 7) * (SH.eff('reveal') ? 1 + (SH.eff('reveal') - 1) * (1 + SH.G.stats.digi * 0.04 + jb('smart')) : 1) * (1 + jb('reveal')) * (SH.EV && SH.EV.cur && SH.EV.cur.def.fx && SH.EV.cur.def.fx.dark && !SH.has('ups') ? .8 : 1);
   SH.smartCount = () => ['helmet_smart', 'glasses_ai', 'cctv_ai', 'led_path', 'laser_path', 'ups', 'iot_gas', 'twin', 'safety_ai'].filter(SH.has).length;
 })(window.SH);
