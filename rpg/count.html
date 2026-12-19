@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>SAFETY HERO 접속자 확인</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}h1{font-size:20px}#sum{font-size:28px;font-weight:800;color:#fbbf24}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}td,th{border-bottom:1px solid #334155;padding:6px;text-align:left}.s{color:#94a3b8;font-size:13px}</style></head>
+<body>
+<h1>SAFETY HERO 랭킹 서버 기록 확인</h1>
+<div id="sum">불러오는 중…</div>
+<p class="s" id="st"></p>
+<p class="s">게임을 시작한 뒤 랭킹 서버까지 기록이 올라온 직원만 세요. 회사망 등에서 서버에 연결하지 못한 기기와, 서버가 재시작돼 기록이 지워진 뒤 아직 다시 접속하지 않은 직원은 빠질 수 있어요.</p>
+<table><thead><tr><th>#</th><th>닉네임</th><th>레벨</th><th>점수</th><th>개선</th><th>마지막 기록</th></tr></thead><tbody id="tb"></tbody></table>
+<script src="lib/paho-mqtt.min.js"></script>
+<script>
+const BROKERS=[{h:'broker.emqx.io',p:8084,path:'/mqtt'},{h:'broker.hivemq.com',p:8884,path:'/mqtt'},{h:'test.mosquitto.org',p:8081,path:'/'}];
+const RT='skep-rpg/v1/r/', board={}, ok=[], fail=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function onMsg(m){const id=m.destinationName.slice(RT.length).replace(/[^a-z0-9]/gi,'').slice(0,20);if(!id||!m.payloadString)return;let d;try{d=JSON.parse(m.payloadString)}catch(e){return}
+ const n=String(d.n||'').slice(0,12),s=Math.floor(+d.s);if(!n||!(s>=0))return;const p=board[id];if(p&&p.s>s)return;board[id]={n,s,lv:+d.lv||1,v:+d.v||0,t:+d.t||0};render()}
+function render(){const a=Object.values(board).sort((x,y)=>y.s-x.s);const names=new Set(a.map(x=>x.n));
+ document.getElementById('sum').textContent=`기록 ${a.length}개 · 닉네임 기준 ${names.size}명`;
+ document.getElementById('tb').innerHTML=a.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.lv}</td><td>${x.s}</td><td>${x.v}</td><td>${x.t?new Date(x.t).toLocaleString('ko-KR'):'-'}</td></tr>`).join('')}
+BROKERS.forEach(B=>{const c=new Paho.Client(B.h,B.p,B.path,'cnt'+Math.random().toString(36).slice(2,9));c.onMessageArrived=onMsg;
+ c.connect({useSSL:true,timeout:8,cleanSession:true,onSuccess:()=>{ok.push(B.h);c.subscribe(RT+'+',{qos:0});st()},onFailure:()=>{fail.push(B.h);st()}})});
+function st(){document.getElementById('st').textContent=`연결된 서버: ${ok.join(', ')||'없음'}${fail.length?` · 연결 실패: ${fail.join(', ')}`:''}`;if(!Object.keys(board).length&&ok.length+fail.length===3)setTimeout(render,3000)}
+setTimeout(render,6000);
+</script></body></html>
