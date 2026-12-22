@@ -109,7 +109,7 @@
     N.moving = L > 1.5; if (L > 1) { N.x += dx / L * Math.min(sp, L); N.y += dy / L * Math.min(sp, L); if (Math.abs(dx) > 2) N.dir = dx < 0 ? -1 : 1; }
   };
   CT.nayDraw = function (c, now, r) {
-    const fly = Math.sin(now / 260) * 3, y = N.y - 30 + fly, x = N.x, im = SH.IMG.nayFull;
+    const fly = Math.sin(now / 260) * 3 * r / 13, y = N.y - r * 30 / 13 + fly, x = N.x, im = SH.IMG.nayFull, rb = Math.max(r, 13); // rb: 말풍선은 원래 크기 유지
     SH.ART.shadow(c, x, N.y, r * .8);
     const NS = SH.NAYS;
     if (NS) { // SET 12 나용이 애니메이션(SK 로고): 대기·걷기·경고·축하 — 좌우 반전하지 않아 로고가 뒤집히지 않음
@@ -119,7 +119,7 @@
       c.drawImage(NS.im, f * NS.fw, row * NS.fh, NS.fw, NS.fh, x - NS.fw / 2 * sc, y + r * 1.6 - NS.foot * sc, NS.fw * sc, NS.fh * sc);
       if (kind === 'golden' || kind === 'master') { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,200,40,.9)'; for (let i = 0; i < 4; i++) { const a = now / 500 + i * 1.57, px = x + Math.cos(a) * r * 1.3, py = y + Math.sin(a) * r * .9; c.globalAlpha = .5 + .5 * Math.sin(now / 200 + i); c.beginPath(); c.arc(px, py, 1.8, 0, 7); c.fill(); } c.restore(); }
       if (kind !== 'smart' && kind !== 'golden' && CT.nayDeco) CT.nayDeco(c, x, y - r * .4, r, kind, now); else if (kind === 'smart') { c.save(); c.strokeStyle = 'rgba(34,211,238,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y + r * .2, r * 1.5 + Math.sin(now / 300) * 2, 0, 7); c.stroke(); c.fillStyle = 'rgba(34,211,238,.9)'; c.beginPath(); c.arc(x + r * .9, y - r * 1.1, 3 + Math.sin(now / 200), 0, 7); c.fill(); c.restore(); }
-      if (N.mood && now - N.moodT < 2600) { const p = (now - N.moodT) / 2600; c.save(); c.globalAlpha = p > .8 ? (1 - p) * 5 : 1; SH.ART.bubble(c, x + r * 1.1, y - r * 1.4 - p * 6, r * .55, N.mood, '#fff', '#13203a'); c.restore(); }
+      if (N.mood && now - N.moodT < 2600) { const p = (now - N.moodT) / 2600; c.save(); c.globalAlpha = p > .8 ? (1 - p) * 5 : 1; SH.ART.bubble(c, x + r * 1.1 + rb * .3, y - r * 1.4 - rb * .3 - p * 6, rb * .55, N.mood, '#fff', '#13203a'); c.restore(); }
       return; }
     if (im) { const h = r * 3.2, w = h * im.width / im.height; c.save(); c.translate(x, y + r); if (N.dir < 0) c.scale(-1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
     else { // 날개 (주황) + 원형 얼굴
@@ -127,7 +127,7 @@
       [-1, 1].forEach(s => { c.save(); c.translate(x + s * r * .8, y); c.rotate(s * (.4 + fl * .4)); c.beginPath(); c.moveTo(0, 0); c.lineTo(s * r * .9, -r * .5); c.lineTo(s * r * .7, r * .3); c.closePath(); c.fill(); c.restore(); });
       c.restore(); SH.ART.nayongi(c, x, y, r);
     }
-    if (N.mood && now - N.moodT < 2600) { const p = (now - N.moodT) / 2600; c.save(); c.globalAlpha = p > .8 ? (1 - p) * 5 : 1; SH.ART.bubble(c, x + r * .9, y - r * 1.1 - p * 6, r * .55, N.mood, '#fff', '#13203a'); c.restore(); }
+    if (N.mood && now - N.moodT < 2600) { const p = (now - N.moodT) / 2600; c.save(); c.globalAlpha = p > .8 ? (1 - p) * 5 : 1; SH.ART.bubble(c, x + r * .9 + rb * .3, y - r * 1.1 - rb * .3 - p * 6, rb * .55, N.mood, '#fff', '#13203a'); c.restore(); }
   };
 
   /* ---------- 보스 미션 (챕터·최종) ---------- */

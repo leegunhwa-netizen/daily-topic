@@ -77,7 +77,7 @@
     for (const s in d.eq) if (!SLOTS[s] || !d.bag.some(it => it.u === d.eq[s])) delete d.eq[s];
     d.diff = ({ easy: 'basic', normal: 'prac', hard: 'senior' })[d.diff] || d.diff; // 예전 3단계 저장값 → 4단계
     if (!DIFF[d.diff]) d.diff = 'prac';
-    if (!d.pro || typeof d.pro !== 'object') d.pro = {}; ['n', 'ok', 'st'].forEach(k => { d.pro[k] = Math.max(0, Math.round(+d.pro[k] || 0)); }); if (!Array.isArray(d.pro.seen)) d.pro.seen = []; d.pro.seen = d.pro.seen.filter(x => typeof x === 'string').slice(-30); if (!d.pro.cat || typeof d.pro.cat !== 'object') d.pro.cat = {};
+    if (!d.pro || typeof d.pro !== 'object') d.pro = {}; ['n', 'ok', 'st'].forEach(k => { d.pro[k] = Math.max(0, Math.round(+d.pro[k] || 0)); }); if (!Array.isArray(d.pro.seen)) d.pro.seen = []; d.pro.seen = d.pro.seen.filter(x => typeof x === 'string').slice(-500); if (!d.pro.cat || typeof d.pro.cat !== 'object') d.pro.cat = {};
     d.dust = Math.max(0, Math.min(1e7, Math.round(+d.dust || 0)));
     if (!d.stone || typeof d.stone !== 'object') d.stone = {}; STONES.forEach(x => { d.stone[x.id] = Math.max(0, Math.min(99999, Math.round(+d.stone[x.id] || 0))); }); // 강화석
     d.bag.forEach(it => { it.en = Math.max(0, Math.min(EN_MAX, Math.round(+it.en || 0))) || undefined; });
@@ -385,7 +385,7 @@
       <p class="disc">아이템 등급 기본 확률이에요. 장비의 행운 옵션·이벤트·심화 문제 정답 보너스가 더해지면 높은 등급 확률이 올라가요.<br>심화 문제 ${pr.n}문항 · 정답률 ${rate}% · 연속 정답 ${pr.st}${SH.PRO ? `<br>${esc(SH.PRO.note)}` : ''}</p>`;
   };
   /* ---------- 실무 심화 문제: 개선 완료 확인 전에 출제 ---------- */
-  const proRange = t => ({ basic: [2, 2], prac: [2, 2], senior: [2, 3], expert: [3, 4] })[t];
+  const proRange = t => ({ basic: [2, 2], prac: [2, 3], senior: [2, 4], expert: [3, 4] })[t];
   /* 무작위 출제: 같은 분야 60%, 나머지는 전체에서 — 최근 푼 120문제는 피해요 */
   L.proPick = function (n, cat, tier) {
     const d = L.data(), P = (SH.PRO && SH.PRO.q) || [], [lo, hi] = proRange(tier || d.diff), seen = new Set(d.pro.seen);
@@ -394,9 +394,11 @@
       const ok = x => !used.has(x.id), fresh = x => ok(x) && !seen.has(x.id);
       let a = cat && Math.random() < .6 ? pool0.filter(x => fresh(x) && x.c.includes(cat)) : [];
       if (!a.length) a = pool0.filter(fresh); if (!a.length) a = pool0.filter(ok);
-      if ((tier || d.diff) === 'senior' && Math.random() < .6) { const t3 = a.filter(x => x.t === 3); if (t3.length) a = t3; }
+      const TT = tier || d.diff, pref = { prac: [2, .55], senior: [3, .5], expert: [4, .5] }[TT]; // 수준별 주 난이도 비중
+      if (pref && Math.random() < pref[1]) { const tp = a.filter(x => TT === 'senior' ? x.t >= 3 : x.t === pref[0]); if (tp.length) a = tp; }
       if (!a.length) break; const grp = {}; a.forEach(x => { const g = (x.ll ? 'll' : 'law') + (x.f || 'mc'); (grp[g] = grp[g] || []).push(x); }); // 사례·법규 × 형식을 고르게 섞어요
-      const x = pick(grp[pick(Object.keys(grp))]); used.add(x.id); list.push(x);
+      const side = Math.random() < .35 ? 'law' : 'll', gk0 = Object.keys(grp), gk = gk0.some(g => g.startsWith(side)) ? gk0.filter(g => g.startsWith(side)) : gk0, gw = gk.map(g => Math.sqrt(grp[g].length)); /* 사례 65% · 법규 35% */ let r = Math.random() * gw.reduce((s, v) => s + v, 0), gi = 0; while (gi < gk.length - 1 && (r -= gw[gi]) > 0) gi++; // 묶음 크기에 비례(제곱근)해서 골라 작은 묶음 반복을 줄여요
+      const x = pick(grp[gk[gi]]); used.add(x.id); list.push(x);
     }
     return list;
   };
@@ -407,7 +409,7 @@
     const d = L.data(), D = DIFF[d.diff]; let i = 0, right = 0;
     const result = (x, ok, cat) => {
       const c = d.pro.cat[cat] = d.pro.cat[cat] || [0, 0];
-      d.pro.n++; c[1]++; d.pro.seen.push(x.id); d.pro.seen = d.pro.seen.slice(-120);
+      d.pro.n++; c[1]++; d.pro.seen.push(x.id); d.pro.seen = d.pro.seen.slice(-500);
       if (ok) { right++; d.pro.ok++; c[0]++; d.pro.st++; SH.sfx('good'); } else { d.pro.st = 0; if (o.hurt && d.diff !== 'prac' && d.diff !== 'basic') o.hurt(); else SH.sfx('bad'); }
       SH.save(); UI().hud();
       const pen = !ok && o.hurt && d.diff !== 'prac' && d.diff !== 'basic';
