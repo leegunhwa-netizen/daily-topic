@@ -47,7 +47,7 @@
   /* ---------- HUD ---------- */
   U.hud = function () {
     const g = SH.G; if (!g || !$('hud')) return;
-    $('hName').textContent = g.name; $('hTitle').textContent = `Lv.${g.lv} ${SH.title(g.lv)}`;
+    $('hName').textContent = g.name; $('hTitle').textContent = `Lv.${g.lv} ${SH.title(g.lv)}`; if (SH.LOOT) { const D = SH.LOOT.DIFF[SH.LOOT.diff()]; let tc = $('hTier'); if (!tc) { tc = document.createElement('button'); tc.id = 'hTier'; tc.className = 'tierchip'; tc.title = '실무 역량 수준 바꾸기'; tc.onclick = e => { e.stopPropagation(); U.menu('chal'); }; $('hTitle').insertAdjacentElement('afterend', tc); } tc.textContent = '🎯 ' + (D ? D.n : '실무'); }
     const need = SH.need(g.lv); $('hXp').style.width = (g.lv >= SH.CFG.maxLevel ? 100 : Math.min(100, g.xp / need * 100)) + '%';
     $('hXpT').textContent = g.lv >= SH.CFG.maxLevel ? 'MAX' : `${g.xp}/${need}`;
     const mf = SH.maxFocus(); $('hFocus').innerHTML = Array.from({ length: mf }, (_, i) => `<i class="${i < g.focus ? 'on' : ''}"></i>`).join('');

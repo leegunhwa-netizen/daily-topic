@@ -44,8 +44,14 @@
     { const ua = navigator.userAgent, inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua); // 앱 안 브라우저는 기록이 따로 저장됨
       if (inApp) { box.insertAdjacentHTML('afterbegin', `<p class="inapp">⚠️ 카카오톡 등 <b>앱 안에서 열면 기록이 따로 저장</b>돼요. 평소 쓰는 브라우저(삼성 인터넷·크롬)에서 이어하세요.<br><button class="btn sm" id="tExt">기본 브라우저로 열기</button></p>`);
         $('tExt').onclick = () => { const u = location.href; if (/KAKAOTALK/i.test(ua)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u); else if (/Android/i.test(ua)) location.href = 'intent://' + u.replace(/^https?:\/\//, '') + '#Intent;scheme=https;end'; else flash('브라우저 메뉴의 「다른 브라우저로 열기」를 눌러 주세요'); }; } }
+    { const TN = { basic: '입문', prac: '실무', senior: '숙련', expert: '전문' }, OLD = { easy: 'basic', normal: 'prac', hard: 'senior' };
+      let cur = (g && g.loot && (OLD[g.loot.diff] || g.loot.diff)) || (() => { try { return localStorage.getItem('safety-hero-tier'); } catch (e) { return null; } })() || 'prac'; if (!TN[cur]) cur = 'prac';
+      $('tGo').insertAdjacentHTML('beforebegin', `<p class="cont"><small>실무 역량 수준 (게임 중 메뉴 → 도전 탭에서도 바꿀 수 있어요)</small></p><div class="tsel" id="tTier">${Object.entries(TN).map(([k, v]) => `<button type="button" data-t="${k}" class="${k === cur ? 'on' : ''}">${v}</button>`).join('')}</div>`);
+      $('tTier').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; cur = b.dataset.t; $('tTier').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { localStorage.setItem('safety-hero-tier', cur); } catch (e2) { } };
+      box._tier = () => cur; }
     $('tGo').onclick = () => {
       let G = g; if (!G) { const n = ($('tName').value || '').trim().slice(0, 10); if (!n) { $('tName').focus(); $('tName').classList.add('shake'); setTimeout(() => $('tName').classList.remove('shake'), 400); return; } G = SH.newSave(n); }
+      if (box._tier) { G.loot = G.loot && typeof G.loot === 'object' ? G.loot : {}; G.loot.diff = box._tier(); }
       start(G);
     };
     box.insertAdjacentHTML('beforeend', `<button class="btn ghost sm" id="tLink">🔗 다른 기기 기록 연결</button>`);

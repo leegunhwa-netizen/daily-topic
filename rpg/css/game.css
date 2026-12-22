@@ -236,3 +236,9 @@ table.rep{width:100%;border-collapse:collapse;font-size:13px}table.rep td{paddin
 #llz.on{display:block}
 #llz img{display:block;width:100%;max-width:1100px;margin:0 auto;border-radius:6px;background:#fff}
 #llz button{position:fixed;top:8px;right:8px;background:#ffc915;color:#13203a;font-weight:900;border:0;border-radius:99px;padding:8px 16px;font-size:14px}
+.opt.sel{border-color:#ffc915!important;background:rgba(255,201,21,.16)!important}
+.opt.sel b{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:99px;background:#ffc915;color:#13203a;text-align:center;margin-right:4px;font-size:12px}
+.opts.ox{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts.ox .opt{font-size:18px;font-weight:900;text-align:center;padding:14px}
+.tag.g{background:#1f6f4a;color:#d9fbe8}
+.tierchip{position:relative;z-index:5;display:inline-block;margin:2px 0 0;font:800 11px/1 system-ui,sans-serif;color:#13203a;background:#ffc915;border:0;border-radius:99px;padding:5px 9px;box-shadow:0 2px 0 #b98d00;cursor:pointer}
+.tsel{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.tsel button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px}.tsel button.on{background:#ffc915;color:#13203a;border-color:#ffc915}

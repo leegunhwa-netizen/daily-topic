@@ -197,7 +197,7 @@
     if (el.dataset.lsalall !== undefined) { const keep = []; d.bag.forEach(it => { if ((it.r === 'common' || it.r === 'magic') && !Object.values(d.eq).includes(it.u)) d.dust += SALV[it.r]; else keep.push(it); }); d.bag = keep; SH.sfx('coin'); SH.save(); UI().menu('loot'); return true; }
     if (el.dataset.ldiff) { d.diff = el.dataset.ldiff; SH.save(); UI().menu('chal'); return true; }
     if (el.dataset.lbox) { const cost = { s: 40, m: 120 }[el.dataset.lbox]; if (d.dust < cost) { UI().toast('안전 정수가 부족해요'); return true; } d.dust -= cost; SH.save(); UI().close(); L.give(L.make(rollRarity(el.dataset.lbox === 'm' ? 'rare' : 'magic', el.dataset.lbox === 'm' ? .2 : 0)), '보급 상자'); return true; }
-    if (el.dataset.mg) { MG[el.dataset.mg](); return true; }
+    if (el.dataset.mg) { el.dataset.mg === 'pro' ? L.proDrill() : MG[el.dataset.mg](); return true; }
     return false;
   };
   L.tierHtml = function (d) {
@@ -208,32 +208,85 @@
       <p class="disc">아이템 등급 기본 확률이에요. 장비의 행운 옵션·이벤트·심화 문제 정답 보너스가 더해지면 높은 등급 확률이 올라가요.<br>심화 문제 ${pr.n}문항 · 정답률 ${rate}% · 연속 정답 ${pr.st}${SH.PRO ? `<br>${esc(SH.PRO.note)}` : ''}</p>`;
   };
   /* ---------- 실무 심화 문제: 개선 완료 확인 전에 출제 ---------- */
-  L.proGate = function (h, q, next, hurt) {
-    const d = L.data(), D = DIFF[d.diff], P = SH.PRO && SH.PRO.q;
-    if (!D.pq || !P || !P.length || h.pro === (SH.today ? SH.today() : '')) return next();
-    const lo = { prac: 2, senior: 2, expert: 3 }[d.diff], hi = { prac: 2, senior: 3, expert: 4 }[d.diff];
-    const pool0 = P.filter(x => x.t >= lo && x.t <= hi), seen = new Set(d.pro.seen);
-    const pickQ = (used) => { const ok = x => !used.has(x.id); let a = pool0.filter(x => ok(x) && x.c.includes(q.category) && !seen.has(x.id)); if (!a.length) a = pool0.filter(x => ok(x) && x.c.includes(q.category)); if (!a.length) a = pool0.filter(x => ok(x) && !seen.has(x.id)); if (!a.length) a = pool0.filter(ok); if (d.diff === 'senior') { const t3 = a.filter(x => x.t === 3); if (t3.length) a = t3; } return a.length ? pick(a) : null; };
-    const used = new Set(), list = []; for (let k = 0; k < D.pq; k++) { const x = pickQ(used); if (x) { used.add(x.id); list.push(x); } }
-    if (!list.length) return next();
-    let i = 0, right = 0;
-    const nextQ = () => { i++; return i < list.length ? ask() : done(); };
-    const ask = () => {
-      const x = list[i], opts = x.o.map((t, k) => ({ t, ok: k === 0 })).sort(() => Math.random() - .5);
-      UI().show(`<span class="tag b">${D.n} 심화 문제${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}</span>${x.ll ? `<span class="tag o">실제 사례 · ${esc(x.ll)}</span>` : ''}<h2>${esc(x.q)}</h2><p class="sit">개선 완료를 확인하기 전에, 이 위험과 관련된 기준을 점검해요.</p><div class="opts">${opts.map((o, k) => `<button class="opt" data-pk="${k}">${esc(o.t)}</button>`).join('')}</div>`, el => {
-        if (el.dataset.pk === undefined) return;
-        const o = opts[+el.dataset.pk], c = d.pro.cat[q.category] = d.pro.cat[q.category] || [0, 0];
-        d.pro.n++; c[1]++; d.pro.seen.push(x.id); d.pro.seen = d.pro.seen.slice(-30);
-        if (o.ok) { right++; d.pro.ok++; c[0]++; d.pro.st++; SH.sfx('good'); } else { d.pro.st = 0; if (d.diff !== 'prac' && hurt) hurt(); else SH.sfx('bad'); }
-        SH.save(); UI().hud();
-        UI().show(`<h2>${o.ok ? '정답!' : '오답'}</h2>${NAYQ(o.ok, o.ok ? '기준을 정확히 알고 있어요!' : (d.diff !== 'prac' ? '집중력이 1 줄었어요. 근거를 다시 확인해요.' : '근거를 다시 확인해요.'))}<div class="pbox"><b>정답</b> ${esc(x.o[0])}</div><div class="pbox"><b>근거</b> ${esc(x.b)}</div><div class="pbox"><b>해설</b> ${esc(x.e)}</div>${llPage(x.ll)}<div class="btns"><button class="btn" data-pn>${i + 1 < list.length ? '다음 문제' : '개선 완료 확인으로'}</button></div>`, el2 => { if (el2.dataset.pn !== undefined) nextQ(); });
-      });
+  const proRange = t => ({ basic: [2, 2], prac: [2, 2], senior: [2, 3], expert: [3, 4] })[t];
+  /* 무작위 출제: 같은 분야 60%, 나머지는 전체에서 — 최근 푼 120문제는 피해요 */
+  L.proPick = function (n, cat, tier) {
+    const d = L.data(), P = (SH.PRO && SH.PRO.q) || [], [lo, hi] = proRange(tier || d.diff), seen = new Set(d.pro.seen);
+    const pool0 = P.filter(x => x.t >= lo && x.t <= hi), used = new Set(), list = [];
+    for (let k = 0; k < n; k++) {
+      const ok = x => !used.has(x.id), fresh = x => ok(x) && !seen.has(x.id);
+      let a = cat && Math.random() < .6 ? pool0.filter(x => fresh(x) && x.c.includes(cat)) : [];
+      if (!a.length) a = pool0.filter(fresh); if (!a.length) a = pool0.filter(ok);
+      if ((tier || d.diff) === 'senior' && Math.random() < .6) { const t3 = a.filter(x => x.t === 3); if (t3.length) a = t3; }
+      if (!a.length) break; const grp = {}; a.forEach(x => { const g = (x.ll ? 'll' : 'law') + (x.f || 'mc'); (grp[g] = grp[g] || []).push(x); }); // 사례·법규 × 형식을 고르게 섞어요
+      const x = pick(grp[pick(Object.keys(grp))]); used.add(x.id); list.push(x);
+    }
+    return list;
+  };
+  const FMT = { mc: '객관식', ox: 'O / X', order: '순서 맞추기', multi: '모두 고르기' };
+  const ansText = x => x.f === 'ox' ? (x.a ? 'O (맞아요)' : 'X (틀려요)') : x.f === 'order' ? x.o.map((t, k) => `${k + 1}. ${t}`).join(' → ') : x.f === 'multi' ? x.k.map(k => x.o[k]).join(' · ') : x.o[0];
+  /* 문제 묶음 실행: 형식(객관식·OX·순서·모두 고르기)별 화면 */
+  L.runPro = function (list, o) {
+    const d = L.data(), D = DIFF[d.diff]; let i = 0, right = 0;
+    const result = (x, ok, cat) => {
+      const c = d.pro.cat[cat] = d.pro.cat[cat] || [0, 0];
+      d.pro.n++; c[1]++; d.pro.seen.push(x.id); d.pro.seen = d.pro.seen.slice(-120);
+      if (ok) { right++; d.pro.ok++; c[0]++; d.pro.st++; SH.sfx('good'); } else { d.pro.st = 0; if (o.hurt && d.diff !== 'prac' && d.diff !== 'basic') o.hurt(); else SH.sfx('bad'); }
+      SH.save(); UI().hud();
+      const pen = !ok && o.hurt && d.diff !== 'prac' && d.diff !== 'basic';
+      UI().show(`<h2>${ok ? '정답!' : '오답'}</h2>${NAYQ(ok, ok ? (d.pro.st >= 3 ? `${d.pro.st}문제 연속 정답이에요!` : '기준을 정확히 알고 있어요!') : (pen ? '집중력이 1 줄었어요. 근거를 다시 확인해요.' : '근거를 다시 확인해요.'))}<div class="pbox"><b>정답</b> ${esc(ansText(x))}</div><div class="pbox"><b>근거</b> ${esc(x.b)}</div><div class="pbox"><b>해설</b> ${esc(x.e)}</div>${llPage(x.ll)}<div class="btns"><button class="btn" data-pn>${i + 1 < list.length ? '다음 문제' : o.last || '확인'}</button></div>`, el => { if (el.dataset.pn !== undefined) { i++; i < list.length ? ask() : o.done(right, list.length); } });
     };
-    const done = () => { h.pro = SH.today ? SH.today() : ''; L._proOk = right; SH.save(); next(); };
+    const head = x => `<span class="tag b">${esc(o.title || D.n + ' 심화 문제')}${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}</span><span class="tag g">${FMT[x.f || 'mc']}</span>${x.ll ? `<span class="tag o">실제 사례 · ${esc(x.ll)}</span>` : ''}<h2>${esc(x.q)}</h2>${o.sub ? `<p class="sit">${esc(o.sub)}</p>` : ''}`;
+    const ask = () => {
+      const x = list[i], f = x.f || 'mc', cat = o.cat || x.c[0];
+      if (f === 'ox') return UI().show(head(x) + `<div class="opts ox"><button class="opt" data-ox="1">⭕ 맞아요</button><button class="opt" data-ox="0">❌ 틀려요</button></div>`, el => { if (el.dataset.ox !== undefined) result(x, (el.dataset.ox === '1') === !!x.a, cat); });
+      if (f === 'order') {
+        const sh = x.o.map((t, k) => ({ t, k })).sort(() => Math.random() - .5), seq = [];
+        const draw = () => UI().show(head(x) + `<p class="sit">순서대로 눌러 주세요. (${seq.length}/${x.o.length})</p><div class="opts">${sh.map((s, n) => { const p = seq.indexOf(n); return `<button class="opt${p >= 0 ? ' sel' : ''}" data-os="${n}"${p >= 0 ? ' disabled' : ''}>${p >= 0 ? `<b>${p + 1}</b> ` : ''}${esc(s.t)}</button>`; }).join('')}</div><div class="btns"><button class="btn ghost" data-oreset>다시 고르기</button></div>`, el => {
+          if (el.dataset.oreset !== undefined) { seq.length = 0; return draw(); }
+          if (el.dataset.os === undefined) return; seq.push(+el.dataset.os);
+          if (seq.length < x.o.length) return draw();
+          result(x, seq.every((n, k) => sh[n].k === k), cat);
+        });
+        return draw();
+      }
+      if (f === 'multi') {
+        const sh = x.o.map((t, k) => ({ t, k })).sort(() => Math.random() - .5), on = new Set();
+        const draw = () => UI().show(head(x) + `<p class="sit">맞는 것을 모두 고른 뒤 확인을 눌러요.</p><div class="opts">${sh.map((s, n) => `<button class="opt${on.has(n) ? ' sel' : ''}" data-ms="${n}">${on.has(n) ? '☑' : '☐'} ${esc(s.t)}</button>`).join('')}</div><div class="btns"><button class="btn" data-mok${on.size ? '' : ' disabled'}>확인</button></div>`, el => {
+          if (el.dataset.ms !== undefined) { const n = +el.dataset.ms; on.has(n) ? on.delete(n) : on.add(n); return draw(); }
+          if (el.dataset.mok === undefined) return; const pickd = [...on].map(n => sh[n].k).sort((a, b) => a - b), want = x.k.slice().sort((a, b) => a - b);
+          result(x, pickd.length === want.length && pickd.every((v, k) => v === want[k]), cat);
+        });
+        return draw();
+      }
+      const opts = x.o.map((t, k) => ({ t, ok: k === 0 })).sort(() => Math.random() - .5);
+      UI().show(head(x) + `<div class="opts">${opts.map((p, k) => `<button class="opt" data-pk="${k}">${esc(p.t)}</button>`).join('')}</div>`, el => { if (el.dataset.pk !== undefined) result(x, opts[+el.dataset.pk].ok, cat); });
+    };
     ask();
   };
+  /* 개선 완료 확인 전에 출제 */
+  L.proGate = function (h, q, next, hurt) {
+    const d = L.data(), D = DIFF[d.diff];
+    if (!D.pq || !SH.PRO || h.pro === (SH.today ? SH.today() : '')) return next();
+    const list = L.proPick(D.pq, q.category); if (!list.length) return next();
+    L.runPro(list, { cat: q.category, hurt, sub: '개선 완료를 확인하기 전에, 이 위험과 관련된 기준을 점검해요.', last: '개선 완료 확인으로', done: right => { h.pro = SH.today ? SH.today() : ''; L._proOk = right; SH.save(); next(); } });
+  };
+  /* 도전 탭: 실무 역량 퀴즈(무작위 5문제, 보상 하루 3번) */
+  L.proDrill = function () {
+    const d = L.data(), today = d.day.k, m = d.mg.pro = d.mg.pro && d.mg.pro.k === today ? d.mg.pro : { k: today, n: 0 };
+    const list = L.proPick(5, null); if (!list.length) return UI().toast('문제를 불러오지 못했어요');
+    L.runPro(list, { title: `${DIFF[d.diff].n} 실무 퀴즈`, last: '결과 보기', done: (r, n) => {
+      const rew = m.n < 3 && r >= 3; if (rew) m.n++; SH.save();
+      UI().show(`<h2>실무 퀴즈 결과 ${r}/${n}</h2>${NAYQ(r >= 3, r >= 3 ? (rew ? '잘했어요! 보상 상자를 열어요' : '잘했어요! 오늘 보상은 모두 받았어요') : '3문제 이상 맞히면 보상 상자를 받아요')}<div class="btns"><button class="btn" data-close>닫기</button><button class="btn ghost" data-again>한 번 더</button></div>`, el => { if (el.dataset.again !== undefined) L.proDrill(); });
+      if (rew) setTimeout(() => L.drop('mini', { why: '실무 퀴즈 보상', bonus: r === n ? .3 : 0 }), 500);
+    } });
+  };
   /* LL 사례집 원문 페이지 (assets/ll) — 누르면 크게 */
-  const llPage = code => { const pg = code && SH.PRO && SH.PRO.llpg && SH.PRO.llpg[code]; return pg ? `<div class="pbox llp"><b>📄 LL 사례 원문 · ${esc(code)}</b><img src="assets/ll/${pg}.jpg" alt="${esc(code)} 사례집 원문 페이지" loading="lazy" onclick="SH.LOOT.llZoom(this.src)"><small>사진을 누르면 크게 볼 수 있어요</small></div>` : ''; };
+  const llPage = code => {
+    const pg = code && SH.PRO && SH.PRO.llpg && SH.PRO.llpg[code], inf = code && SH.PRO && SH.PRO.llinfo && SH.PRO.llinfo[code];
+    if (pg) return `<div class="pbox llp"><b>📄 LL 사례 원문 · ${esc(code)}</b><img src="assets/ll/${pg}.jpg" alt="${esc(code)} 사례집 원문 페이지" loading="lazy" onclick="SH.LOOT.llZoom(this.src)"><small>사진을 누르면 크게 볼 수 있어요</small></div>`;
+    return inf ? `<div class="pbox llp"><b>📄 LL 사례 개요 · ${esc(code)}</b> ${esc(inf.d || '')}<br>${esc(inf.s || '')}</div>` : '';
+  };
   L.llZoom = function (src) {
     let z = document.getElementById('llz'); if (!z) { z = document.createElement('div'); z.id = 'llz'; z.innerHTML = '<img alt="LL 사례집 원문"><button type="button">닫기 ✕</button>'; document.body.appendChild(z); z.addEventListener('click', e => { if (e.target.tagName !== 'IMG') z.classList.remove('on'); }); }
     z.querySelector('img').src = src; z.classList.add('on');
@@ -243,7 +296,7 @@
     const d = L.data(), today = d.day.k, plays = k => (d.mg[k] && d.mg[k].k === today ? d.mg[k].n : 0);
     const hq = HQ.map(q => d.hq[q.id] ? `<div class="hq ok"><b>🔓 ${esc(q.n)}</b><small>${esc(q.d)} · 달성</small></div>` : `<div class="hq"><b>🔒 숨겨진 퀘스트</b><small>??? — 현장에서 특별한 활약을 하면 열려요</small></div>`).join('');
     return `<div class="cols"><div class="col"><h3>실무 역량 수준 <small>(아이템 확률표 아래)</small></h3>${L.tierHtml(d)}
-      <h3>훈련 미니게임 <small>(보상 하루 3번씩)</small></h3><button class="row" data-mg="spot"><b>🔍 위험 찾기 스피드</b><small>오늘 ${plays('spot')}/3 · 12초 안에 위험한 장면만 고르기</small></button><button class="row" data-mg="loto"><b>🔒 LOTO 순서 맞추기</b><small>오늘 ${plays('loto')}/3 · 에너지 차단 절차를 순서대로</small></button><button class="row" data-mg="emer"><b>🚨 비상대응 반사신경</b><small>오늘 ${plays('emer')}/3 · 상황에 맞는 첫 행동 고르기</small></button>
+      <h3>훈련 미니게임 <small>(보상 하루 3번씩)</small></h3><button class="row" data-mg="pro"><b>📝 실무 역량 퀴즈</b><small>오늘 ${plays('pro')}/3 · 문제은행 ${(SH.PRO && SH.PRO.q.length) || 0}문항에서 무작위 5문제 (객관식·O/X·순서·모두 고르기)</small></button><button class="row" data-mg="spot"><b>🔍 위험 찾기 스피드</b><small>오늘 ${plays('spot')}/3 · 12초 안에 위험한 장면만 고르기</small></button><button class="row" data-mg="loto"><b>🔒 LOTO 순서 맞추기</b><small>오늘 ${plays('loto')}/3 · 에너지 차단 절차를 순서대로</small></button><button class="row" data-mg="emer"><b>🚨 비상대응 반사신경</b><small>오늘 ${plays('emer')}/3 · 상황에 맞는 첫 행동 고르기</small></button>
       <h3>보급 상자 <small>(안전 정수 ${d.dust})</small></h3><div class="diff"><button class="btn sm" data-lbox="s">일반 상자 · 40</button><button class="btn sm" data-lbox="m">고급 상자 · 120 (희귀 이상)</button></div></div>
       <div class="col"><h3>숨겨진 퀘스트 <small>${Object.keys(d.hq).length}/${HQ.length}</small></h3>${hq}</div></div>`;
   };
