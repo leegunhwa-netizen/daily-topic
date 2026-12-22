@@ -180,7 +180,7 @@
   function drawFx(c, now) {
     W.fx = W.fx.filter(f => now - f.t0 < f.dur);
     W.fx.forEach(f => {
-      const p = (now - f.t0) / f.dur, e = 1 - Math.pow(1 - p, 3); c.save(); c.globalAlpha = 1 - p * p;
+      const p = Math.max(0, (now - f.t0) / f.dur), e = 1 - Math.pow(1 - p, 3); c.save(); c.globalAlpha = 1 - p * p; // 화면 시각이 효과 시작보다 앞설 때 음수 반지름 방지
       if (f.type === 'ring') { c.strokeStyle = f.color; c.lineWidth = 4 * (1 - p) + 1; c.beginPath(); c.ellipse(f.x, f.y, 14 + e * 46, (14 + e * 46) * .5, 0, 0, 7); c.stroke(); }
       else if (f.type === 'check') { const r = 16 + e * 6; c.fillStyle = '#16a34a'; c.beginPath(); c.arc(f.x, f.y - 50 - e * 12, r, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(f.x - r * .45, f.y - 50 - e * 12); c.lineTo(f.x - r * .1, f.y - 50 - e * 12 + r * .35); c.lineTo(f.x + r * .5, f.y - 50 - e * 12 - r * .35); c.stroke();
         for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, d = 20 + e * 40; c.fillStyle = i % 2 ? '#22c55e' : '#ffc915'; c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y - 50 + Math.sin(a) * d * .7, 3 * (1 - p), 0, 7); c.fill(); } }

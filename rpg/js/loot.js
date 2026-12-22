@@ -323,9 +323,9 @@
     const list = shown.slice(0, 60).map(it => { const R = RAR[RI[it.r]], u = it.q && UQ[it.q], on = d.eq[it.s] === it.u;
       return `<div class="litem r-${it.r}${on ? ' on' : ''}${L._cmp === it.u ? ' open' : ''}" style="--rc:${R.c}"><div data-lcmp="${it.u}" class="lmain">${iconImg(it)}<b>${esc(nm(it))}</b> <em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>${on ? '' : cmpTxt(it)}${L._cmp === it.u ? cmpBox(it) : '<small class="tap">눌러서 착용 중 장비와 비교</small>'}</div><div class="lbtn"><button class="btn sm" data-leq="${it.u}">${on ? '해제' : '착용'}</button><button class="btn sm gold" data-lenp="${it.u}">강화</button>${on ? '' : `<button class="btn sm ghost" data-lsal="${it.u}">분해</button>`}</div></div>`; }).join('') || '<p class="disc">아직 장비가 없어요. 위험요인 개선·보스 미션·비상대응·황금 나용이·숨겨진 퀘스트·훈련 미니게임에서 얻을 수 있어요.</p>';
     const own = {}, cnt = setCount(); d.bag.forEach(it => { if (it.set) (own[it.set] = own[it.set] || new Set()).add(it.s); });
-    const setBox = `<details class="lsets"${Object.keys(cnt).length ? ' open' : ''}><summary>◆ 세트 아이템 (같은 세트를 함께 착용하면 추가 능력)</summary>${SETS.map(st => { const n = cnt[st.id] || 0, o = own[st.id] || new Set();
+    const setBox = `<details class="lsets"${L._setsOpen ? ' open' : ''} ontoggle="SH.LOOT._setsOpen=this.open"><summary>◆ 세트 아이템 (같은 세트를 함께 착용하면 추가 능력)</summary>${SETS.map(st => { const n = cnt[st.id] || 0, o = own[st.id] || new Set();
       return `<div class="lsetrow" style="--sc:${st.c}"><b>${esc(st.n)} 세트</b> <small>착용 ${n}/${st.slots.length} · 보유 부위 ${st.slots.map(x => (o.has(x) ? '✓' : '·') + SET_PART[x]).join(' ')}</small>${st.b.map(b => `<p class="${n >= b.k ? 'on' : ''}">${n >= b.k ? '✅' : '🔒'} ${b.k}세트: ${esc(b.d)}</p>`).join('')}</div>`; }).join('')}<p class="disc">세트 아이템은 희귀·영웅·전설·신화 등급에서 확률로 나와요(기존 장비도 그대로 나와요). 신화 등급 세트는 최강 「나용이 수호신」 세트예요(7부위).</p></details>`;
-    const stoneRow = `<div class="lstones">${STONES.map(x => `<span style="--c:${x.c}">${x.ic} ${x.n} <b>${d.stone[x.id]}</b><button class="btn sm ghost" data-lbuy="${x.id}">정수 ${x.price}</button></span>`).join('')}</div>`;
+    const stoneRow = `<div class="lstones"><span class="ldust">💎 안전 정수 <b>${d.dust}</b></span>${STONES.map(x => `<span style="--c:${x.c}">${x.ic} ${x.n} <b>${d.stone[x.id]}</b><button class="btn sm ghost" data-lbuy="${x.id}">정수 ${x.price}</button></span>`).join('')}</div>`;
     return `${enPanel(d)}<div class="lslots">${slotRow}</div><p class="ltot">장비 효과: ${esc(tot)}</p>${stoneRow}${setBox}<div class="lfilt"><span class="lft">부위</span><button class="btn sm${F ? ' ghost' : ''}" data-lslotf="">전체 ${d.bag.filter(setOk).length}</button>${Object.entries(SLOTS).map(([k, n]) => `<button class="btn sm${F === k ? '' : ' ghost'}" data-lslotf="${k}">${n} ${d.bag.filter(x => x.s === k && setOk(x)).length}</button>`).join('')}</div>
       <div class="lfilt"><span class="lft">세트</span><button class="btn sm${SF ? ' ghost' : ''}" data-lsetf="">전체</button><button class="btn sm${SF === 'all' ? '' : ' ghost'}" data-lsetf="all">세트만 ${d.bag.filter(x => x.set && (!F || x.s === F)).length}</button><button class="btn sm${SF === 'none' ? '' : ' ghost'}" data-lsetf="none">일반 장비 ${d.bag.filter(x => !x.set && (!F || x.s === F)).length}</button>${SETS.map(st => `<button class="btn sm sbtn${SF === st.id ? ' on' : ''}" style="--sc:${st.c}" data-lsetf="${st.id}">◆ ${esc(st.n)} ${d.bag.filter(x => x.set === st.id && (!F || x.s === F)).length}</button>`).join('')}</div><div class="lhead"><span>${F || SF ? `${[F && SLOTS[F], SF && (SF === 'all' ? '세트' : SF === 'none' ? '일반' : SQ[SF].n + ' 세트')].filter(Boolean).join(' · ')} ${shown.length}개 · ` : ''}보관함 ${d.bag.length}/120 · 안전 정수 ${d.dust}</span><button class="btn sm ghost" data-lsalall>일반·고급 모두 분해</button></div><div class="llist">${list}</div><p class="disc">장비는 상점에서 팔지 않아요. 분해하면 안전 정수가 생기고, 정수로 「도전」 탭에서 보급 상자를 열 수 있어요.</p>`;
   };
@@ -344,27 +344,43 @@
     const it = L._enp && d.bag.find(x => x.u === L._enp); if (!it) return '';
     const n = it.en || 0, R = RAR[RI[it.r]], msg = L._enMsg || '';
     if (n >= EN_MAX) return `<div class="lenp" style="--rc:${R.c}"><b>${esc(nm(it))}</b><p>🏆 최고 단계 +20강이에요!</p>${msg}<button class="btn sm ghost" data-lenx>닫기</button></div>`;
-    const I = L.enInfo(n), ok = Object.entries(I.cost).every(([k, v]) => d.stone[k] >= v);
+    const I = L.enInfo(n), has = Object.entries(I.cost).every(([k, v]) => d.stone[k] >= v), need = lack(d, I.cost), ok = has || (autoBuy(d) && d.dust >= need);
+    const n5 = Math.min(EN_MAX, (Math.floor(n / 5) + 1) * 5);
     const nx = Object.keys(it.a).map(k => { const a = AK[k]; return `${a.n} ${val(it, k)}→${Math.round(it.a[k] * (1 + .1 * (n + 1)))}`; }).join(' · ');
     return `<div class="lenp" style="--rc:${R.c}"><div class="lenh"><b>${esc(nm(it))}</b> <em>${R.n} ${SLOTS[it.s]}</em> <span class="enst">+${n} → +${n + 1}</span></div>
       <p>성공 확률 <b>${I.rate}%</b>${I.drop ? ` · 실패 시 <b>${I.drop}%</b> 확률로 1단계 하락` : ' · 실패 없음'}</p>
-      <p>필요: ${Object.entries(I.cost).map(([k, v]) => `<span class="${d.stone[k] >= v ? '' : 'lack'}">${SNM[k].ic} ${SNM[k].n} ${v}개 (보유 ${d.stone[k]})</span>`).join(' + ')}</p>
+      <p>필요: ${Object.entries(I.cost).map(([k, v]) => `<span class="${d.stone[k] >= v ? '' : 'lack'}">${SNM[k].ic} ${SNM[k].n} ${v}개 (보유 ${d.stone[k]})</span>`).join(' + ')}${!has ? ` <small class="${autoBuy(d) && d.dust >= need ? 'buyok' : 'lack'}">→ 모자란 강화석 정수 ${need}로 자동 구매${d.dust < need ? ' (정수 부족)' : ''}</small>` : ''}</p>
       <p class="sub">강화 후: ${esc(nx)}</p>${msg}
-      <div class="row"><button class="btn sm gold" data-len="${it.u}" ${ok ? '' : 'disabled'}>강화하기</button><button class="btn sm ghost" data-lenx>닫기</button></div>
+      <div class="row enrow"><button class="btn gold" data-len="${it.u}" ${ok ? '' : 'disabled'}>강화 1회</button><button class="btn gold" data-lento="${n5}" data-lenu="${it.u}" ${ok ? '' : 'disabled'}>+${n5}까지 자동</button>${n5 < EN_MAX ? `<button class="btn" data-lento="${EN_MAX}" data-lenu="${it.u}" ${ok ? '' : 'disabled'}>+20까지 자동</button>` : ''}<button class="btn sm ghost" data-lenx>닫기</button></div>
+      <label class="enauto"><button class="btn sm ${autoBuy(d) ? '' : 'ghost'}" data-lenab>${autoBuy(d) ? '✅' : '⬜'} 모자란 강화석은 안전 정수로 자동 구매</button> <small>정수 ${d.dust}</small></label>
       <p class="disc">+5·+10·+15·+20강을 넘을 때마다 캐릭터 효과가 커져요(착용 중 최고 강화 기준). 게임 성장 요소이며 실제 안전기준과 무관해요.</p></div>`;
   }
-  L.enhance = function (u) {
+  const lack = (d, cost) => Object.entries(cost).reduce((t, [k, v]) => t + Math.max(0, v - d.stone[k]) * SNM[k].price, 0); // 모자란 강화석을 정수로 살 때 드는 정수
+  const autoBuy = d => d.enAuto !== false; // 기본 켜짐
+  function buyLack(d, cost) { const need = lack(d, cost); if (!need || d.dust < need) return need ? false : true; d.dust -= need; Object.entries(cost).forEach(([k, v]) => { if (d.stone[k] < v) d.stone[k] = v; }); return true; }
+  L.enhance = function (u, quiet) {
     const d = L.data(), it = d.bag.find(x => x.u === u); if (!it) return null; const n = it.en || 0; if (n >= EN_MAX) return null;
-    const I = L.enInfo(n); if (!Object.entries(I.cost).every(([k, v]) => d.stone[k] >= v)) return null;
+    const I = L.enInfo(n); if (autoBuy(d)) buyLack(d, I.cost); if (!Object.entries(I.cost).every(([k, v]) => d.stone[k] >= v)) return null;
     Object.entries(I.cost).forEach(([k, v]) => { d.stone[k] -= v; });
     const tier0 = L.enTier(), win = Math.random() * 100 < I.rate; let res;
     if (win) { it.en = n + 1; res = 'up'; } else if (Math.random() * 100 < I.drop) { it.en = Math.max(0, n - 1) || undefined; res = 'down'; } else res = 'keep';
-    SH.save(); const P = SH.P, now = performance.now(), R = RAR[RI[it.r]];
+    SH.save(); if (quiet) return res; const P = SH.P, now = performance.now(), R = RAR[RI[it.r]];
     if (res === 'up') { SH.sfx(it.en >= 10 ? 'level' : 'gold'); if (P) FX.push({ x: P.x, y: P.y, c: R.c, t0: now, dur: 1500, big: it.en >= 10 });
       L._enMsg = `<p class="enok">✨ 강화 성공! +${it.en}강</p>`;
       const t1 = L.enTier(); if (it.en % 5 === 0) enBanner(it.en, t1 > tier0 || d.eq[it.s] === it.u); }
     else { SH.sfx('wrong'); if (P) FX.push({ ring: true, x: P.x, y: P.y, c: '#64748b', t0: now, dur: 600, R: 60, flat: true }); L._enMsg = res === 'down' ? `<p class="enbad">💥 강화 실패… +${it.en || 0}강으로 떨어졌어요</p>` : `<p class="enbad">강화 실패… 단계는 유지됐어요</p>`; }
     return res;
+  };
+  L.enhanceTo = function (u, target) { // 목표 단계까지 자동 강화(강화석·정수가 바닥나면 멈춤)
+    const d = L.data(), it = d.bag.find(x => x.u === u); if (!it) return; target = Math.min(EN_MAX, target);
+    const st0 = Object.assign({}, d.stone), dust0 = d.dust, en0 = it.en || 0, tier0 = L.enTier(); let tries = 0, up = 0, down = 0, keep = 0, peak = en0, stop = '';
+    while ((it.en || 0) < target && tries < 500) { const r = L.enhance(u, true); if (!r) { stop = '강화석·정수가 모자라요'; break; } tries++; r === 'up' ? up++ : r === 'down' ? down++ : keep++; peak = Math.max(peak, it.en || 0); }
+    const en = it.en || 0, used = STONES.map(x => { const k = st0[x.id] - d.stone[x.id]; return k > 0 ? `${x.ic}${k}` : ''; }).filter(Boolean).join(' '), spent = dust0 - d.dust;
+    const P = SH.P, now = performance.now(), R = RAR[RI[it.r]];
+    if (en > en0) { SH.sfx(en >= 10 ? 'level' : 'gold'); if (P) FX.push({ x: P.x, y: P.y, c: R.c, t0: now, dur: 1500, big: en >= 10 }); } else SH.sfx('wrong');
+    const crossed = [5, 10, 15, 20].filter(m => en >= m && en0 < m).pop(); if (crossed) enBanner(crossed, L.enTier() > tier0 || d.eq[it.s] === it.u);
+    L._enMsg = `<p class="${en >= target ? 'enok' : 'enbad'}">${en >= target ? `✨ +${en}강 달성!` : `⏸ +${en}강에서 멈췄어요 (${stop || '한 번에 최대 500회까지 시도해요. 다시 누르면 이어서 해요'})`}</p><p class="sub">시도 ${tries}회 · 성공 ${up} · 유지 ${keep} · 하락 ${down}${peak > en ? ` (최고 +${peak})` : ''} · 사용 ${used || '-'}${spent ? ` · 정수 ${spent}` : ''}</p>`;
+    SH.save();
   };
   function enBanner(lv, show) {
     let el = document.getElementById('setBan'); if (el) el.remove(); el = document.createElement('div'); el.id = 'setBan'; el.className = 'full en' + lv; el.style.setProperty('--sc', ['#facc15', '#60a5fa', '#c084fc', '#fb923c', '#f43f5e'][lv / 5] || '#facc15');
@@ -383,6 +399,8 @@
     if (el.dataset.lenp) { L._enp = el.dataset.lenp; L._enMsg = ''; UI().menu('loot'); setTimeout(() => { const p = document.querySelector('.lenp'); p && p.scrollIntoView({ block: 'nearest' }); }, 30); return true; }
     if (el.dataset.lenx !== undefined) { L._enp = null; L._enMsg = ''; UI().menu('loot'); return true; }
     if (el.dataset.len) { L.enhance(el.dataset.len); UI().hud(); UI().menu('loot'); return true; }
+    if (el.dataset.lento) { L.enhanceTo(el.dataset.lenu, +el.dataset.lento); UI().hud(); UI().menu('loot'); return true; }
+    if (el.dataset.lenab !== undefined) { d.enAuto = !autoBuy(d); SH.save(); UI().menu('loot'); return true; }
     if (el.dataset.lbuy) { const x = SNM[el.dataset.lbuy]; if (!x) return true; if (d.dust < x.price) { UI().toast('안전 정수가 부족해요'); return true; } d.dust -= x.price; d.stone[x.id]++; SH.sfx('coin'); SH.save(); UI().menu('loot'); return true; }
     if (el.dataset.ldiff) { d.diff = el.dataset.ldiff; SH.save(); UI().menu('chal'); return true; }
     if (el.dataset.lbox) { const cost = { s: 40, m: 120 }[el.dataset.lbox]; if (d.dust < cost) { UI().toast('안전 정수가 부족해요'); return true; } d.dust -= cost; SH.save(); UI().close(); L.give(L.make(rollRarity(el.dataset.lbox === 'm' ? 'rare' : 'magic', el.dataset.lbox === 'm' ? .2 : 0)), '보급 상자'); return true; }
