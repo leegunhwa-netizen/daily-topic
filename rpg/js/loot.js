@@ -127,7 +127,7 @@
     const ws = RAR.map((r, i) => i < m ? 0 : base[i] * (i >= 2 ? 1 + luck * (i - 1) * .6 : 1)); let t = Math.random() * ws.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ws.length; i++) { t -= ws[i]; if (t <= 0) return RAR[i].id; } return RAR[m].id;
   }
-  function affVal(a, ri) { const lv = (SH.G && SH.G.lv) || 1, sc = (1 + lv / 25) * (1 + ri * .35); return Math.max(1, Math.round(a.s * rnd(.7, 1.3) * sc * (a.pct ? 2 : a.sec ? 1.5 : 1))); }
+  function affVal(a, ri) { const lv0 = (SH.G && SH.G.lv) || 1, lv = lv0 <= 100 ? lv0 : 100 + (lv0 - 100) / 4, sc = (1 + lv / 25) * (1 + ri * .35); return Math.max(1, Math.round(a.s * rnd(.7, 1.3) * sc * (a.pct ? 2 : a.sec ? 1.5 : 1))); }
   L.make = function (r, slot, uniq, setId) {
     const ri = RI[r]; let u = uniq ? UQ[uniq] : null;
     let st = setId ? SQ[setId] : null; // 세트: 희귀·영웅·전설·신화 등급에서 확률로 나옴(기존 장비·고유 아이템도 그대로 나옴), 신화는 「나용이 수호신」

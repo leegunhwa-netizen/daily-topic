@@ -88,7 +88,7 @@ window.SH = window.SH || {};
     if (!g || typeof g !== 'object') throw new Error('저장 데이터가 손상됐어요.');
     const n = SH.newSave(clean(g.name) || '안전관리자'); for (const k in n) if (g[k] === undefined || g[k] === null) g[k] = n[k];
     g.name = clean(g.name) || '안전관리자'; g.id = /^[a-z0-9]{4,24}$/i.test(g.id) ? g.id : n.id;
-    g.lv = Math.round(num(g.lv, 1, 100, 1)); g.xp = Math.round(num(g.xp, 0, 1e7, 0)); g.total = Math.round(num(g.total, 0, 1e9, 0)); g.gold = Math.round(num(g.gold, 0, 1e9, 60));
+    g.lv = Math.round(num(g.lv, 1, (SH.CFG && SH.CFG.maxLevel) || 1000, 1)); g.xp = Math.round(num(g.xp, 0, 1e7, 0)); g.total = Math.round(num(g.total, 0, 1e9, 0)); g.gold = Math.round(num(g.gold, 0, 1e9, 60));
     g.stats = obj(g.stats); for (const k in n.stats) g.stats[k] = Math.round(num(g.stats[k], 1, 999, 1)); for (const k in g.stats) if (!(k in n.stats)) delete g.stats[k];
     g.sp = Math.round(num(g.sp, 0, 999, 0)); g.focus = Math.round(num(g.focus, 0, 99, 5));
     const inv = obj(g.inv); g.inv = {}; for (const k in inv) if (SH.ITEMS && SH.ITEMS[k]) { const c = Math.round(num(inv[k], 0, 999, 0)); if (c) g.inv[k] = c; }

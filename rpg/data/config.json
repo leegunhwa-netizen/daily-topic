@@ -43,9 +43,37 @@
   [
    91,
    "Safety Legend"
+  ],
+  [
+   101,
+   "Safety Grandmaster"
+  ],
+  [
+   201,
+   "안전 수호자"
+  ],
+  [
+   301,
+   "현장의 전설"
+  ],
+  [
+   501,
+   "불멸의 안전관리자"
+  ],
+  [
+   701,
+   "Safety Mythic"
+  ],
+  [
+   901,
+   "Safety Infinity"
+  ],
+  [
+   1000,
+   "Safety Hero of Heroes"
   ]
  ],
- "maxLevel": 100,
+ "maxLevel": 1000,
  "xpBase": 100,
  "xpStep": 40,
  "statPointsPerLevel": 2,
