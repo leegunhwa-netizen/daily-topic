@@ -221,3 +221,12 @@ table.rep{width:100%;border-collapse:collapse;font-size:13px}table.rep td{paddin
 .diff{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.lb{color:#4ade80;font-style:normal;font-size:.85em}
 .mggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mggrid.two{grid-template-columns:repeat(2,1fr)}.mgc{background:#1e2d4d;color:#fff;border:2px solid #334155;border-radius:10px;padding:10px 6px;font-weight:700;font-size:13px;min-height:52px}.mgc.ok{border-color:#22c55e;background:#14532d}.mgc.no{border-color:#ef4444;background:#7f1d1d}
 @media (max-width:700px){.lslots{grid-template-columns:repeat(4,1fr)}.mggrid{grid-template-columns:repeat(3,1fr)}}
+/* 실무 역량 수준 */
+.tiers{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:6px 0}
+.tier{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}
+.tier.on{border-color:#ffc915;background:rgba(255,201,21,.14);box-shadow:0 0 0 1px #ffc915 inset}
+.tier b{font-size:15px}.tier small{opacity:.8;font-size:11px}.tier em{font-style:normal;font-size:11px;line-height:1.35;opacity:.9}.tier i{font-style:normal;font-size:10px;color:#ffc915}
+.ptab{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0}
+.ptab th,.ptab td{padding:3px 4px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}
+.ptab td.on{background:rgba(255,201,21,.18);font-weight:800}
+.pbox{background:rgba(255,255,255,.07);border-radius:8px;padding:6px 10px;margin:5px 0;font-size:13px;line-height:1.45}.pbox b{color:#ffc915;margin-right:6px}

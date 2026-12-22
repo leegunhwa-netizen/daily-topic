@@ -133,7 +133,7 @@
     if (h.st === 'done') return UI().toast('개선 완료된 위험요인이에요');
     if (h.st === 'fixing') return UI().toast('개선조치가 진행 중이에요');
     if (G().focus <= 0) return tired();
-    if (h.st === 'verify') return verifyStep(h, q);
+    if (h.st === 'verify') return SH.LOOT && SH.LOOT.proGate ? SH.LOOT.proGate(h, q, () => verifyStep(h, q), hurt) : verifyStep(h, q);
     [riskStep, stopStep, measureStep, orderStep][h.stage](h, q);
   }
   function choiceStep(h, q, stage, opts, intro, after) {

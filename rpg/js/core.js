@@ -25,6 +25,8 @@ window.SH = window.SH || {};
     }));
     if (NAMES.some(n => !D[n]) && !window.SH_BUNDLE) { await new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/bundle.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }); NAMES.forEach(n => { if (!D[n] && window.SH_BUNDLE) D[n] = window.SH_BUNDLE[n]; }); }
     if (NAMES.some(n => !D[n])) throw new Error('게임 데이터를 불러오지 못했어요.');
+    try { if (http) { const r = await fetch('data/pro.json', { cache: 'no-cache' }); if (r.ok) D.pro = await r.json(); } } catch (e) { } // 실무 심화 문제(없어도 게임은 동작)
+    SH.PRO = D.pro || (window.SH_BUNDLE && window.SH_BUNDLE.pro) || null;
     SH.CFG = D.config; SH.MAPS = D.maps.maps; SH.HAZ = D.hazards.hazards; SH.QUESTS = D.quests;
     SH.ITEMS = Object.fromEntries(D.items.items.map(i => [i.id, i])); SH.EDU = D.education.courses; SH.EMER = D.emergencies.emergencies; SH.CON = D.content;
   };

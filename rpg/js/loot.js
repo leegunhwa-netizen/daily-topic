@@ -48,7 +48,9 @@
     d.bag = d.bag.filter(it => it && typeof it.u === 'string' && SLOTS[it.s] && RI[it.r] !== undefined && it.a && typeof it.a === 'object').slice(0, 120);
     d.bag.forEach(it => { for (const k in it.a) { if (!AK[k]) delete it.a[k]; else it.a[k] = Math.max(0, Math.min(999, Math.round(+it.a[k] || 0))); } if (it.q && !UQ[it.q]) delete it.q; it.n = String(it.n || '').slice(0, 40); });
     for (const s in d.eq) if (!SLOTS[s] || !d.bag.some(it => it.u === d.eq[s])) delete d.eq[s];
-    if (!['easy', 'normal', 'hard'].includes(d.diff)) d.diff = 'normal';
+    d.diff = ({ easy: 'basic', normal: 'prac', hard: 'senior' })[d.diff] || d.diff; // 예전 3단계 저장값 → 4단계
+    if (!DIFF[d.diff]) d.diff = 'prac';
+    if (!d.pro || typeof d.pro !== 'object') d.pro = {}; ['n', 'ok', 'st'].forEach(k => { d.pro[k] = Math.max(0, Math.round(+d.pro[k] || 0)); }); if (!Array.isArray(d.pro.seen)) d.pro.seen = []; d.pro.seen = d.pro.seen.filter(x => typeof x === 'string').slice(-30); if (!d.pro.cat || typeof d.pro.cat !== 'object') d.pro.cat = {};
     d.dust = Math.max(0, Math.min(1e7, Math.round(+d.dust || 0)));
     const today = SH.today ? SH.today() : ''; if (d.day.k !== today) d.day = { k: today, v: 0, wrong: 0, night: 0 };
     return d;
@@ -56,8 +58,14 @@
   const equipped = () => { const d = L.data(); return Object.values(d.eq).map(u => d.bag.find(it => it.u === u)).filter(Boolean); };
   L.sum = function (k) { let v = 0; if (!SH.G) return 0; equipped().forEach(it => { v += it.a[k] || 0; }); return v; };
   L.has = fx => !!SH.G && equipped().some(it => it.q && UQ[it.q].fx === fx);
-  L.diff = () => (SH.G ? L.data().diff : 'normal');
-  const DIFF = { easy: { n: '쉬움', xp: .8, luck: -.3, emer: 1.3 }, normal: { n: '보통', xp: 1, luck: 0, emer: 1 }, hard: { n: '어려움', xp: 1.35, luck: .6, emer: .8 } };
+  L.diff = () => (SH.G ? L.data().diff : 'prac');
+  /* 실무 역량 수준: 경험치·비상대응 시간·드롭 확률 배수와 등급별 기본 확률(%) — 장비 행운 옵션은 이 위에 더해져요 */
+  const DIFF = {
+    basic: { n: '입문', xp: .8, emer: 1.3, drop: .85, pq: 0, w: [62, 28, 8, 1.7, .28, .02] },
+    prac: { n: '실무', xp: 1, emer: 1, drop: 1, pq: 1, w: [50, 32, 13, 4, .9, .1] },
+    senior: { n: '숙련', xp: 1.25, emer: .85, drop: 1.2, pq: 1, w: [38, 34, 19, 7, 1.7, .3] },
+    expert: { n: '전문', xp: 1.5, emer: .75, drop: 1.4, pq: 2, w: [26, 33, 25, 11.5, 3.5, 1] } };
+  L.DIFF = DIFF;
   L.mulXP = () => (1 + L.sum('xp') / 100) * DIFF[L.diff()].xp;
   L.mulGold = () => 1 + L.sum('gold') / 100;
   L.emerTime = base => Math.round(base * DIFF[L.diff()].emer + L.sum('emerTime'));
@@ -65,8 +73,8 @@
 
   /* ---------- 아이템 만들기 ---------- */
   function rollRarity(minR, bonus) {
-    const luck = Math.max(-.5, L.sum('luck') / 100 + DIFF[L.diff()].luck + (bonus || 0)), m = RI[minR || 'common'];
-    const ws = RAR.map((r, i) => i < m ? 0 : r.w * (i >= 2 ? 1 + luck * (i - 1) * .6 : 1)); let t = Math.random() * ws.reduce((a, b) => a + b, 0);
+    const luck = Math.max(-.5, L.sum('luck') / 100 + (bonus || 0)), m = RI[minR || 'common'], base = DIFF[L.diff()].w;
+    const ws = RAR.map((r, i) => i < m ? 0 : base[i] * (i >= 2 ? 1 + luck * (i - 1) * .6 : 1)); let t = Math.random() * ws.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ws.length; i++) { t -= ws[i]; if (t <= 0) return RAR[i].id; } return RAR[m].id;
   }
   function affVal(a, ri) { const lv = (SH.G && SH.G.lv) || 1, sc = (1 + lv / 25) * (1 + ri * .35); return Math.max(1, Math.round(a.s * rnd(.7, 1.3) * sc * (a.pct ? 2 : a.sec ? 1.5 : 1))); }
@@ -95,9 +103,9 @@
   L.drop = function (src, info) { // 획득처별 드롭 확률·최소 등급
     if (!SH.G) return null; const d = L.data();
     const T = { verify: [.22, 'common', 0], boss: [1, 'rare', .5], emer: [.6, 'magic', .2], golden: [1, 'magic', .3], mini: [1, 'common', 0], hidden: [1, 'epic', .6] }[src] || [.2, 'common', 0];
-    let [ch, minR, bonus] = T; if (info && info.minR) minR = info.minR; if (info && info.bonus) bonus += info.bonus;
+    let [ch, minR, bonus] = T; if (info && info.minR) minR = info.minR; if (info && info.bonus) bonus += info.bonus; if (info && info.chMul) ch *= info.chMul;
     const ev = SH.EV && SH.EV.cur && SH.EV.cur.def; if (ev && ev.loot) { bonus += ev.loot; ch *= 1 + ev.loot * 2; } // 보급 트럭 등 이벤트
-    ch *= 1 + L.sum('luck') / 200 + Math.max(0, DIFF[d.diff].luck) * .5;
+    ch *= (1 + L.sum('luck') / 200) * DIFF[d.diff].drop;
     if (Math.random() > ch) return null;
     return L.give(L.make(rollRarity(minR, bonus), info && info.slot, info && info.uniq), info && info.why || ({ verify: '개선 완료 보상', boss: '보스 미션 보상', emer: '비상대응 성공 보상', golden: '황금 나용이 보상', mini: '훈련 미니게임 보상', hidden: '숨겨진 퀘스트 보상' })[src]);
   };
@@ -126,7 +134,7 @@
   };
 
   /* ---------- 훅: 개선 완료·오답·보스·비상·황금 ---------- */
-  L.onVerify = function () { const d = L.data(); d.day.v++; if (SH.CT && SH.CT.isNight && SH.CT.isNight()) d.day.night++; L.drop('verify'); if (L.has('banner')) burst('#ffc915'); L.checkHidden(); };
+  L.onVerify = function () { const d = L.data(); d.day.v++; if (SH.CT && SH.CT.isNight && SH.CT.isNight()) d.day.night++; const pb = L._proOk || 0; L._proOk = 0; L.drop('verify', pb ? { bonus: .25 * pb, why: '심화 문제 정답 보상', chMul: 1 + .5 * pb } : null); if (L.has('banner')) burst('#ffc915'); L.checkHidden(); };
   L.onWrong = function () { if (!SH.G) return; L.data().day.wrong++; };
   L.onBoss = pass => { if (pass) L.drop('boss'); L.checkHidden(); };
   L.onEmer = ok => { if (ok) L.drop('emer'); L.checkHidden(); };
@@ -192,10 +200,43 @@
     if (el.dataset.mg) { MG[el.dataset.mg](); return true; }
     return false;
   };
+  L.tierHtml = function (d) {
+    const T = (SH.PRO && SH.PRO.tiers) || {}, pr = d.pro, rate = pr.n ? Math.round(pr.ok / pr.n * 100) : 0;
+    const rows = RAR.map((r, i) => `<tr><th style="color:${r.c}">${r.n}</th>${Object.keys(DIFF).map(k => { const w = DIFF[k].w, t = w.reduce((a, b) => a + b, 0); return `<td${d.diff === k ? ' class="on"' : ''}>${(w[i] / t * 100).toFixed(w[i] / t < .01 ? 2 : 1)}%</td>`; }).join('')}</tr>`).join('');
+    return `<div class="tiers">${Object.entries(DIFF).map(([k, v]) => `<button class="tier${d.diff === k ? ' on' : ''}" data-ldiff="${k}"><b>${v.n}</b><small>${esc((T[k] || {}).who || '')}</small><em>${esc((T[k] || {}).d || '')}</em><i>경험치 ×${v.xp} · 드롭 ×${v.drop} · 비상대응 시간 ×${v.emer}</i></button>`).join('')}</div>
+      <table class="ptab"><tr><th>등급</th>${Object.values(DIFF).map(v => `<th>${v.n}</th>`).join('')}</tr>${rows}</table>
+      <p class="disc">아이템 등급 기본 확률이에요. 장비의 행운 옵션·이벤트·심화 문제 정답 보너스가 더해지면 높은 등급 확률이 올라가요.<br>심화 문제 ${pr.n}문항 · 정답률 ${rate}% · 연속 정답 ${pr.st}${SH.PRO ? `<br>${esc(SH.PRO.note)}` : ''}</p>`;
+  };
+  /* ---------- 실무 심화 문제: 개선 완료 확인 전에 출제 ---------- */
+  L.proGate = function (h, q, next, hurt) {
+    const d = L.data(), D = DIFF[d.diff], P = SH.PRO && SH.PRO.q;
+    if (!D.pq || !P || !P.length || h.pro === (SH.today ? SH.today() : '')) return next();
+    const lo = { prac: 2, senior: 2, expert: 3 }[d.diff], hi = { prac: 2, senior: 3, expert: 4 }[d.diff];
+    const pool0 = P.filter(x => x.t >= lo && x.t <= hi), seen = new Set(d.pro.seen);
+    const pickQ = (used) => { const ok = x => !used.has(x.id); let a = pool0.filter(x => ok(x) && x.c.includes(q.category) && !seen.has(x.id)); if (!a.length) a = pool0.filter(x => ok(x) && x.c.includes(q.category)); if (!a.length) a = pool0.filter(x => ok(x) && !seen.has(x.id)); if (!a.length) a = pool0.filter(ok); if (d.diff === 'senior') { const t3 = a.filter(x => x.t === 3); if (t3.length) a = t3; } return a.length ? pick(a) : null; };
+    const used = new Set(), list = []; for (let k = 0; k < D.pq; k++) { const x = pickQ(used); if (x) { used.add(x.id); list.push(x); } }
+    if (!list.length) return next();
+    let i = 0, right = 0;
+    const nextQ = () => { i++; return i < list.length ? ask() : done(); };
+    const ask = () => {
+      const x = list[i], opts = x.o.map((t, k) => ({ t, ok: k === 0 })).sort(() => Math.random() - .5);
+      UI().show(`<span class="tag b">${D.n} 심화 문제${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}</span>${x.ll ? `<span class="tag o">실제 사례 · ${esc(x.ll)}</span>` : ''}<h2>${esc(x.q)}</h2><p class="sit">개선 완료를 확인하기 전에, 이 위험과 관련된 기준을 점검해요.</p><div class="opts">${opts.map((o, k) => `<button class="opt" data-pk="${k}">${esc(o.t)}</button>`).join('')}</div>`, el => {
+        if (el.dataset.pk === undefined) return;
+        const o = opts[+el.dataset.pk], c = d.pro.cat[q.category] = d.pro.cat[q.category] || [0, 0];
+        d.pro.n++; c[1]++; d.pro.seen.push(x.id); d.pro.seen = d.pro.seen.slice(-30);
+        if (o.ok) { right++; d.pro.ok++; c[0]++; d.pro.st++; SH.sfx('good'); } else { d.pro.st = 0; if (d.diff !== 'prac' && hurt) hurt(); else SH.sfx('bad'); }
+        SH.save(); UI().hud();
+        UI().show(`<h2>${o.ok ? '정답!' : '오답'}</h2>${NAYQ(o.ok, o.ok ? '기준을 정확히 알고 있어요!' : (d.diff !== 'prac' ? '집중력이 1 줄었어요. 근거를 다시 확인해요.' : '근거를 다시 확인해요.'))}<div class="pbox"><b>정답</b> ${esc(x.o[0])}</div><div class="pbox"><b>근거</b> ${esc(x.b)}</div><div class="pbox"><b>해설</b> ${esc(x.e)}</div><div class="btns"><button class="btn" data-pn>${i + 1 < list.length ? '다음 문제' : '개선 완료 확인으로'}</button></div>`, el2 => { if (el2.dataset.pn !== undefined) nextQ(); });
+      });
+    };
+    const done = () => { h.pro = SH.today ? SH.today() : ''; L._proOk = right; SH.save(); next(); };
+    ask();
+  };
+  const NAYQ = (ok, t) => (SH.SYS && SH.SYS.NAY ? SH.SYS.NAY(ok ? 'heart' : 'clipboard', t) : `<p>${t}</p>`);
   L.chalTab = function () {
     const d = L.data(), today = d.day.k, plays = k => (d.mg[k] && d.mg[k].k === today ? d.mg[k].n : 0);
     const hq = HQ.map(q => d.hq[q.id] ? `<div class="hq ok"><b>🔓 ${esc(q.n)}</b><small>${esc(q.d)} · 달성</small></div>` : `<div class="hq"><b>🔒 숨겨진 퀘스트</b><small>??? — 현장에서 특별한 활약을 하면 열려요</small></div>`).join('');
-    return `<div class="cols"><div class="col"><h3>난이도</h3><div class="diff">${Object.entries(DIFF).map(([k, v]) => `<button class="btn sm${d.diff === k ? '' : ' ghost'}" data-ldiff="${k}">${v.n}</button>`).join('')}</div><p class="disc">어려움: 경험치 ×1.35·희귀 아이템 확률 ↑·비상대응 시간 ↓ / 쉬움: 경험치 ×0.8·비상대응 시간 ↑</p>
+    return `<div class="cols"><div class="col"><h3>실무 역량 수준 <small>(아이템 확률표 아래)</small></h3>${L.tierHtml(d)}
       <h3>훈련 미니게임 <small>(보상 하루 3번씩)</small></h3><button class="row" data-mg="spot"><b>🔍 위험 찾기 스피드</b><small>오늘 ${plays('spot')}/3 · 12초 안에 위험한 장면만 고르기</small></button><button class="row" data-mg="loto"><b>🔒 LOTO 순서 맞추기</b><small>오늘 ${plays('loto')}/3 · 에너지 차단 절차를 순서대로</small></button><button class="row" data-mg="emer"><b>🚨 비상대응 반사신경</b><small>오늘 ${plays('emer')}/3 · 상황에 맞는 첫 행동 고르기</small></button>
       <h3>보급 상자 <small>(안전 정수 ${d.dust})</small></h3><div class="diff"><button class="btn sm" data-lbox="s">일반 상자 · 40</button><button class="btn sm" data-lbox="m">고급 상자 · 120 (희귀 이상)</button></div></div>
       <div class="col"><h3>숨겨진 퀘스트 <small>${Object.keys(d.hq).length}/${HQ.length}</small></h3>${hq}</div></div>`;
