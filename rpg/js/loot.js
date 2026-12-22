@@ -58,8 +58,14 @@
     { id: 'zero', n: '무재해 마스터', c: '#e879f9', slots: ['helmet', 'vest', 'gloves', 'boots', 'badge'], b: [
       { k: 2, a: { perc: 2, know: 2, comm: 2, crisis: 2, mgmt: 2, digi: 2, stam: 2 }, d: '모든 능력치 +2' },
       { k: 3, a: { luck: 20, gold: 15 }, d: '희귀 아이템 확률 +20%, 포인트 +15%' },
-      { k: 5, fx: 'guard', a: { perc: 3, know: 3, comm: 3, crisis: 3, mgmt: 3, digi: 3, stam: 3, xp: 20 }, d: '최대 집중력 +3 보호막, 모든 능력치 +3, 경험치 +20%' }] }];
+      { k: 5, fx: 'guard', a: { perc: 3, know: 3, comm: 3, crisis: 3, mgmt: 3, digi: 3, stam: 3, xp: 20 }, d: '최대 집중력 +3 보호막, 모든 능력치 +3, 경험치 +20%' }] },
+    { id: 'myth', n: '나용이 수호신', c: '#f43f5e', mythic: true, slots: ['helmet', 'glasses', 'vest', 'gloves', 'boots', 'tool', 'badge'], b: [ // 신화 전용 최강 세트
+      { k: 2, a: { perc: 4, know: 4, comm: 4, crisis: 4, mgmt: 4, digi: 4, stam: 4, xp: 20 }, d: '모든 능력치 +4, 경험치 +20%' },
+      { k: 4, fx: ['steel', 'sage'], a: { luck: 40, gold: 40, emerTime: 20 }, d: '희귀 아이템 확률 +40%, 포인트 +40%, 비상대응 시간 +20초, 틀려도 50% 집중력 유지, 틀린 보기 제거 확률 증가' },
+      { k: 6, fx: ['radar', 'drone', 'guard'], a: { speed: 25 }, d: '레이더 파동·드론 정찰·보호막(최대 집중력 +3), 이동속도 +25%' },
+      { k: 7, fx: ['foresight', 'dragon'], a: { perc: 8, know: 8, comm: 8, crisis: 8, mgmt: 8, digi: 8, stam: 8, xp: 50 }, d: '숨은 위험요인 미니맵 표시·발견 거리 +40%, 용의 불꽃 오라, 모든 능력치 +8, 경험치 +50%' }] }];
   const SQ = Object.fromEntries(SETS.map(x => [x.id, x])); L.SETS = SETS;
+  const setFor = (ri, slot) => { if (ri >= RI.mythic) return SQ.myth; const pool = SETS.filter(x => !x.mythic && (!slot || x.slots.includes(slot))); return pool.length ? pick(pool) : null; };
   const SET_PART = { helmet: '안전모', glasses: '보안경', vest: '조끼', gloves: '장갑', boots: '안전화', tool: '장비', badge: '배지' };
 
   /* ---------- 저장 데이터 ---------- */
@@ -81,7 +87,7 @@
   const setOn = () => { const n = setCount(), out = []; SETS.forEach(st => st.b.forEach(b => { if ((n[st.id] || 0) >= b.k) out.push(b); })); return out; };
   L.setCount = setCount;
   L.sum = function (k) { let v = 0; if (!SH.G) return 0; equipped().forEach(it => { v += it.a[k] || 0; }); setOn().forEach(b => { v += (b.a && b.a[k]) || 0; }); return v; };
-  L.has = fx => !!SH.G && (equipped().some(it => it.q && UQ[it.q].fx === fx) || setOn().some(b => b.fx === fx));
+  L.has = fx => !!SH.G && (equipped().some(it => it.q && UQ[it.q].fx === fx) || setOn().some(b => [].concat(b.fx || []).includes(fx)));
   L.diff = () => (SH.G ? L.data().diff : 'prac');
   /* 실무 역량 수준: 경험치·비상대응 시간·드롭 확률 배수와 등급별 기본 확률(%) — 장비 행운 옵션은 이 위에 더해져요 */
   const DIFF = {
@@ -104,9 +110,9 @@
   function affVal(a, ri) { const lv = (SH.G && SH.G.lv) || 1, sc = (1 + lv / 25) * (1 + ri * .35); return Math.max(1, Math.round(a.s * rnd(.7, 1.3) * sc * (a.pct ? 2 : a.sec ? 1.5 : 1))); }
   L.make = function (r, slot, uniq, setId) {
     const ri = RI[r]; let u = uniq ? UQ[uniq] : null;
-    if (!u && !setId && ri >= RI.legend && Math.random() < .85) { const pool = UNIQ.filter(x => x.r === r && (!slot || x.slot === slot)); if (pool.length) u = pick(pool); }
-    let st = setId ? SQ[setId] : null; // 세트: 희귀 이상, 수준이 높을수록 잘 나옴
-    if (!u && !st && ri >= RI.rare && Math.random() < .22 + .05 * Object.keys(DIFF).indexOf(L.diff())) { const pool = SETS.filter(x => !slot || x.slots.includes(slot)); if (pool.length) st = pick(pool); }
+    let st = setId ? SQ[setId] : null; // 세트: 희귀·영웅·전설·신화 등급에서 확률로 나옴(기존 장비·고유 아이템도 그대로 나옴), 신화는 「나용이 수호신」
+    if (!u && !st && ri >= RI.rare && Math.random() < .25 + .05 * Object.keys(DIFF).indexOf(L.diff())) st = setFor(ri, slot);
+    if (!u && !st && ri >= RI.legend && Math.random() < .85) { const pool = UNIQ.filter(x => x.r === r && (!slot || x.slot === slot)); if (pool.length) u = pick(pool); }
     const s = u ? u.slot : st ? (slot && st.slots.includes(slot) ? slot : pick(st.slots)) : slot || pick(Object.keys(SLOTS)), a = {};
     if (u) Object.assign(a, JSON.parse(JSON.stringify(u.a)));
     const n0 = u ? Math.max(1, RAR[ri].ax - 1) : RAR[ri].ax, keys = AFF.filter(x => !(x.k in a)).sort(() => Math.random() - .5).slice(0, n0);
@@ -216,7 +222,7 @@
       return `<div class="litem r-${it.r}${on ? ' on' : ''}" style="--rc:${R.c}"><div><b>${esc(it.n)}</b> <em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>${on ? '' : cmpTxt(it)}</div><div class="lbtn"><button class="btn sm" data-leq="${it.u}">${on ? '해제' : '착용'}</button>${on ? '' : `<button class="btn sm ghost" data-lsal="${it.u}">분해</button>`}</div></div>`; }).join('') || '<p class="disc">아직 장비가 없어요. 위험요인 개선·보스 미션·비상대응·황금 나용이·숨겨진 퀘스트·훈련 미니게임에서 얻을 수 있어요.</p>';
     const own = {}, cnt = setCount(); d.bag.forEach(it => { if (it.set) (own[it.set] = own[it.set] || new Set()).add(it.s); });
     const setBox = `<details class="lsets"${Object.keys(cnt).length ? ' open' : ''}><summary>◆ 세트 아이템 (같은 세트를 함께 착용하면 추가 능력)</summary>${SETS.map(st => { const n = cnt[st.id] || 0, o = own[st.id] || new Set();
-      return `<div class="lsetrow" style="--sc:${st.c}"><b>${esc(st.n)} 세트</b> <small>착용 ${n}/${st.slots.length} · 보유 부위 ${st.slots.map(x => (o.has(x) ? '✓' : '·') + SET_PART[x]).join(' ')}</small>${st.b.map(b => `<p class="${n >= b.k ? 'on' : ''}">${n >= b.k ? '✅' : '🔒'} ${b.k}세트: ${esc(b.d)}</p>`).join('')}</div>`; }).join('')}<p class="disc">세트 아이템은 희귀 등급 이상에서 나와요. 실무 역량 수준이 높을수록 더 잘 나와요.</p></details>`;
+      return `<div class="lsetrow" style="--sc:${st.c}"><b>${esc(st.n)} 세트</b> <small>착용 ${n}/${st.slots.length} · 보유 부위 ${st.slots.map(x => (o.has(x) ? '✓' : '·') + SET_PART[x]).join(' ')}</small>${st.b.map(b => `<p class="${n >= b.k ? 'on' : ''}">${n >= b.k ? '✅' : '🔒'} ${b.k}세트: ${esc(b.d)}</p>`).join('')}</div>`; }).join('')}<p class="disc">세트 아이템은 희귀·영웅·전설·신화 등급에서 확률로 나와요(기존 장비도 그대로 나와요). 신화 등급 세트는 최강 「나용이 수호신」 세트예요(7부위).</p></details>`;
     return `<div class="lslots">${slotRow}</div><p class="ltot">장비 효과: ${esc(tot)}</p>${setBox}<div class="lhead"><span>보관함 ${d.bag.length}/120 · 안전 정수 ${d.dust}</span><button class="btn sm ghost" data-lsalall>일반·고급 모두 분해</button></div><div class="llist">${list}</div><p class="disc">장비는 상점에서 팔지 않아요. 분해하면 안전 정수가 생기고, 정수로 「도전」 탭에서 보급 상자를 열 수 있어요.</p>`;
   };
   const SALV = { common: 2, magic: 5, rare: 12, epic: 30, legend: 80, mythic: 200 };
