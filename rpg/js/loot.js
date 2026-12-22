@@ -93,10 +93,10 @@
   L.diff = () => (SH.G ? L.data().diff : 'prac');
   /* 실무 역량 수준: 경험치·비상대응 시간·드롭 확률 배수와 등급별 기본 확률(%) — 장비 행운 옵션은 이 위에 더해져요 */
   const DIFF = {
-    basic: { n: '입문', xp: .8, emer: 1.3, drop: .85, pq: 0, w: [62, 28, 8, 1.7, .28, .02] },
-    prac: { n: '실무', xp: 1, emer: 1, drop: 1, pq: 1, w: [50, 32, 13, 4, .9, .1] },
-    senior: { n: '숙련', xp: 1.25, emer: .85, drop: 1.2, pq: 1, w: [38, 34, 19, 7, 1.7, .3] },
-    expert: { n: '전문', xp: 1.5, emer: .75, drop: 1.4, pq: 2, w: [26, 33, 25, 11.5, 3.5, 1] } };
+    basic: { n: '입문', xp: .8, emer: 1.3, drop: .85, pq: 0, w: [64, 27, 7.5, 1.3, .18, .01] },
+    prac: { n: '실무', xp: 1, emer: 1, drop: 1, pq: 1, w: [54, 31, 11.5, 2.9, .55, .03] },
+    senior: { n: '숙련', xp: 1.25, emer: .85, drop: 1.2, pq: 1, w: [44, 33, 17, 4.8, 1.05, .08] },
+    expert: { n: '전문', xp: 1.5, emer: .75, drop: 1.4, pq: 2, w: [34, 34, 22, 8, 1.7, .15] } };
   L.DIFF = DIFF;
   /* ---------- 강화: 강화석으로 장비 옵션 강화(+1강마다 옵션 +10%, 최대 +20강) ----------
      +0→+3 확정 성공 · +3부터 확률(실패 시 확률로 1단계 하락) · +5부터 축복, +10부터 고대, +15부터 나용이의 강화석이 추가로 필요 */
@@ -123,8 +123,9 @@
 
   /* ---------- 아이템 만들기 ---------- */
   function rollRarity(minR, bonus) {
-    const luck = Math.max(-.5, L.sum('luck') / 100 + (bonus || 0)), m = RI[minR || 'common'], base = DIFF[L.diff()].w;
-    const ws = RAR.map((r, i) => i < m ? 0 : base[i] * (i >= 2 ? 1 + luck * (i - 1) * .6 : 1)); let t = Math.random() * ws.reduce((a, b) => a + b, 0);
+    const raw = Math.max(-.5, L.sum('luck') / 100 + (bonus || 0)), m = RI[minR || 'common'], base = DIFF[L.diff()].w;
+    const luck = raw > 0 ? 1 - Math.exp(-raw) : raw; // 행운은 쌓일수록 효과가 줄어들어 최대 약 2배까지만(높은 등급 남발 방지)
+    const ws = RAR.map((r, i) => i < m ? 0 : base[i] * (1 + luck * [0, 0, .6, .8, .9, .9][i])); let t = Math.random() * ws.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ws.length; i++) { t -= ws[i]; if (t <= 0) return RAR[i].id; } return RAR[m].id;
   }
   function affVal(a, ri) { const lv0 = (SH.G && SH.G.lv) || 1, lv = lv0 <= 100 ? lv0 : 100 + (lv0 - 100) / 4, sc = (1 + lv / 25) * (1 + ri * .35); return Math.max(1, Math.round(a.s * rnd(.7, 1.3) * sc * (a.pct ? 2 : a.sec ? 1.5 : 1))); }
@@ -158,7 +159,7 @@
     const T = { verify: [.22, 'common', 0], boss: [1, 'rare', .5], emer: [.6, 'magic', .2], golden: [1, 'magic', .3], mini: [1, 'common', 0], hidden: [1, 'epic', .6] }[src] || [.2, 'common', 0];
     let [ch, minR, bonus] = T; if (info && info.minR) minR = info.minR; if (info && info.bonus) bonus += info.bonus; if (info && info.chMul) ch *= info.chMul;
     const ev = SH.EV && SH.EV.cur && SH.EV.cur.def; if (ev && ev.loot) { bonus += ev.loot; ch *= 1 + ev.loot * 2; } // 보급 트럭 등 이벤트
-    ch *= (1 + L.sum('luck') / 200) * DIFF[d.diff].drop;
+    ch *= (1 + Math.min(100, L.sum('luck')) / 200) * DIFF[d.diff].drop; // 행운에 따른 드롭 확률 증가는 최대 +50%
     if (Math.random() > ch) return null;
     return L.give(L.make(rollRarity(minR, bonus), info && info.slot, info && info.uniq), info && info.why || ({ verify: '개선 완료 보상', boss: '보스 미션 보상', emer: '비상대응 성공 보상', golden: '황금 나용이 보상', mini: '훈련 미니게임 보상', hidden: '숨겨진 퀘스트 보상' })[src]);
   };
