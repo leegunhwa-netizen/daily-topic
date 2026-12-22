@@ -40,6 +40,27 @@
     { id: 'u_titan', r: 'mythic', slot: 'boots', n: '타이탄 안전화', fx: 'titan', d: '이동속도 +30%, 걸음마다 지진 파동, 비상대응 시간 +10초', a: { speed: 30, emerTime: 10, stam: 3 } }];
   const UQ = Object.fromEntries(UNIQ.map(u => [u.id, u]));
   L.RAR = RAR; L.UNIQ = UNIQ;
+  /* 세트 아이템: 같은 세트를 여러 부위에 함께 착용하면 추가 능력 (희귀 등급 이상에서 확률로 나옴) */
+  const SETS = [
+    { id: 'patrol', n: '현장 순찰자', c: '#34d399', slots: ['helmet', 'glasses', 'boots'], b: [
+      { k: 2, a: { perc: 4, speed: 10 }, d: '위험인지력 +4, 이동속도 +10%' },
+      { k: 3, fx: 'radar', a: { perc: 3 }, d: '몇 초마다 레이더 파동으로 주변 숨은 위험요인 공개, 위험인지력 +3' }] },
+    { id: 'rescue', n: '비상대응팀', c: '#f87171', slots: ['vest', 'gloves', 'tool'], b: [
+      { k: 2, a: { crisis: 4, emerTime: 10 }, d: '위기대응력 +4, 비상대응 시간 +10초' },
+      { k: 3, fx: 'steel', a: { emerTime: 10, stam: 2 }, d: '틀려도 50% 확률로 집중력 유지, 비상대응 시간 +10초, 체력 +2' }] },
+    { id: 'tbm', n: 'TBM 리더', c: '#fbbf24', slots: ['helmet', 'tool', 'badge'], b: [
+      { k: 2, a: { comm: 5, xp: 15 }, d: '의사소통 +5, 경험치 +15%' },
+      { k: 3, a: { xp: 15, gold: 20, mgmt: 3 }, d: '경험치 +15%, 포인트 +20%, 관리능력 +3' }] },
+    { id: 'smart', n: '스마트 안전', c: '#38bdf8', slots: ['glasses', 'gloves', 'tool', 'badge'], b: [
+      { k: 2, a: { digi: 5 }, d: '디지털 역량 +5' },
+      { k: 3, fx: 'sage', a: { know: 3 }, d: '상황 판단 시 틀린 보기 제거 확률 증가, 안전지식 +3' },
+      { k: 4, fx: 'drone', a: { luck: 25 }, d: '현장 입장 시 드론이 숨은 위험요인 2개 정찰, 희귀 아이템 확률 +25%' }] },
+    { id: 'zero', n: '무재해 마스터', c: '#e879f9', slots: ['helmet', 'vest', 'gloves', 'boots', 'badge'], b: [
+      { k: 2, a: { perc: 2, know: 2, comm: 2, crisis: 2, mgmt: 2, digi: 2, stam: 2 }, d: '모든 능력치 +2' },
+      { k: 3, a: { luck: 20, gold: 15 }, d: '희귀 아이템 확률 +20%, 포인트 +15%' },
+      { k: 5, fx: 'guard', a: { perc: 3, know: 3, comm: 3, crisis: 3, mgmt: 3, digi: 3, stam: 3, xp: 20 }, d: '최대 집중력 +3 보호막, 모든 능력치 +3, 경험치 +20%' }] }];
+  const SQ = Object.fromEntries(SETS.map(x => [x.id, x])); L.SETS = SETS;
+  const SET_PART = { helmet: '안전모', glasses: '보안경', vest: '조끼', gloves: '장갑', boots: '안전화', tool: '장비', badge: '배지' };
 
   /* ---------- 저장 데이터 ---------- */
   L.data = function () {
@@ -56,8 +77,11 @@
     return d;
   };
   const equipped = () => { const d = L.data(); return Object.values(d.eq).map(u => d.bag.find(it => it.u === u)).filter(Boolean); };
-  L.sum = function (k) { let v = 0; if (!SH.G) return 0; equipped().forEach(it => { v += it.a[k] || 0; }); return v; };
-  L.has = fx => !!SH.G && equipped().some(it => it.q && UQ[it.q].fx === fx);
+  const setCount = () => { const n = {}; equipped().forEach(it => { if (it.set && SQ[it.set]) n[it.set] = (n[it.set] || 0) + 1; }); return n; };
+  const setOn = () => { const n = setCount(), out = []; SETS.forEach(st => st.b.forEach(b => { if ((n[st.id] || 0) >= b.k) out.push(b); })); return out; };
+  L.setCount = setCount;
+  L.sum = function (k) { let v = 0; if (!SH.G) return 0; equipped().forEach(it => { v += it.a[k] || 0; }); setOn().forEach(b => { v += (b.a && b.a[k]) || 0; }); return v; };
+  L.has = fx => !!SH.G && (equipped().some(it => it.q && UQ[it.q].fx === fx) || setOn().some(b => b.fx === fx));
   L.diff = () => (SH.G ? L.data().diff : 'prac');
   /* 실무 역량 수준: 경험치·비상대응 시간·드롭 확률 배수와 등급별 기본 확률(%) — 장비 행운 옵션은 이 위에 더해져요 */
   const DIFF = {
@@ -78,17 +102,20 @@
     for (let i = 0; i < ws.length; i++) { t -= ws[i]; if (t <= 0) return RAR[i].id; } return RAR[m].id;
   }
   function affVal(a, ri) { const lv = (SH.G && SH.G.lv) || 1, sc = (1 + lv / 25) * (1 + ri * .35); return Math.max(1, Math.round(a.s * rnd(.7, 1.3) * sc * (a.pct ? 2 : a.sec ? 1.5 : 1))); }
-  L.make = function (r, slot, uniq) {
+  L.make = function (r, slot, uniq, setId) {
     const ri = RI[r]; let u = uniq ? UQ[uniq] : null;
-    if (!u && ri >= RI.legend && Math.random() < .85) { const pool = UNIQ.filter(x => x.r === r && (!slot || x.slot === slot)); if (pool.length) u = pick(pool); }
-    const s = u ? u.slot : slot || pick(Object.keys(SLOTS)), a = {};
+    if (!u && !setId && ri >= RI.legend && Math.random() < .85) { const pool = UNIQ.filter(x => x.r === r && (!slot || x.slot === slot)); if (pool.length) u = pick(pool); }
+    let st = setId ? SQ[setId] : null; // 세트: 희귀 이상, 수준이 높을수록 잘 나옴
+    if (!u && !st && ri >= RI.rare && Math.random() < .22 + .05 * Object.keys(DIFF).indexOf(L.diff())) { const pool = SETS.filter(x => !slot || x.slots.includes(slot)); if (pool.length) st = pick(pool); }
+    const s = u ? u.slot : st ? (slot && st.slots.includes(slot) ? slot : pick(st.slots)) : slot || pick(Object.keys(SLOTS)), a = {};
     if (u) Object.assign(a, JSON.parse(JSON.stringify(u.a)));
     const n0 = u ? Math.max(1, RAR[ri].ax - 1) : RAR[ri].ax, keys = AFF.filter(x => !(x.k in a)).sort(() => Math.random() - .5).slice(0, n0);
     keys.forEach(x => { a[x.k] = (a[x.k] || 0) + affVal(x, ri); });
     const top = keys.slice().sort((p, q) => a[q.k] - a[p.k])[0];
-    const name = u ? u.n : `${top ? top.p + ' ' : ''}${pick(BASES[s])}`;
-    return { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s, r, a, n: name, q: u ? u.id : undefined, lv: (SH.G && SH.G.lv) || 1 };
+    const name = u ? u.n : st ? `${st.n} ${SET_PART[s]}` : `${top ? top.p + ' ' : ''}${pick(BASES[s])}`;
+    return { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s, r, a, n: name, q: u ? u.id : undefined, set: st ? st.id : undefined, lv: (SH.G && SH.G.lv) || 1 };
   };
+  const setTag = it => { const st = it.set && SQ[it.set]; if (!st) return ''; const n = setCount()[st.id] || 0; return `<i class="lset" style="--sc:${st.c}">◆ ${esc(st.n)} 세트 (${n}/${st.slots.length} 착용) — ${st.b.map(b => `${b.k}세트: ${esc(b.d)}`).join(' / ')}</i>`; };
   const affText = it => Object.entries(it.a).map(([k, v]) => { const a = AK[k]; return `${a.n} +${v}${a.pct ? '%' : a.sec ? '초' : ''}`; });
 
   /* ---------- 드롭 ---------- */
@@ -113,7 +140,7 @@
     let el = document.getElementById('lootPop'); if (!el) { el = document.createElement('div'); el.id = 'lootPop'; document.body.appendChild(el); }
     const R = RAR[RI[it.r]], u = it.q && UQ[it.q];
     const card = document.createElement('div'); card.className = 'lp r-' + it.r; card.style.setProperty('--rc', R.c);
-    card.innerHTML = `<small>${esc(why || '아이템 획득')}</small><b>${esc(it.n)}</b><em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}<span>${affText(it).map(esc).join(' · ')}</span>`;
+    card.innerHTML = `<small>${esc(why || '아이템 획득')}</small><b>${esc(it.n)}</b><em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>`;
     el.appendChild(card); setTimeout(() => card.classList.add('out'), RI[it.r] >= RI.legend ? 5200 : 3400); setTimeout(() => card.remove(), RI[it.r] >= RI.legend ? 5900 : 4000);
   }
 
@@ -186,8 +213,11 @@
     const d = L.data(), slotRow = Object.entries(SLOTS).map(([s, n]) => { const it = d.bag.find(x => x.u === d.eq[s]); return `<div class="lslot${it ? ' r-' + it.r : ''}" style="--rc:${it ? RAR[RI[it.r]].c : '#475569'}"><small>${n}</small><b>${it ? esc(it.n) : '비어 있음'}</b></div>`; }).join('');
     const tot = AFF.map(a => [a, L.sum(a.k)]).filter(([, v]) => v).map(([a, v]) => `${a.n} +${v}${a.pct ? '%' : a.sec ? '초' : ''}`).join(' · ') || '장비 옵션 없음';
     const list = d.bag.slice(0, 60).map(it => { const R = RAR[RI[it.r]], u = it.q && UQ[it.q], on = d.eq[it.s] === it.u;
-      return `<div class="litem r-${it.r}${on ? ' on' : ''}" style="--rc:${R.c}"><div><b>${esc(it.n)}</b> <em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}<span>${affText(it).map(esc).join(' · ')}</span>${on ? '' : cmpTxt(it)}</div><div class="lbtn"><button class="btn sm" data-leq="${it.u}">${on ? '해제' : '착용'}</button>${on ? '' : `<button class="btn sm ghost" data-lsal="${it.u}">분해</button>`}</div></div>`; }).join('') || '<p class="disc">아직 장비가 없어요. 위험요인 개선·보스 미션·비상대응·황금 나용이·숨겨진 퀘스트·훈련 미니게임에서 얻을 수 있어요.</p>';
-    return `<div class="lslots">${slotRow}</div><p class="ltot">장비 효과: ${esc(tot)}</p><div class="lhead"><span>보관함 ${d.bag.length}/120 · 안전 정수 ${d.dust}</span><button class="btn sm ghost" data-lsalall>일반·고급 모두 분해</button></div><div class="llist">${list}</div><p class="disc">장비는 상점에서 팔지 않아요. 분해하면 안전 정수가 생기고, 정수로 「도전」 탭에서 보급 상자를 열 수 있어요.</p>`;
+      return `<div class="litem r-${it.r}${on ? ' on' : ''}" style="--rc:${R.c}"><div><b>${esc(it.n)}</b> <em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>${on ? '' : cmpTxt(it)}</div><div class="lbtn"><button class="btn sm" data-leq="${it.u}">${on ? '해제' : '착용'}</button>${on ? '' : `<button class="btn sm ghost" data-lsal="${it.u}">분해</button>`}</div></div>`; }).join('') || '<p class="disc">아직 장비가 없어요. 위험요인 개선·보스 미션·비상대응·황금 나용이·숨겨진 퀘스트·훈련 미니게임에서 얻을 수 있어요.</p>';
+    const own = {}, cnt = setCount(); d.bag.forEach(it => { if (it.set) (own[it.set] = own[it.set] || new Set()).add(it.s); });
+    const setBox = `<details class="lsets"${Object.keys(cnt).length ? ' open' : ''}><summary>◆ 세트 아이템 (같은 세트를 함께 착용하면 추가 능력)</summary>${SETS.map(st => { const n = cnt[st.id] || 0, o = own[st.id] || new Set();
+      return `<div class="lsetrow" style="--sc:${st.c}"><b>${esc(st.n)} 세트</b> <small>착용 ${n}/${st.slots.length} · 보유 부위 ${st.slots.map(x => (o.has(x) ? '✓' : '·') + SET_PART[x]).join(' ')}</small>${st.b.map(b => `<p class="${n >= b.k ? 'on' : ''}">${n >= b.k ? '✅' : '🔒'} ${b.k}세트: ${esc(b.d)}</p>`).join('')}</div>`; }).join('')}<p class="disc">세트 아이템은 희귀 등급 이상에서 나와요. 실무 역량 수준이 높을수록 더 잘 나와요.</p></details>`;
+    return `<div class="lslots">${slotRow}</div><p class="ltot">장비 효과: ${esc(tot)}</p>${setBox}<div class="lhead"><span>보관함 ${d.bag.length}/120 · 안전 정수 ${d.dust}</span><button class="btn sm ghost" data-lsalall>일반·고급 모두 분해</button></div><div class="llist">${list}</div><p class="disc">장비는 상점에서 팔지 않아요. 분해하면 안전 정수가 생기고, 정수로 「도전」 탭에서 보급 상자를 열 수 있어요.</p>`;
   };
   const SALV = { common: 2, magic: 5, rare: 12, epic: 30, legend: 80, mythic: 200 };
   L.click = function (el) {
