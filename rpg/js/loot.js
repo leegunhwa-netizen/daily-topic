@@ -226,11 +226,17 @@
         d.pro.n++; c[1]++; d.pro.seen.push(x.id); d.pro.seen = d.pro.seen.slice(-30);
         if (o.ok) { right++; d.pro.ok++; c[0]++; d.pro.st++; SH.sfx('good'); } else { d.pro.st = 0; if (d.diff !== 'prac' && hurt) hurt(); else SH.sfx('bad'); }
         SH.save(); UI().hud();
-        UI().show(`<h2>${o.ok ? '정답!' : '오답'}</h2>${NAYQ(o.ok, o.ok ? '기준을 정확히 알고 있어요!' : (d.diff !== 'prac' ? '집중력이 1 줄었어요. 근거를 다시 확인해요.' : '근거를 다시 확인해요.'))}<div class="pbox"><b>정답</b> ${esc(x.o[0])}</div><div class="pbox"><b>근거</b> ${esc(x.b)}</div><div class="pbox"><b>해설</b> ${esc(x.e)}</div><div class="btns"><button class="btn" data-pn>${i + 1 < list.length ? '다음 문제' : '개선 완료 확인으로'}</button></div>`, el2 => { if (el2.dataset.pn !== undefined) nextQ(); });
+        UI().show(`<h2>${o.ok ? '정답!' : '오답'}</h2>${NAYQ(o.ok, o.ok ? '기준을 정확히 알고 있어요!' : (d.diff !== 'prac' ? '집중력이 1 줄었어요. 근거를 다시 확인해요.' : '근거를 다시 확인해요.'))}<div class="pbox"><b>정답</b> ${esc(x.o[0])}</div><div class="pbox"><b>근거</b> ${esc(x.b)}</div><div class="pbox"><b>해설</b> ${esc(x.e)}</div>${llPage(x.ll)}<div class="btns"><button class="btn" data-pn>${i + 1 < list.length ? '다음 문제' : '개선 완료 확인으로'}</button></div>`, el2 => { if (el2.dataset.pn !== undefined) nextQ(); });
       });
     };
     const done = () => { h.pro = SH.today ? SH.today() : ''; L._proOk = right; SH.save(); next(); };
     ask();
+  };
+  /* LL 사례집 원문 페이지 (assets/ll) — 누르면 크게 */
+  const llPage = code => { const pg = code && SH.PRO && SH.PRO.llpg && SH.PRO.llpg[code]; return pg ? `<div class="pbox llp"><b>📄 LL 사례 원문 · ${esc(code)}</b><img src="assets/ll/${pg}.jpg" alt="${esc(code)} 사례집 원문 페이지" loading="lazy" onclick="SH.LOOT.llZoom(this.src)"><small>사진을 누르면 크게 볼 수 있어요</small></div>` : ''; };
+  L.llZoom = function (src) {
+    let z = document.getElementById('llz'); if (!z) { z = document.createElement('div'); z.id = 'llz'; z.innerHTML = '<img alt="LL 사례집 원문"><button type="button">닫기 ✕</button>'; document.body.appendChild(z); z.addEventListener('click', e => { if (e.target.tagName !== 'IMG') z.classList.remove('on'); }); }
+    z.querySelector('img').src = src; z.classList.add('on');
   };
   const NAYQ = (ok, t) => (SH.SYS && SH.SYS.NAY ? SH.SYS.NAY(ok ? 'heart' : 'clipboard', t) : `<p>${t}</p>`);
   L.chalTab = function () {
