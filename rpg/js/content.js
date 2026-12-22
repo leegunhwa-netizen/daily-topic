@@ -111,7 +111,12 @@
   CT.nayDraw = function (c, now, r) {
     const fly = Math.sin(now / 260) * 3 * r / 13, y = N.y - r * 30 / 13 + fly, x = N.x, im = SH.IMG.nayFull, rb = Math.max(r, 13); // rb: 말풍선은 원래 크기 유지
     SH.ART.shadow(c, x, N.y, r * .8);
-    const NS = SH.NAYS;
+    const NM = SH.NAYM, NS = SH.NAYS;
+    if (NM && SH.LOOT && SH.LOOT.fullSet && SH.LOOT.fullSet('myth')) { // SET 17: 나용이 수호신 세트 완성 시 망토 갑옷 걷기(방향별 8프레임)
+      const mv = N.moving, row = mv ? NM.rows[N.dir < 0 ? 'left' : 'right'] : NM.rows.down, f = mv ? Math.floor(now / 1000 * NM.fps) % NM.cols : NM.idle.down, sc = r * 3.3 / NM.h;
+      c.drawImage(NM.im, f * NM.fw, row * NM.fh, NM.fw, NM.fh, x - NM.fw / 2 * sc, y + r * 1.6 - NM.foot * sc, NM.fw * sc, NM.fh * sc);
+      if (N.mood && now - N.moodT < 2600) { const p = (now - N.moodT) / 2600; c.save(); c.globalAlpha = p > .8 ? (1 - p) * 5 : 1; SH.ART.bubble(c, x + r * 1.1 + rb * .3, y - r * 1.4 - rb * .3 - p * 6, rb * .55, N.mood, '#fff', '#13203a'); c.restore(); }
+      return; }
     if (NS) { // SET 12 나용이 애니메이션(SK 로고): 대기·걷기·경고·축하 — 좌우 반전하지 않아 로고가 뒤집히지 않음
       const rec = now - N.moodT < 2600, k = N.moodK, row = rec && (k === 'found' || k === 'wrong' || k === 'emer') || SH.EM ? NS.rows.warn : rec && (k === 'done' || k === 'level') ? NS.rows.cheer : N.moving ? NS.rows.walk : NS.rows.idle;
       const fps = row === NS.rows.idle ? 4 : NS.fps, f = Math.floor(now / 1000 * fps) % NS.cols, h = r * 3.3, sc = h / NS.h, kind = CT.nayKind ? CT.nayKind() : ((SH.G && (SH.G.c.golden || 0) >= 5) ? 'golden' : 'normal');

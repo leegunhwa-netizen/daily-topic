@@ -32,3 +32,16 @@
 | vinish.dev — Free 3D Construction Models (15종) | **CC BY 4.0** | 무료 | **필요** — 예: "Tracked Excavator" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (수정 시 "recoloured" 등 명시) | GLB/glTF/OBJ/STL |
 
 유료 리소스는 구매하지 않았습니다.
+
+## SET 13~20 (2026-12-22 사용자 제공, 원본 해상도 1536×1024 그대로 assets/sets/src 에 세트별 보관)
+| 파일 | 내용 | 출처 | 게임 적용 |
+|---|---|---|---|
+| set13_outfits_stand.png | 세트 복장 4종 서 있는 모습(4방향) | 사용자(안전보건팀) 제공 | 원본 보관(걷기 시트의 정지 프레임 사용) |
+| set14_patrol_walk.png | 현장 순찰자 복장 걷기 8프레임×4방향 | 사용자 제공 | assets/characters/set_patrol_walk — 세트 완성 시 복장 |
+| set15_rescue_walk.png | 비상대응팀 복장 걷기 8프레임×4방향 | 사용자 제공 | assets/characters/set_rescue_walk — 세트 완성 시 복장 |
+| set16_smart_walk.png | 스마트 안전 복장 걷기 8프레임×4방향 | 사용자 제공 | assets/characters/set_smart_walk — 세트 완성 시 복장 |
+| set17_nayong_myth_walk.png | 나용이 망토 갑옷 걷기 8프레임×4방향 | 사용자 제공 | assets/nayong/nayong_myth_walk — 나용이 수호신 세트 완성 시 |
+| set18_set_item_icons.png | 세트 아이템 아이콘 4줄×6칸 | 사용자 제공 | assets/sets/icons — 장비 목록·부위 칸·획득 카드 |
+| set19_set_effects.png | 방패·마법진·날개 효과 4줄×4프레임 | 사용자 제공 | assets/sets/fx_* — 보호막·+15강 마법진·수호신 날개 |
+| set20_nayong_outfits.png | 나용이 복장 3종(기사·스마트·수호신) | 사용자 제공 | assets/sets/nayong_* — 세트 완성 연출 |
+| SET 21 | — | **미수령** | — |

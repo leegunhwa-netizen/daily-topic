@@ -166,7 +166,7 @@
     let el = document.getElementById('lootPop'); if (!el) { el = document.createElement('div'); el.id = 'lootPop'; document.body.appendChild(el); }
     const R = RAR[RI[it.r]], u = it.q && UQ[it.q];
     const card = document.createElement('div'); card.className = 'lp r-' + it.r; card.style.setProperty('--rc', R.c);
-    card.innerHTML = `<small>${esc(why || '아이템 획득')}</small><b>${esc(nm(it))}</b><em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>`;
+    card.innerHTML = `<small>${esc(why || '아이템 획득')}</small>${iconImg(it, 'picon')}<b>${esc(nm(it))}</b><em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>`;
     el.appendChild(card); setTimeout(() => card.classList.add('out'), RI[it.r] >= RI.legend ? 5200 : 3400); setTimeout(() => card.remove(), RI[it.r] >= RI.legend ? 5900 : 4000);
   }
 
@@ -222,6 +222,17 @@
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   const activeSets = () => { const n = setCount(); return SETS.filter(st => (n[st.id] || 0) >= 2).map(st => ({ st, n: n[st.id], full: n[st.id] >= st.slots.length, lv: (n[st.id] - 1) / (st.slots.length - 1) })); };
   L.activeSets = activeSets;
+  /* SET 13~20 사용자 제공 이미지 연결: 세트 복장(걷기)·아이템 아이콘·효과·나용이 복장 */
+  const OUTFIT_ORDER = ['myth', 'smart', 'rescue', 'patrol']; // 여러 세트 완성 시 우선순위
+  L.fullSet = id => { const st = SQ[id]; return !!(SH.G && st && (setCount()[id] || 0) >= st.slots.length); };
+  L.outfit = () => { if (!SH.G) return null; for (const id of OUTFIT_ORDER) if (L.fullSet(id) && SH.WALKS && SH.WALKS['set_' + id]) return id; return null; }; // 걷기 시트가 있는 세트만(수호신 복장 걷기는 미확보)
+  const ICON = { patrol: { helmet: 'helmet', boots: 'boots' }, rescue: { vest: 'vest', gloves: 'gloves', tool: 'tool' }, smart: { gloves: 'gloves', tool: 'tool' }, myth: { helmet: 'helmet', vest: 'vest', gloves: 'gloves', boots: 'boots', badge: 'tool' } }; // SET 18 아이콘이 있는 부위만(보안경·일부 배지·수호신 장비는 미확보)
+  L.iconOf = it => { const m = it && it.set && ICON[it.set]; return m && m[it.s] ? `assets/sets/icons/${it.set}_${m[it.s]}.png` : null; };
+  const iconImg = (it, cls) => { const src = L.iconOf(it); return src ? `<img class="${cls || 'licon'}" src="${src}" alt="">` : ''; };
+  const SFX = {}; ['shield', 'circle', 'wings'].forEach(k => SH.loadImageW && SH.loadImageW('fx_' + k, 'assets/sets/fx_' + k).then(im => { if (im) SFX[k] = im; }));
+  const fxFrame = (c, k, f, cx, cy, w, a) => { const im = SFX[k]; if (!im) return false; const fw = im.width / 4, fh = im.height; c.save(); c.globalAlpha = a == null ? 1 : a; c.drawImage(im, (f % 4) * fw, 0, fw, fh, cx - w / 2, cy - w * fh / fw / 2, w, w * fh / fw); c.restore(); return true; };
+  L.fxFrame = fxFrame;
+  const NAY_OF = { myth: 'royal', smart: 'smart' }; const nayOutfit = id => `assets/sets/nayong_${NAY_OF[id] || 'knight'}.png`;
   function wings(c, x, y, H, now, col, big) { // 수호신 날개(캐릭터 뒤)
     const fl = Math.sin(now / 260) * .12, sz = H * (big ? .95 : .7);
     [-1, 1].forEach(sd => { c.save(); c.translate(x + sd * H * .1, y - H * .62); c.rotate(sd * (.25 + fl)); c.scale(sd, 1);
@@ -238,7 +249,7 @@
     else if (st.id === 'smart') { c.strokeStyle = rgba(st.c, .6 * k); c.lineWidth = 1.5; c.setLineDash([5, 4]); c.lineDashOffset = -now / 40; c.beginPath(); c.ellipse(x, y - H * .45, H * .5, H * .16, 0, 0, 7); c.stroke(); c.setLineDash([]);
       for (let i = 0; i < 4; i++) { const t = now / 700 + i * Math.PI / 2; c.fillStyle = rgba(st.c, .9 * k); c.fillRect(x + Math.cos(t) * H * .5 - 2, y - H * .45 + Math.sin(t) * H * .16 - 2, 4, 4); } }
     else if (st.id === 'zero') { c.translate(x, y); c.scale(1, .32); c.rotate(now / 1800); c.strokeStyle = rgba(st.c, .65 * k); c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 5; i++) { const t = i * 4 * Math.PI / 5 - Math.PI / 2; c[i ? 'lineTo' : 'moveTo'](Math.cos(t) * H * .55, Math.sin(t) * H * .55); } c.stroke(); c.beginPath(); c.arc(0, 0, H * .6, 0, 7); c.stroke(); }
-    else if (st.id === 'myth') { c.globalCompositeOperation = 'source-over'; wings(c, x, y, H, now, st.c, full);
+    else if (st.id === 'myth') { c.globalCompositeOperation = 'source-over'; if (!fxFrame(c, 'wings', Math.floor(now / 140), x, y - H * .62, H * (full ? 1.9 : 1.4), .95)) wings(c, x, y, H, now, st.c, full);
       c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 8; i++) { const t = ((now / 1100) + i / 8) % 1; c.fillStyle = rgba(i % 2 ? '#fbbf24' : st.c, (1 - t) * .8 * k); c.beginPath(); c.arc(x + Math.sin(i * 5.3 + now / 400) * H * .35, y - t * H * 1.1, 2 + 2 * (1 - t), 0, 7); c.fill(); } }
     c.restore();
   }
@@ -255,7 +266,7 @@
     c.save(); c.globalCompositeOperation = 'lighter';
     const r = H * (.55 + t * .18) * pul, g = c.createRadialGradient(x, y - H * .5, 3, x, y - H * .5, r); g.addColorStop(0, `rgba(${col},${.22 + t * .08})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y - H * .5, r, 0, 7); c.fill();
     if (t >= 2) for (let i = 0; i < 6 + t * 3; i++) { const q = ((now / (1300 - t * 150)) + i / (6 + t * 3)) % 1, sx = x + Math.sin(i * 2.7 + now / 500) * H * (.25 + t * .05); c.fillStyle = `rgba(${col},${(1 - q) * .75})`; c.beginPath(); c.ellipse(sx, y - q * H * (1 + t * .15), 2.2, 5 + t, 0, 0, 7); c.fill(); }
-    if (t >= 3) { c.translate(x, y); c.scale(1, .3); c.rotate(-now / 1200); c.strokeStyle = `rgba(${col},.7)`; c.lineWidth = 2.5; for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(H * .55, 0); c.lineTo(H * .7, -H * .05); c.lineTo(H * .7, H * .05); c.closePath(); c.stroke(); } c.beginPath(); c.arc(0, 0, H * .7, 0, 7); c.stroke(); }
+    if (t >= 3 && fxFrame(c, 'circle', Math.floor(now / 160), x, y, H * (1.5 + (t - 3) * .3), .9)) { } else if (t >= 3) { c.translate(x, y); c.scale(1, .3); c.rotate(-now / 1200); c.strokeStyle = `rgba(${col},.7)`; c.lineWidth = 2.5; for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(H * .55, 0); c.lineTo(H * .7, -H * .05); c.lineTo(H * .7, H * .05); c.closePath(); c.stroke(); } c.beginPath(); c.arc(0, 0, H * .7, 0, 7); c.stroke(); }
     c.restore();
     if (t >= 4) { c.save(); c.globalCompositeOperation = 'lighter'; const h = H * 2.4, w = H * .5 * pul, lg = c.createLinearGradient(0, y - h, 0, y); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, `rgba(${col},.32)`); c.fillStyle = lg; c.fillRect(x - w / 2, y - h, w, h); c.restore(); }
   }
@@ -268,8 +279,9 @@
     if (t >= 4) { const cy = P.y - H * 1.12 + Math.sin(now / 300) * 2; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#fbbf24'; c.strokeStyle = '#fff7ed'; c.lineWidth = 1; c.beginPath(); const w = H * .28; c.moveTo(P.x - w, cy); c.lineTo(P.x - w, cy - H * .12); c.lineTo(P.x - w * .5, cy - H * .05); c.lineTo(P.x, cy - H * .17); c.lineTo(P.x + w * .5, cy - H * .05); c.lineTo(P.x + w, cy - H * .12); c.lineTo(P.x + w, cy); c.closePath(); c.fill(); c.stroke(); }
     c.restore();
   }
-  L.drawOver = function (c, now) { // 캐릭터 위: 강화 임팩트·세트 완성 칭호
-    if (!SH.G) return; try { enOver(c, SH.P, SH.W.charH || 60, now); } catch (e) { } const P = SH.P, H = SH.W.charH || 60, full = activeSets().filter(a => a.full); if (!full.length) return;
+  L.drawOver = function (c, now) { // 캐릭터 위: 강화 임팩트·보호막·세트 완성 칭호
+    if (!SH.G) return; try { enOver(c, SH.P, SH.W.charH || 60, now); } catch (e) { }
+    if (L.has('guard')) { const P = SH.P, H = SH.W.charH || 60; c.save(); c.globalCompositeOperation = 'lighter'; fxFrame(c, 'shield', Math.floor(now / 180), P.x, P.y - H * .55, H * 1.5, .45 + Math.sin(now / 400) * .1); c.restore(); } const P = SH.P, H = SH.W.charH || 60, full = activeSets().filter(a => a.full); if (!full.length) return;
     const a = full.find(x => x.st.id === 'myth') || full[0], txt = '◆ ' + a.st.n, y = P.y - H * 1.32 + Math.sin(now / 400) * 2;
     c.save(); c.font = `bold ${Math.round(H * .22)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(txt).width + 14;
     c.fillStyle = 'rgba(15,23,42,.75)'; c.strokeStyle = a.st.c; c.lineWidth = 1.5; c.beginPath(); c.roundRect ? c.roundRect(P.x - w / 2, y - H * .15, w, H * .3, H * .15) : c.rect(P.x - w / 2, y - H * .15, w, H * .3); c.fill(); c.stroke();
@@ -281,7 +293,7 @@
     if (!st) return; const n = setCount()[st.id] || 0, was = before[st.id] || 0, hit = st.b.filter(b => n >= b.k && was < b.k).pop(); if (!hit) return;
     const full = n >= st.slots.length; SH.sfx(full ? 'level' : 'gold');
     let el = document.getElementById('setBan'); if (el) el.remove(); el = document.createElement('div'); el.id = 'setBan'; el.className = full ? 'full' : ''; el.style.setProperty('--sc', st.c);
-    el.innerHTML = `<small>${full ? '세트 완성!' : `세트 효과 ${hit.k}단계 발동`}</small><b>◆ ${esc(st.n)}</b><span>${esc(hit.d)}</span>`;
+    el.innerHTML = `${full ? `<img class="bnay" src="${nayOutfit(st.id)}" alt="">` : ''}<small>${full ? '세트 완성!' : `세트 효과 ${hit.k}단계 발동`}</small><b>◆ ${esc(st.n)}</b><span>${esc(hit.d)}</span>${full && L.outfit() === st.id ? '<span class="of">👕 세트 복장으로 갈아입었어요!</span>' : ''}`;
     document.body.appendChild(el); setTimeout(() => el.remove(), full ? 3600 : 2600);
     if (P && full) for (let i = 0; i < 3; i++) setTimeout(() => FX.push({ ring: true, x: P.x, y: P.y - 20, c: st.c, t0: performance.now(), dur: 900, R: 160 }), i * 220);
   };
@@ -304,12 +316,12 @@
   /* ---------- 장비 탭 ---------- */
   const cmpTxt = it => { const d = L.data(), cur = d.bag.find(x => x.u === d.eq[it.s]); if (!cur || cur.u === it.u) return ''; const sc = o => Object.keys(o.a).reduce((s, k) => s + val(o, k), 0) + RI[o.r] * 6; const df = sc(it) - sc(cur); return `<small class="${df >= 0 ? 'up' : 'down'}">${df >= 0 ? '▲' : '▼'} 착용 중보다 ${df >= 0 ? '좋아요' : '낮아요'}</small>`; };
   L.tab = function () {
-    const d = L.data(), slotRow = Object.entries(SLOTS).map(([s, n]) => { const it = d.bag.find(x => x.u === d.eq[s]); return `<div class="lslot${it ? ' r-' + it.r : ''}${L._slotF === s ? ' sel' : ''}" data-lslotf="${s}" style="--rc:${it ? RAR[RI[it.r]].c : '#475569'}"><small>${n} · ${d.bag.filter(x => x.s === s).length}개</small><b>${it ? esc(nm(it)) : '비어 있음'}</b></div>`; }).join('');
+    const d = L.data(), slotRow = Object.entries(SLOTS).map(([s, n]) => { const it = d.bag.find(x => x.u === d.eq[s]); return `<div class="lslot${it ? ' r-' + it.r : ''}${L._slotF === s ? ' sel' : ''}" data-lslotf="${s}" style="--rc:${it ? RAR[RI[it.r]].c : '#475569'}"><small>${n} · ${d.bag.filter(x => x.s === s).length}개</small>${it ? iconImg(it, 'sicon') : ''}<b>${it ? esc(nm(it)) : '비어 있음'}</b></div>`; }).join('');
     const tot = AFF.map(a => [a, L.sum(a.k)]).filter(([, v]) => v).map(([a, v]) => `${a.n} +${v}${a.pct ? '%' : a.sec ? '초' : ''}`).join(' · ') || '장비 옵션 없음';
     const F = L._slotF && SLOTS[L._slotF] ? L._slotF : null, SF = L._setF === 'all' || L._setF === 'none' || SQ[L._setF] ? L._setF : null;
     const setOk = x => !SF || (SF === 'all' ? !!x.set : SF === 'none' ? !x.set : x.set === SF), shown = d.bag.filter(x => (!F || x.s === F) && setOk(x));
     const list = shown.slice(0, 60).map(it => { const R = RAR[RI[it.r]], u = it.q && UQ[it.q], on = d.eq[it.s] === it.u;
-      return `<div class="litem r-${it.r}${on ? ' on' : ''}${L._cmp === it.u ? ' open' : ''}" style="--rc:${R.c}"><div data-lcmp="${it.u}" class="lmain"><b>${esc(nm(it))}</b> <em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>${on ? '' : cmpTxt(it)}${L._cmp === it.u ? cmpBox(it) : '<small class="tap">눌러서 착용 중 장비와 비교</small>'}</div><div class="lbtn"><button class="btn sm" data-leq="${it.u}">${on ? '해제' : '착용'}</button><button class="btn sm gold" data-lenp="${it.u}">강화</button>${on ? '' : `<button class="btn sm ghost" data-lsal="${it.u}">분해</button>`}</div></div>`; }).join('') || '<p class="disc">아직 장비가 없어요. 위험요인 개선·보스 미션·비상대응·황금 나용이·숨겨진 퀘스트·훈련 미니게임에서 얻을 수 있어요.</p>';
+      return `<div class="litem r-${it.r}${on ? ' on' : ''}${L._cmp === it.u ? ' open' : ''}" style="--rc:${R.c}"><div data-lcmp="${it.u}" class="lmain">${iconImg(it)}<b>${esc(nm(it))}</b> <em>${R.n} ${SLOTS[it.s]}</em>${u ? `<i>✦ ${esc(u.d)}</i>` : ''}${setTag(it)}<span>${affText(it).map(esc).join(' · ')}</span>${on ? '' : cmpTxt(it)}${L._cmp === it.u ? cmpBox(it) : '<small class="tap">눌러서 착용 중 장비와 비교</small>'}</div><div class="lbtn"><button class="btn sm" data-leq="${it.u}">${on ? '해제' : '착용'}</button><button class="btn sm gold" data-lenp="${it.u}">강화</button>${on ? '' : `<button class="btn sm ghost" data-lsal="${it.u}">분해</button>`}</div></div>`; }).join('') || '<p class="disc">아직 장비가 없어요. 위험요인 개선·보스 미션·비상대응·황금 나용이·숨겨진 퀘스트·훈련 미니게임에서 얻을 수 있어요.</p>';
     const own = {}, cnt = setCount(); d.bag.forEach(it => { if (it.set) (own[it.set] = own[it.set] || new Set()).add(it.s); });
     const setBox = `<details class="lsets"${Object.keys(cnt).length ? ' open' : ''}><summary>◆ 세트 아이템 (같은 세트를 함께 착용하면 추가 능력)</summary>${SETS.map(st => { const n = cnt[st.id] || 0, o = own[st.id] || new Set();
       return `<div class="lsetrow" style="--sc:${st.c}"><b>${esc(st.n)} 세트</b> <small>착용 ${n}/${st.slots.length} · 보유 부위 ${st.slots.map(x => (o.has(x) ? '✓' : '·') + SET_PART[x]).join(' ')}</small>${st.b.map(b => `<p class="${n >= b.k ? 'on' : ''}">${n >= b.k ? '✅' : '🔒'} ${b.k}세트: ${esc(b.d)}</p>`).join('')}</div>`; }).join('')}<p class="disc">세트 아이템은 희귀·영웅·전설·신화 등급에서 확률로 나와요(기존 장비도 그대로 나와요). 신화 등급 세트는 최강 「나용이 수호신」 세트예요(7부위).</p></details>`;
