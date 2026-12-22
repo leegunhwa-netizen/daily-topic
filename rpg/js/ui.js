@@ -14,7 +14,7 @@
   U.close = function () { $('dlg').classList.remove('on'); handler = null; U.hud(); setTimeout(U.flush, 120); };
   U.init = function () {
     $('dlgBody').addEventListener('click', e => {
-      const el = e.target.closest('button'); if (!el || el.disabled) return; SH.sfx('open');
+      const el = e.target.closest('button,[data-lcmp],[data-lslotf]'); if (!el || el.disabled) return; SH.sfx('open');
       if (el.dataset.close !== undefined) return U.close();
       const h = handler; if (h) h(el);
     });

@@ -242,7 +242,7 @@
   };
   function targetText(t) { return { hazard: t.h && t.h.st === 'verify' ? '개선 완료 확인' : '조사', npc: '대화', portal: '이동', office: W.id === 'hub' ? '상황실·상점' : '휴식·상점', edu: '안전교육', boss: '위험성평가', emergency: '비상 대응!', golden: '확인하기' }[t.kind] || '조사'; }
   function drawObj(c, o, now) {
-    if (o.kind === 'player') { SH.LOOT && SH.LOOT.drawUnder(c, now); SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, wt: P.wt, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); return; }
+    if (o.kind === 'player') { SH.LOOT && SH.LOOT.drawUnder(c, now); SH.ART.person(c, o.x, o.y, W.charH, { player: true, dir: P.dir, moving: P.moving, wt: P.wt, t: now, lv: SH.G.lv, smart: SH.G.equip.helmet === 'helmet_smart', glasses: !!SH.G.equip.glasses }); SH.LOOT && SH.LOOT.drawOver && SH.LOOT.drawOver(c, now); return; }
     if (o.kind === 'nay') { SH.CT.nayDraw(c, now, 13); return; }
     if (o.kind === 'npc') { const wk = o.working && o.trade ? Math.sin(now / 160) * 1.5 : 0; SH.ART.person(c, o.x, o.y + wk * 0, W.charH * .96, { role: o.role || 'worker', vest: o.v, helmet: '#fde68a', dir: o.dir, moving: o.moving, wt: o.wt, t: now * .8 });
       if (o.badge) SH.ART.label(c, o.x, o.y - W.charH * 1.62, o.badge, o.badge[0] === '⛔' || o.badge[0] === '📣' ? 'rgba(229,72,77,.92)' : 'rgba(9,23,49,.82)', '#fff', 9);
