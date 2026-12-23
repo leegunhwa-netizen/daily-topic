@@ -139,11 +139,13 @@
   CT.chOk = function (ch) { const g = G(), n = ch.need; if (g.lv < (n.lv || 1)) return false; if (n.cleared && n.cleared.some(m => !g.cleared[m])) return false; if (n.chapters && n.chapters.some(c => !(g.ch || {})[c])) return false; return true; };
   CT.chNeed = function (ch) { const g = G(), n = ch.need, w = []; if (g.lv < n.lv) w.push('Lv.' + n.lv); (n.cleared || []).forEach(m => { if (!g.cleared[m]) w.push(SH.MAPS[m].name + ' 정복'); }); (n.chapters || []).forEach(c => { if (!(g.ch || {})[c]) w.push(c + ' 클리어'); }); return w.join(', '); };
   CT.bossList = function (back) {
-    const g = G(); g.ch = g.ch || {};
-    SH.UI.show(`<h2>복합위험 보스 미션</h2>${SH.SYS.NAY('megaphone', '몬스터 대신 <b>복합위험</b>과 대결해요! 80% 이상 맞히면 클리어. 공정 우선 선택은 바로 감점이에요.')}<div class="list">${SH.CON.chapters.map(ch => { const ok = CT.chOk(ch), best = g.ch[ch.id];
-      return `<button class="row${ch.final ? ' final' : ''}" data-ch="${ch.id}" ${ok ? '' : 'disabled'}><div><b>${esc(ch.title)}</b><small>${ok ? esc(ch.desc) : '필요: ' + esc(CT.chNeed(ch))}</small></div><small>${best ? `최고 ${best}% ✓` : ok ? '도전 가능' : '🔒'}</small></button>`; }).join('')}</div><div class="btns">${back ? '<button class="btn ghost" data-back>뒤로</button>' : ''}<button class="btn ghost" data-close>닫기</button></div>`, el => { if (el.dataset.back !== undefined) return back(); const ch = SH.CON.chapters.find(c => c.id === el.dataset.ch); if (ch) CT.boss(ch); });
+    const g = G(); g.ch = g.ch || {}; const done = g.bossDay === SH.today(); // 보스 미션은 하루 1회
+    SH.UI.show(`<h2>복합위험 보스 미션 <small>${done ? '오늘 도전 완료' : '오늘 1회 도전 가능'}</small></h2>${SH.SYS.NAY(done ? 'wave' : 'megaphone', done ? '보스 미션은 <b>하루에 한 번</b>만 도전할 수 있어요. 오늘은 이미 도전했어요. 내일 다시 만나요!' : '몬스터 대신 <b>복합위험</b>과 대결해요! 80% 이상 맞히면 클리어. 공정 우선 선택은 바로 감점이에요. <b>하루에 한 번</b>만 도전할 수 있어요.')}<div class="list">${SH.CON.chapters.map(ch => { const ok = CT.chOk(ch) && !done, best = g.ch[ch.id];
+      return `<button class="row${ch.final ? ' final' : ''}" data-ch="${ch.id}" ${ok ? '' : 'disabled'}><div><b>${esc(ch.title)}</b><small>${CT.chOk(ch) ? esc(ch.desc) : '필요: ' + esc(CT.chNeed(ch))}</small></div><small>${best ? `최고 ${best}% ✓` : ok ? '도전 가능' : '🔒'}</small></button>`; }).join('')}</div><div class="btns">${back ? '<button class="btn ghost" data-back>뒤로</button>' : ''}<button class="btn ghost" data-close>닫기</button></div>`, el => { if (el.dataset.back !== undefined) return back(); const ch = SH.CON.chapters.find(c => c.id === el.dataset.ch); if (ch) CT.boss(ch); });
   };
   CT.boss = function (ch) {
+    if (G().bossDay === SH.today()) { SH.UI.toast('보스 미션은 하루에 한 번만 도전할 수 있어요'); return CT.bossList(); }
+    G().bossDay = SH.today(); SH.save(); // 시작하는 순간 오늘 도전으로 기록(중간에 나가도 1회)
     const g = G(), pool = shuf(SH.HAZ.filter(q => ch.cats.includes(q.category)));
     const fill = shuf(SH.HAZ.filter(q => !pool.includes(q))); const qs = pool.concat(fill).slice(0, ch.final ? 6 : 4);
     const stopQ = pick(pool.filter(q => q.stopWork).concat(qs)), ordQ = pick(pool.length ? pool : qs), emer = ch.emergency ? SH.EMER.find(e => e.id === ch.emergency) : null;
