@@ -101,7 +101,7 @@
   /* ---------- 강화: 강화석으로 장비 옵션 강화(+1강마다 옵션 +10%, 최대 +20강) ----------
      +0→+3 확정 성공 · +3부터 확률(실패 시 확률로 1단계 하락) · +5부터 축복, +10부터 고대, +15부터 나용이의 강화석이 추가로 필요 */
   const EN_MAX = 20, EN_RATE = [100, 100, 100, 85, 70, 65, 60, 55, 50, 45, 40, 36, 32, 28, 25, 22, 19, 16, 13, 10];
-  const STONES = [{ id: 'n', n: '강화석', c: '#94a3b8', ic: '🔹', price: 10 }, { id: 'b', n: '축복의 강화석', c: '#60a5fa', ic: '💠', price: 80 }, { id: 'a', n: '고대의 강화석', c: '#c084fc', ic: '🔮', price: 250 }, { id: 'd', n: '나용이의 강화석', c: '#f43f5e', ic: '🐉', price: 600 }];
+  const STONES = [{ id: 'n', n: '강화석', c: '#94a3b8', ic: '🔹', price: 10, pp: 30 }, { id: 'b', n: '축복의 강화석', c: '#60a5fa', ic: '💠', price: 80, pp: 200 }, { id: 'a', n: '고대의 강화석', c: '#c084fc', ic: '🔮', price: 250, pp: 600 }, { id: 'd', n: '나용이의 강화석', c: '#f43f5e', ic: '🐉', price: 600, pp: 1500 }]; // price: 안전 정수, pp: 상점 포인트
   const SNM = Object.fromEntries(STONES.map(x => [x.id, x])); L.STONES = STONES;
   const enCost = n => { const c = { n: 1 + Math.floor(n / 3) }; if (n >= 15) c.d = 1; else if (n >= 10) c.a = 1; else if (n >= 5) c.b = 1; return c; };
   const enDrop = n => (n < 3 ? 0 : n < 5 ? 50 : n < 10 ? 60 : n < 15 ? 70 : 80); // 실패 시 1단계 하락 확률(%)

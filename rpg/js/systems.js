@@ -308,11 +308,17 @@
     UI().show(`<h2>${hq ? '안전보건 상황실' : '현장 사무소'}</h2>${NAY('wave', '잠깐 쉬어 가요. 집중력이 모두 회복됐어요!')}
     <div class="tabs"><button class="tab" data-shop>상점</button>${hq ? '<button class="tab" data-report>일일 안전업무 보고</button>' : ''}${hq ? '<button class="tab" data-boss>보스 미션</button>' : ''}<button class="tab" data-rank>직원 랭킹</button><button class="tab" data-close>나가기</button></div>`, el => { if (el.dataset.shop !== undefined) shop(hq); if (el.dataset.report !== undefined) report(); if (el.dataset.rank !== undefined) S.ranking(); if (el.dataset.boss !== undefined) SH.CT.bossList(() => office(hq)); });
   }
+  function stoneShop(g) { // 강화 재료: 포인트로 강화석 구매
+    const L = SH.LOOT; if (!L || !L.STONES) return ''; const d = L.data();
+    return `<h3 class="shopsub">💎 강화 재료 <small>장비 탭 강화에 쓰여요</small></h3><div class="list">${L.STONES.map(x => `<div class="row item stone" style="--c:${x.c}"><div><b>${x.ic} ${esc(x.n)}</b><small>보유 ${d.stone[x.id] || 0}개 · ${({ n: '모든 강화', b: '+5강부터 필요', a: '+10강부터 필요', d: '+15강부터 필요' })[x.id]}</small></div><div class="bq"><button class="btn sm" data-bst="${x.id}:1" ${g.gold < x.pp ? 'disabled' : ''}>1개 ${x.pp}P</button><button class="btn sm gold" data-bst="${x.id}:10" ${g.gold < x.pp * 10 ? 'disabled' : ''}>10개 ${(x.pp * 10).toLocaleString()}P</button></div></div>`).join('')}</div>`;
+  }
   function shop(hq) {
     const g = G();
     UI().show(`<h2>상점 <small>${g.gold}P</small></h2><div class="list">${SHOP.map(id => { const it = SH.ITEMS[id], own = it.slot !== 'consumable' && SH.has(id), lack = it.req && Object.entries(it.req).some(([k, v]) => g.stats[k] < v);
-      return `<div class="row item g-${it.grade}"><div><b>${esc(it.name)}</b> <em>${it.grade}</em><small>${esc(it.desc)}${it.slot === 'consumable' ? ` · 보유 ${g.inv[id] || 0}` : ''}${lack ? ` · 필요: ${Object.entries(it.req).map(([k, v]) => SH.CFG.stats.find(s => s.id === k).name + ' ' + v).join(', ')}` : ''}</small></div>${own ? '<span class="own">보유</span>' : `<button class="btn sm" data-buy="${id}" ${g.gold < it.price || lack ? 'disabled' : ''}>${it.price}P</button>`}</div>`; }).join('')}</div><div class="btns"><button class="btn ghost" data-back>뒤로</button></div>`, el => {
-      if (el.dataset.back !== undefined) return office(hq); const id = el.dataset.buy; if (!id) return; const it = SH.ITEMS[id];
+      return `<div class="row item g-${it.grade}"><div><b>${esc(it.name)}</b> <em>${it.grade}</em><small>${esc(it.desc)}${it.slot === 'consumable' ? ` · 보유 ${g.inv[id] || 0}` : ''}${lack ? ` · 필요: ${Object.entries(it.req).map(([k, v]) => SH.CFG.stats.find(s => s.id === k).name + ' ' + v).join(', ')}` : ''}</small></div>${own ? '<span class="own">보유</span>' : `<button class="btn sm" data-buy="${id}" ${g.gold < it.price || lack ? 'disabled' : ''}>${it.price}P</button>`}</div>`; }).join('')}</div>${stoneShop(g)}<div class="btns"><button class="btn ghost" data-back>뒤로</button></div>`, el => {
+      if (el.dataset.back !== undefined) return office(hq);
+      if (el.dataset.bst) { const [sid, q] = el.dataset.bst.split(':'), x = SH.LOOT.STONES.find(s => s.id === sid), n = +q, cost = x ? x.pp * n : 0; if (!x || g.gold < cost) return; g.gold -= cost; SH.LOOT.giveStone(sid, n, true); SH.sfx('coin'); SH.save(); UI().hud(); UI().toast(`${x.ic} ${x.n} ${n}개 구매!`); return shop(hq); }
+      const id = el.dataset.buy; if (!id) return; const it = SH.ITEMS[id];
       if (g.gold < it.price) return; g.gold -= it.price; g.inv[id] = (g.inv[id] || 0) + 1; SH.sfx('coin'); S.check(); SH.save(); UI().hud(); UI().toast(`${it.name} 구매!`); shop(hq);
     });
   }
